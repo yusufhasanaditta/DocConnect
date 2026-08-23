@@ -89,17 +89,17 @@ input, textarea, select {
 .btn-primary {
   background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
   color: white;
-  padding: 14px 20px;
-  border-radius: var(--border-radius-xl);
-  font-size: 15px;
+  padding: 12px 16px;
+  border-radius: var(--border-radius-lg);
+  font-size: 14px;
   font-weight: 600;
   width: 100%;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  box-shadow: var(--shadow-lg);
+  gap: 6px;
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -120,16 +120,16 @@ input, textarea, select {
 .btn-outline-gray {
   background-color: transparent;
   color: var(--text-primary);
-  padding: 12px 20px;
-  border-radius: var(--border-radius-xl);
+  padding: 10px 16px;
+  border-radius: var(--border-radius-lg);
   border: 1.5px solid var(--border-color);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   transition: all 0.2s ease;
 }
 
@@ -153,7 +153,7 @@ input, textarea, select {
 
 /* Forms */
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   text-align: left;
 }
 
@@ -167,16 +167,16 @@ input, textarea, select {
 
 .form-input {
   width: 100%;
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
   border: 1.5px solid #ced4da;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
   outline: none;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   background-color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
 }
 
 .form-input:hover {
@@ -200,7 +200,7 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 12px 16px;
   background-color: var(--bg-card);
   position: sticky;
   top: 0;
