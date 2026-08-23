@@ -39,7 +39,7 @@ const EnterPassword: React.FC = () => {
       
       <form className="auth-form" onSubmit={handleLogin}>
         <div className="form-group" style={{ position: 'relative' }}>
-          <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none', zIndex: 10 }}>
             <Lock size={20} strokeWidth={2} />
           </div>
           <input
@@ -49,10 +49,11 @@ const EnterPassword: React.FC = () => {
             placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            maxLength={16}
           />
           <button
             type="button"
-            style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+            style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', zIndex: 10 }}
             onClick={() => setShowPassword(!showPassword)}
           >
             {showPassword ? <EyeOff size={20} strokeWidth={2} /> : <Eye size={20} strokeWidth={2} />}

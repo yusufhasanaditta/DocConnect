@@ -25,7 +25,7 @@ const CreatePassword: React.FC = () => {
         <div className="form-group">
           <label className="form-label">Password</label>
           <div style={{ position: 'relative' }}>
-            <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none', zIndex: 10 }}>
               <Lock size={20} strokeWidth={2} />
             </div>
             <input
@@ -35,10 +35,11 @@ const CreatePassword: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
+              maxLength={16}
             />
             <button
               type="button"
-              style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+              style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', zIndex: 10 }}
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff size={20} strokeWidth={2} /> : <Eye size={20} strokeWidth={2} />}
@@ -49,7 +50,7 @@ const CreatePassword: React.FC = () => {
         <div className="form-group">
           <label className="form-label">Confirm Password</label>
           <div style={{ position: 'relative' }}>
-            <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', pointerEvents: 'none', zIndex: 10 }}>
               <Lock size={20} strokeWidth={2} />
             </div>
             <input
@@ -59,10 +60,11 @@ const CreatePassword: React.FC = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••••••"
+              maxLength={16}
             />
             <button
               type="button"
-              style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+              style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)', display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', zIndex: 10 }}
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
             >
               {showConfirmPassword ? <EyeOff size={20} strokeWidth={2} /> : <Eye size={20} strokeWidth={2} />}
