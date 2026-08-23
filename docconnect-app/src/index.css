@@ -89,9 +89,9 @@ input, textarea, select {
 .btn-primary {
   background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
   color: white;
-  padding: 16px 24px;
+  padding: 14px 20px;
   border-radius: var(--border-radius-xl);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   width: 100%;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -120,10 +120,10 @@ input, textarea, select {
 .btn-outline-gray {
   background-color: transparent;
   color: var(--text-primary);
-  padding: 14px 24px;
+  padding: 12px 20px;
   border-radius: var(--border-radius-xl);
   border: 1.5px solid var(--border-color);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   width: 100%;
   display: flex;
@@ -153,7 +153,7 @@ input, textarea, select {
 
 /* Forms */
 .form-group {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   text-align: left;
 }
 
@@ -167,10 +167,10 @@ input, textarea, select {
 
 .form-input {
   width: 100%;
-  padding: 16px 20px;
+  padding: 14px 16px;
   border-radius: 12px;
   border: 1.5px solid #ced4da;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--text-primary);
   outline: none;
@@ -200,7 +200,7 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px;
+  padding: 16px 20px;
   background-color: var(--bg-card);
   position: sticky;
   top: 0;
