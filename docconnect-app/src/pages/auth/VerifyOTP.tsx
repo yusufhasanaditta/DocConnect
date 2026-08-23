@@ -5,7 +5,7 @@ const VerifyOTP: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const identifier = location.state?.identifier || '+880 1712 345678';
-  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
+  const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [error, setError] = useState(false);
 
   const handleKeyPress = (key: string | number) => {
@@ -29,8 +29,8 @@ const VerifyOTP: React.FC = () => {
 
   useEffect(() => {
     const enteredOtp = otp.join('');
-    if (enteredOtp.length === 6) {
-      if (enteredOtp === '123456') {
+    if (enteredOtp.length === 4) {
+      if (enteredOtp === '1234') {
         // Go to success screen for OTP verification
         setTimeout(() => navigate('/auth/success', { state: { type: 'verification' } }), 300);
       } else {
@@ -42,11 +42,11 @@ const VerifyOTP: React.FC = () => {
   return (
     <div className="page-transition" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <h2 className="auth-title">Verify your number</h2>
-      <p className="auth-subtitle">We've sent a 6-digit OTP to<br/><strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{identifier}</strong></p>
+      <p className="auth-subtitle">We've sent a 4-digit OTP to<br/><strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{identifier}</strong></p>
       
-      <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginBottom: '16px' }}>
         {otp.map((digit, index) => {
-          const isActive = index === otp.findIndex(d => d === '') || (index === 5 && otp[5] !== '');
+          const isActive = index === otp.findIndex(d => d === '') || (index === 3 && otp[3] !== '');
           return (
             <input
               key={index}
@@ -77,7 +77,7 @@ const VerifyOTP: React.FC = () => {
       <div style={{ height: '24px', marginBottom: '32px' }}>
         {error ? (
           <p style={{ color: 'var(--danger-color)', fontSize: '14px', textAlign: 'center', margin: 0, fontWeight: 500, animation: 'fadeInSlide 0.3s' }}>
-            Invalid OTP. Use demo OTP 123456.
+            Invalid OTP. Use demo OTP 1234.
           </p>
         ) : null}
       </div>
