@@ -1,0 +1,153 @@
+.welcome-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 48px 32px;
+  text-align: center;
+  background-color: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Subtle background accent */
+.welcome-page::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  right: -20%;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
+  z-index: 0;
+  opacity: 0.6;
+}
+
+.welcome-header {
+  margin-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.brand-logo {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  letter-spacing: -0.03em;
+}
+
+.brand-logo span {
+  color: var(--primary-color);
+}
+
+.brand-tagline {
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.welcome-illustration {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 32px 0;
+  z-index: 1;
+}
+
+.illustration-circle {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff2eb 0%, #ffe0cc 100%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 40px rgba(255, 106, 19, 0.1);
+}
+
+.doctor-img {
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 6px solid white;
+  box-shadow: var(--shadow-lg);
+  z-index: 2;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.floating-icon {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  background: white;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-color);
+  box-shadow: var(--shadow-md);
+  z-index: 3;
+  animation: float 4s ease-in-out infinite;
+}
+
+.icon-1 { top: 5%; left: -12%; animation-delay: 0s; color: #ff6a13; }
+.icon-2 { top: 25%; right: -12%; animation-delay: 1.5s; color: #f2a621; }
+.icon-3 { bottom: 8%; left: -5%; animation-delay: 3s; color: #2ab758; }
+
+.welcome-content {
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-content h2 {
+  font-size: 26px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.welcome-content p {
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 40px;
+  padding: 0 16px;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.login-prompt {
+  font-size: 15px !important;
+  color: var(--text-secondary) !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+}
+
+.text-btn {
+  color: var(--primary-color);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0 4px;
+}
+
+.text-btn:hover {
+  text-decoration: underline;
+  background: none;
+}
