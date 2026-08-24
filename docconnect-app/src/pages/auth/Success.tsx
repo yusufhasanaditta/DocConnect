@@ -126,6 +126,15 @@ const Success: React.FC = () => {
             0% { transform: scale(0.8); opacity: 0.3; }
             100% { transform: scale(1.6); opacity: 0; }
           }
+          
+          @media (max-height: 650px) {
+            .success-icon-container { margin-bottom: 24px !important; width: 80px !important; height: 80px !important; }
+            .success-circle { width: 64px !important; height: 64px !important; }
+            .success-circle svg { width: 32px !important; height: 32px !important; }
+            h2.auth-title { font-size: 24px !important; margin-bottom: 8px !important; }
+            p.auth-subtitle { font-size: 14px !important; }
+            .btn-primary { margin-top: 16px !important; }
+          }
         `}
       </style>
     </div>

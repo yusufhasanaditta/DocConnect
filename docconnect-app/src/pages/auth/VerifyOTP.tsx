@@ -50,6 +50,7 @@ const VerifyOTP: React.FC = () => {
           return (
             <input
               key={index}
+              className="otp-box"
               type="text"
               maxLength={1}
               value={digit}
