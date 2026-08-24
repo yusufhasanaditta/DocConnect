@@ -26,18 +26,23 @@ const Step1 = () => {
         <input type="text" className="form-input" placeholder="Enter your BMDC number" />
       </div>
       <div className="form-group">
+        <label className="form-label" style={{ fontSize: '12px' }}>Degrees / Qualifications</label>
+        <input type="text" className="form-input" placeholder="e.g. MBBS, FCPS, MD" />
+      </div>
+      <div className="form-group">
         <label className="form-label" style={{ fontSize: '12px' }}>Specialization (Select multiple)</label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {['Cardiologist', 'Dermatologist', 'Pediatrician', 'Neurologist', 'Orthopedic'].map(spec => (
+          {['Cardiologist', 'Dermatologist', 'Pediatrician', 'Neurologist', 'Orthopedic', 'General Physician', 'Gynecologist', 'Psychiatrist', 'Oncologist'].map(spec => (
             <div key={spec} style={{
-              padding: '6px 12px',
-              borderRadius: '20px',
-              border: spec === 'Cardiologist' ? '1.5px solid var(--primary-color)' : '1.5px solid var(--border-color)',
-              backgroundColor: spec === 'Cardiologist' ? 'var(--primary-light)' : 'white',
-              color: spec === 'Cardiologist' ? 'var(--primary-color)' : 'var(--text-secondary)',
-              fontSize: '12px',
+              padding: '8px 14px',
+              borderRadius: '24px',
+              border: spec === 'Cardiologist' || spec === 'General Physician' ? '1.5px solid var(--primary-color)' : '1.5px solid var(--border-color)',
+              backgroundColor: spec === 'Cardiologist' || spec === 'General Physician' ? 'var(--primary-light)' : 'white',
+              color: spec === 'Cardiologist' || spec === 'General Physician' ? 'var(--primary-color)' : 'var(--text-secondary)',
+              fontSize: '13px',
               fontWeight: 500,
-              cursor: 'pointer'
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
             }}>
               {spec}
             </div>
@@ -60,6 +65,10 @@ const Step2 = () => {
       <h2 className="auth-title" style={{ fontSize: '20px' }}>Contact & Location<br/>information</h2>
       <p className="auth-subtitle">Add your contact and location</p>
       
+      <div className="form-group">
+        <label className="form-label" style={{ fontSize: '12px' }}>About Me (Bio)</label>
+        <textarea className="form-input" placeholder="Write a short professional bio..." style={{ resize: 'none', height: '80px', paddingTop: '12px' }}></textarea>
+      </div>
       <div className="form-group">
         <label className="form-label" style={{ fontSize: '12px' }}>Phone Number</label>
         <input type="text" className="form-input" defaultValue="+880 1712 345678" readOnly />
