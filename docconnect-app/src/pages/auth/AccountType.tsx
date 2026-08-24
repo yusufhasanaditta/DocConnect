@@ -35,11 +35,11 @@ const AccountType: React.FC = () => {
         >
           <div style={{ 
             width: '56px', height: '56px', borderRadius: '14px', 
-            background: accountType === 'doctor' ? 'white' : '#fff5f0', 
+            background: accountType === 'doctor' ? 'linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%)' : '#f0f4f8', 
             display: 'flex', alignItems: 'center', justifyContent: 'center', 
             marginRight: '16px', 
-            boxShadow: accountType === 'doctor' ? 'var(--shadow-sm)' : 'none',
-            color: 'var(--primary-color)',
+            boxShadow: accountType === 'doctor' ? '0 4px 12px rgba(255, 106, 19, 0.3)' : 'none',
+            color: accountType === 'doctor' ? 'white' : 'var(--text-light)',
             transition: 'all 0.3s ease'
           }}>
             <Stethoscope size={28} strokeWidth={2} />
@@ -68,11 +68,11 @@ const AccountType: React.FC = () => {
         >
           <div style={{ 
             width: '56px', height: '56px', borderRadius: '14px', 
-            background: accountType === 'hospital' ? 'white' : '#fff5f0', 
+            background: accountType === 'hospital' ? 'linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%)' : '#f0f4f8', 
             display: 'flex', alignItems: 'center', justifyContent: 'center', 
             marginRight: '16px', 
-            boxShadow: accountType === 'hospital' ? 'var(--shadow-sm)' : 'none',
-            color: 'var(--primary-color)',
+            boxShadow: accountType === 'hospital' ? '0 4px 12px rgba(255, 106, 19, 0.3)' : 'none',
+            color: accountType === 'hospital' ? 'white' : 'var(--text-light)',
             transition: 'all 0.3s ease'
           }}>
             <Building2 size={28} strokeWidth={2} />
