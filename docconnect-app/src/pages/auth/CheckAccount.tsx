@@ -10,11 +10,11 @@ const CheckAccount: React.FC = () => {
   useEffect(() => {
     // Simulate API call for checking account
     const timer = setTimeout(() => {
-      // If the identifier contains 'new' or starts with a generic number for testing
-      if (identifier.includes('new') || identifier === '1234567890') {
-        navigate('/auth/verify', { state: { identifier, accountType: location.state?.accountType } });
-      } else {
+      // 1712345678 is the only existing test number. All others are new.
+      if (identifier === '1712345678') {
         navigate('/auth/password', { state: { identifier, accountType: location.state?.accountType } });
+      } else {
+        navigate('/auth/verify', { state: { identifier, accountType: location.state?.accountType } });
       }
     }, 1500);
 
