@@ -34,13 +34,13 @@ const Welcome: React.FC = () => {
         <div className="welcome-actions">
           <button 
             className="btn-primary"
-            onClick={() => navigate('/auth/identify')}
+            onClick={() => navigate('/auth/account-type')}
           >
             Get Started
           </button>
           
           <p className="login-prompt">
-            Already have an account? <button className="text-btn" onClick={() => navigate('/auth/identify')}>Login</button>
+            Already have an account? <button className="text-btn" onClick={() => navigate('/auth/account-type')}>Login</button>
           </p>
         </div>
       </div>

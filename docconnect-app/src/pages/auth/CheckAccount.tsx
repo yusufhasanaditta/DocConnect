@@ -12,9 +12,9 @@ const CheckAccount: React.FC = () => {
     const timer = setTimeout(() => {
       // If the identifier contains 'new' or starts with a generic number for testing
       if (identifier.includes('new') || identifier === '1234567890') {
-        navigate('/auth/verify', { state: { identifier } });
+        navigate('/auth/verify', { state: { identifier, accountType: location.state?.accountType } });
       } else {
-        navigate('/auth/password', { state: { identifier } });
+        navigate('/auth/password', { state: { identifier, accountType: location.state?.accountType } });
       }
     }, 1500);
 

@@ -8,12 +8,7 @@ const AccountType: React.FC = () => {
 
   const handleSelect = (type: 'doctor' | 'hospital') => {
     setAccountType(type);
-    if (type === 'doctor') {
-      setTimeout(() => navigate('/auth/doctor-setup/step1'), 300);
-    } else {
-      // Navigate to hospital setup later
-      setTimeout(() => navigate('/auth/success', { state: { type: 'registration' } }), 300);
-    }
+    setTimeout(() => navigate('/auth/identify', { state: { accountType: type } }), 300);
   };
 
   return (

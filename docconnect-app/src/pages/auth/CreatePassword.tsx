@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Eye, EyeOff, Check } from 'lucide-react';
 
 const CreatePassword: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -12,7 +13,12 @@ const CreatePassword: React.FC = () => {
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
     if (password && password === confirmPassword) {
-      navigate('/auth/account-type');
+      const accountType = location.state?.accountType;
+      if (accountType === 'hospital') {
+        navigate('/auth/hospital-setup/step1');
+      } else {
+        navigate('/auth/doctor-setup/step1');
+      }
     }
   };
 

@@ -7,6 +7,7 @@ import VerifyOTP from './auth/VerifyOTP';
 import CreatePassword from './auth/CreatePassword';
 import AccountType from './auth/AccountType';
 import DoctorSetup from './auth/DoctorSetup';
+import HospitalSetup from './auth/HospitalSetup';
 import Success from './auth/Success';
 
 import CheckAccount from './auth/CheckAccount';
@@ -40,6 +41,7 @@ const LoginFlow: React.FC = () => {
           <Route path="create-password" element={<CreatePassword />} />
           <Route path="account-type" element={<AccountType />} />
           <Route path="doctor-setup/*" element={<DoctorSetup />} />
+          <Route path="hospital-setup/*" element={<HospitalSetup />} />
           <Route path="success" element={<Success />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="forgot-password/verify" element={<ForgotPasswordVerify />} />

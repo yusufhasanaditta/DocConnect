@@ -26,17 +26,28 @@ const Step1 = () => {
         <input type="text" className="form-input" placeholder="Enter your BMDC number" />
       </div>
       <div className="form-group">
-        <label className="form-label" style={{ fontSize: '12px' }}>Specialization</label>
-        <select className="form-input" style={{ appearance: 'none' }}>
-          <option>Select your specialization</option>
-          <option>Cardiologist</option>
-          <option>Dermatologist</option>
-          <option>Pediatrician</option>
-        </select>
+        <label className="form-label" style={{ fontSize: '12px' }}>Specialization (Select multiple)</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {['Cardiologist', 'Dermatologist', 'Pediatrician', 'Neurologist', 'Orthopedic'].map(spec => (
+            <div key={spec} style={{
+              padding: '6px 12px',
+              borderRadius: '20px',
+              border: spec === 'Cardiologist' ? '1.5px solid var(--primary-color)' : '1.5px solid var(--border-color)',
+              backgroundColor: spec === 'Cardiologist' ? 'var(--primary-light)' : 'white',
+              color: spec === 'Cardiologist' ? 'var(--primary-color)' : 'var(--text-secondary)',
+              fontSize: '12px',
+              fontWeight: 500,
+              cursor: 'pointer'
+            }}>
+              {spec}
+            </div>
+          ))}
+        </div>
       </div>
       
-      <div style={{ marginTop: 'auto', paddingTop: '24px' }}>
-        <button className="btn-primary" onClick={() => navigate('../step2')}>Next</button>
+      <div style={{ marginTop: 'auto', paddingTop: '24px', display: 'flex', gap: '12px' }}>
+        <button className="btn-outline-gray" onClick={() => navigate('../step2')} style={{ flex: 1 }}>Skip</button>
+        <button className="btn-primary" onClick={() => navigate('../step2')} style={{ flex: 2 }}>Next</button>
       </div>
     </div>
   );
@@ -66,8 +77,9 @@ const Step2 = () => {
         </select>
       </div>
       
-      <div style={{ marginTop: 'auto', paddingTop: '24px' }}>
-        <button className="btn-primary" onClick={() => navigate('../step3')}>Next</button>
+      <div style={{ marginTop: 'auto', paddingTop: '24px', display: 'flex', gap: '12px' }}>
+        <button className="btn-outline-gray" onClick={() => navigate('../step3')} style={{ flex: 1 }}>Skip</button>
+        <button className="btn-primary" onClick={() => navigate('../step3')} style={{ flex: 2 }}>Next</button>
       </div>
     </div>
   );
@@ -103,8 +115,9 @@ const Step3 = () => {
         </select>
       </div>
       
-      <div style={{ marginTop: 'auto', paddingTop: '24px' }}>
-        <button className="btn-primary" onClick={() => navigate('../step4')}>Next</button>
+      <div style={{ marginTop: 'auto', paddingTop: '24px', display: 'flex', gap: '12px' }}>
+        <button className="btn-outline-gray" onClick={() => navigate('../step4')} style={{ flex: 1 }}>Skip</button>
+        <button className="btn-primary" onClick={() => navigate('../step4')} style={{ flex: 2 }}>Next</button>
       </div>
     </div>
   );

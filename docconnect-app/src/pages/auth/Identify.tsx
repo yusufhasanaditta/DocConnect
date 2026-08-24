@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { User, Mail } from 'lucide-react';
 import './Auth.css';
 
 const Identify: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [identifier, setIdentifier] = useState('');
 
   const handleNext = (e: React.FormEvent) => {
@@ -12,7 +13,7 @@ const Identify: React.FC = () => {
     if (!identifier) return;
     
     // Go to the Check Account loading screen
-    navigate('/auth/check', { state: { identifier } });
+    navigate('/auth/check', { state: { identifier, accountType: location.state?.accountType } });
   };
 
   return (
