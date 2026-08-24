@@ -13,6 +13,14 @@
   text-align: center;
 }
 
+.otp-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 40px;
+  margin-bottom: 8px;
+}
+
 @media (max-height: 750px), (max-width: 380px) {
   .auth-content { padding: 0 12px 12px; }
   .auth-title { font-size: 18px; margin-bottom: 2px; }
@@ -31,6 +39,7 @@
   .brand-header { margin-bottom: 16px !important; }
   
   .otp-box { width: 44px !important; height: 56px !important; font-size: 24px !important; }
+  .otp-keypad { gap: 10px; margin-top: 24px; margin-bottom: 0; }
   .keypad-btn { height: 48px !important; font-size: 24px !important; border-radius: 12px !important; }
 }
 
@@ -42,6 +51,7 @@
   .terms-text { font-size: 10px; }
   
   .otp-box { width: 38px !important; height: 48px !important; font-size: 20px !important; }
+  .otp-keypad { gap: 8px; margin-top: 16px; }
   .keypad-btn { height: 42px !important; font-size: 20px !important; }
 }
 

@@ -88,7 +88,7 @@ const VerifyOTP: React.FC = () => {
       </div>
       
       {/* Premium Custom Keypad */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginTop: '40px', marginBottom: '8px' }}>
+      <div className="otp-keypad">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((key, i) => (
           <button 
             key={i}

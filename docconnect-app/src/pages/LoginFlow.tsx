@@ -25,13 +25,6 @@ const LoginFlow: React.FC = () => {
 
   return (
     <div className="auth-flow-container">
-      {/* Conditionally render header based on current route if needed */}
-      <div className="nav-header">
-        <button className="back-btn" onClick={handleBack}>
-          <ChevronLeft size={28} />
-        </button>
-      </div>
-      
       <div className="auth-content">
         <Routes>
           <Route path="identify" element={<Identify />} />
@@ -48,6 +41,23 @@ const LoginFlow: React.FC = () => {
           <Route path="forgot-password/new" element={<ForgotPasswordNew />} />
         </Routes>
       </div>
+
+      {!location.pathname.includes('success') && (
+        <div style={{ padding: '12px 16px 24px', display: 'flex', justifyContent: 'center' }}>
+          <button 
+            onClick={handleBack}
+            style={{ 
+              display: 'flex', alignItems: 'center', gap: '6px', 
+              color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500,
+              padding: '8px 16px', borderRadius: '20px', 
+              backgroundColor: 'var(--secondary-color)', transition: 'all 0.2s'
+            }}
+          >
+            <ChevronLeft size={16} />
+            Go Back
+          </button>
+        </div>
+      )}
     </div>
   );
 };
