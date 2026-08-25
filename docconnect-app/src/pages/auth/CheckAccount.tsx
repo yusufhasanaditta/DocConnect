@@ -1,46 +1,34 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search } from 'lucide-react';
 
-const CheckAccount: React.FC = () => {
+/** The only number treated as an existing account in this demo build. */
+const EXISTING_ACCOUNT = '1712345678';
+
+const CheckAccount = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const identifier = location.state?.identifier || '';
+  const accountType = location.state?.accountType;
 
   useEffect(() => {
-    // Simulate API call for checking account
     const timer = setTimeout(() => {
-      // 1712345678 is the only existing test number. All others are new.
-      if (identifier === '1712345678') {
-        navigate('/auth/password', { state: { identifier, accountType: location.state?.accountType } });
-      } else {
-        navigate('/auth/verify', { state: { identifier, accountType: location.state?.accountType } });
-      }
+      const next = identifier === EXISTING_ACCOUNT ? '/auth/password' : '/auth/verify';
+      navigate(next, { replace: true, state: { identifier, accountType } });
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [navigate, identifier]);
+  }, [navigate, identifier, accountType]);
 
   return (
-    <div className="page-transition" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-      
-      <div style={{ 
-        width: '80px', height: '80px', borderRadius: '50%', 
-        backgroundColor: '#fff5f0', display: 'flex', alignItems: 'center', 
-        justifyContent: 'center', marginBottom: '24px', position: 'relative'
-      }}>
-        <div style={{ position: 'absolute', width: '100%', height: '100%', border: '2px solid transparent', borderTopColor: 'var(--primary-color)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-        <Search size={32} color="var(--primary-color)" />
+    <div className="auth-screen page-transition auth-screen--centered">
+      <div className="check-spinner" role="status" aria-live="polite">
+        <span className="check-spinner-ring" />
+        <Search size={32} color="var(--primary-color)" aria-hidden="true" />
       </div>
-      
-      <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>Checking your account...</h2>
-      <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Please wait a moment</p>
-      
-      <style>
-        {`
-          @keyframes spin { 100% { transform: rotate(360deg); } }
-        `}
-      </style>
+
+      <h2 className="auth-title">Checking your account...</h2>
+      <p className="auth-subtitle">Please wait a moment</p>
     </div>
   );
 };

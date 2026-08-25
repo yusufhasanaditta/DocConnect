@@ -1,7 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import LoginFlow from './pages/LoginFlow';
-import './App.css';
 
 function App() {
   return (

@@ -1,87 +1,57 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Stethoscope, Building2 } from 'lucide-react';
+import { Building2, Stethoscope } from 'lucide-react';
 
-const AccountType: React.FC = () => {
+type Account = 'doctor' | 'hospital';
+
+const OPTIONS: { type: Account; Icon: typeof Stethoscope; title: string; blurb: string }[] = [
+  {
+    type: 'doctor',
+    Icon: Stethoscope,
+    title: 'I am a Doctor',
+    blurb: 'Join as a medical professional to connect with peers',
+  },
+  {
+    type: 'hospital',
+    Icon: Building2,
+    title: 'I am a Hospital / Clinic',
+    blurb: 'Create an institution account to recruit professionals',
+  },
+];
+
+const AccountType = () => {
   const navigate = useNavigate();
-  const [accountType, setAccountType] = useState<'doctor' | 'hospital' | null>(null);
+  const [selected, setSelected] = useState<Account | null>(null);
 
-  const handleSelect = (type: 'doctor' | 'hospital') => {
-    setAccountType(type);
-    setTimeout(() => navigate('/auth/identify', { state: { accountType: type } }), 300);
+  const handleSelect = (type: Account) => {
+    setSelected(type);
+    // Brief pause so the selected state is visible before the route changes.
+    setTimeout(() => navigate('/auth/identify', { state: { accountType: type } }), 250);
   };
 
   return (
-    <div className="page-transition">
+    <div className="auth-screen page-transition">
       <h2 className="auth-title">I am creating account as</h2>
-      <p className="auth-subtitle">Choose the option that best<br/>describes you</p>
-      
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div 
-          className="account-type-card"
-          onClick={() => handleSelect('doctor')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            padding: '20px',
-            border: `2px solid ${accountType === 'doctor' ? 'var(--primary-color)' : 'var(--border-color)'}`,
-            borderRadius: '16px',
-            marginBottom: '16px',
-            cursor: 'pointer',
-            backgroundColor: accountType === 'doctor' ? 'var(--primary-light)' : 'white',
-            boxShadow: accountType === 'doctor' ? '0 8px 16px rgba(255, 106, 19, 0.12)' : 'var(--shadow-sm)',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-          }}
-        >
-          <div style={{ 
-            width: '56px', height: '56px', borderRadius: '14px', 
-            background: accountType === 'doctor' ? 'white' : '#fff5f0', 
-            display: 'flex', alignItems: 'center', justifyContent: 'center', 
-            marginRight: '16px', 
-            boxShadow: accountType === 'doctor' ? 'var(--shadow-sm)' : 'none',
-            color: 'var(--primary-color)',
-            transition: 'all 0.3s ease'
-          }}>
-            <Stethoscope size={28} strokeWidth={2} />
-          </div>
-          <div>
-            <h3 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>I am a Doctor</h3>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>Join as a medical professional<br/>to connect with peers</p>
-          </div>
-        </div>
+      <p className="auth-subtitle">Choose the option that best<br />describes you</p>
 
-        <div 
-          className="account-type-card"
-          onClick={() => handleSelect('hospital')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            padding: '20px',
-            border: `2px solid ${accountType === 'hospital' ? 'var(--primary-color)' : 'var(--border-color)'}`,
-            borderRadius: '16px',
-            marginBottom: '32px',
-            cursor: 'pointer',
-            backgroundColor: accountType === 'hospital' ? 'var(--primary-light)' : 'white',
-            boxShadow: accountType === 'hospital' ? '0 8px 16px rgba(255, 106, 19, 0.12)' : 'var(--shadow-sm)',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-          }}
-        >
-          <div style={{ 
-            width: '56px', height: '56px', borderRadius: '14px', 
-            background: accountType === 'hospital' ? 'white' : '#fff5f0', 
-            display: 'flex', alignItems: 'center', justifyContent: 'center', 
-            marginRight: '16px', 
-            boxShadow: accountType === 'hospital' ? 'var(--shadow-sm)' : 'none',
-            color: 'var(--primary-color)',
-            transition: 'all 0.3s ease'
-          }}>
-            <Building2 size={28} strokeWidth={2} />
-          </div>
-          <div>
-            <h3 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>I am a Hospital / Clinic</h3>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>Create an institution account<br/>to recruit professionals</p>
-          </div>
-        </div>
+      <div className="account-type-list">
+        {OPTIONS.map(({ type, Icon, title, blurb }) => (
+          <button
+            key={type}
+            type="button"
+            className={`account-type-card${selected === type ? ' is-selected' : ''}`}
+            onClick={() => handleSelect(type)}
+            aria-pressed={selected === type}
+          >
+            <span className="account-type-icon">
+              <Icon size={28} strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span>
+              <h3>{title}</h3>
+              <p>{blurb}</p>
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );

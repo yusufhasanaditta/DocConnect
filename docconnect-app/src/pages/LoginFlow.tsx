@@ -1,4 +1,3 @@
-import React from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import Identify from './auth/Identify';
@@ -9,23 +8,24 @@ import AccountType from './auth/AccountType';
 import DoctorSetup from './auth/DoctorSetup';
 import HospitalSetup from './auth/HospitalSetup';
 import Success from './auth/Success';
-
 import CheckAccount from './auth/CheckAccount';
 import ForgotPassword from './auth/ForgotPassword';
 import ForgotPasswordVerify from './auth/ForgotPasswordVerify';
 import ForgotPasswordNew from './auth/ForgotPasswordNew';
+import './auth/Auth.css';
 
-const LoginFlow: React.FC = () => {
+const LoginFlow = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleBack = () => {
-    navigate(-1);
-  };
+  // The success screen is terminal; going back into a completed flow is not
+  // meaningful, and the account-check screen redirects on its own.
+  const showBack =
+    !location.pathname.includes('success') && !location.pathname.includes('check');
 
   return (
     <div className="auth-flow-container">
-      <div className="auth-content">
+      <div className="auth-content scroll-y">
         <Routes>
           <Route path="identify" element={<Identify />} />
           <Route path="check" element={<CheckAccount />} />
@@ -42,18 +42,10 @@ const LoginFlow: React.FC = () => {
         </Routes>
       </div>
 
-      {!location.pathname.includes('success') && (
-        <div style={{ padding: '12px 16px 24px', display: 'flex', justifyContent: 'center' }}>
-          <button 
-            onClick={handleBack}
-            style={{ 
-              display: 'flex', alignItems: 'center', gap: '6px', 
-              color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500,
-              padding: '8px 16px', borderRadius: '20px', 
-              backgroundColor: 'var(--secondary-color)', transition: 'all 0.2s'
-            }}
-          >
-            <ChevronLeft size={16} />
+      {showBack && (
+        <div className="auth-footer">
+          <button type="button" className="back-pill" onClick={() => navigate(-1)}>
+            <ChevronLeft size={16} aria-hidden="true" />
             Go Back
           </button>
         </div>
