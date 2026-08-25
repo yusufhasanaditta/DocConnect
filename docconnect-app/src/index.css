@@ -12,7 +12,7 @@
   --success-color: #2ab758;
   --warning-color: #f2a621;
   --danger-color: #e53e3e;
-  
+
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --border-radius-sm: 8px;
   --border-radius-md: 12px;
@@ -27,12 +27,23 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 12px 32px rgba(255, 106, 19, 0.15);
+
+  /* Minimum accessible touch target */
+  --tap-target: 44px;
+
+  /* Device safe areas (resolve to 0 on browsers without notches) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html {
+  height: 100%;
 }
 
 body {
@@ -42,10 +53,13 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* dvh tracks the real viewport as mobile browser chrome collapses */
   height: 100dvh;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
   position: fixed;
+  inset: 0;
+  overscroll-behavior: none;
 }
 
 #root {
@@ -65,16 +79,27 @@ button {
   border: none;
   cursor: pointer;
   background: none;
+  color: inherit;
 }
 
 input, textarea, select {
   font-family: inherit;
 }
 
-/* Common Layout Utilities */
+/* Keep a visible focus ring for keyboard users on every control */
+:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* App Shell ---------------------------------------------------------------
+   A fixed-height flex column. Nothing inside may grow the shell; regions that
+   can overflow scroll internally via .scroll-y. This is what makes the page
+   behave like a native app rather than a scrolling web document. */
 .app-container {
   width: 100%;
-  max-width: 440px; 
+  max-width: 440px;
   margin: 0 auto;
   height: 100dvh;
   max-height: 100dvh;
@@ -83,12 +108,15 @@ input, textarea, select {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
-/* On Desktop and large tablets, render as a sleek floating app window */
+/* On desktop and large tablets, render as a sleek floating app window.
+   Height accounts for the 30px margins so the card is never clipped. */
 @media (min-width: 480px) {
   .app-container {
-    min-height: calc(100vh - 60px);
+    height: calc(100dvh - 60px);
+    max-height: calc(100dvh - 60px);
     margin: 30px auto;
     border-radius: 24px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
@@ -96,16 +124,36 @@ input, textarea, select {
   }
 }
 
+/* The single scrollable region inside a screen. min-height:0 is required for
+   a flex child to be allowed to shrink below its content size and scroll. */
+.scroll-y {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.scroll-y::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
 /* Button Variants */
 .btn-primary {
   background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
   color: white;
   padding: 12px 16px;
+  min-height: var(--tap-target);
   border-radius: var(--border-radius-lg);
   font-size: 14px;
   font-weight: 600;
   width: 100%;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              background 0.2s ease;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -119,7 +167,7 @@ input, textarea, select {
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.985);
 }
 
 .btn-primary:disabled {
@@ -132,6 +180,7 @@ input, textarea, select {
   background-color: transparent;
   color: var(--text-primary);
   padding: 10px 16px;
+  min-height: var(--tap-target);
   border-radius: var(--border-radius-lg);
   border: 1.5px solid var(--border-color);
   font-size: 13px;
@@ -141,7 +190,7 @@ input, textarea, select {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-outline-gray:hover {
@@ -149,13 +198,20 @@ input, textarea, select {
   border-color: #d1d5db;
 }
 
+.btn-outline-gray:active {
+  background-color: var(--secondary-color);
+}
+
 .text-btn {
   color: var(--primary-color);
   font-weight: 600;
   font-size: 14px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  padding: 8px;
+  min-height: var(--tap-target);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
 }
 
 .text-btn:hover {
@@ -179,13 +235,19 @@ input, textarea, select {
 .form-input {
   width: 100%;
   padding: 12px 14px;
+  min-height: var(--tap-target);
+  /* The auth shell centres its text; fields must opt out or the value runs
+     under the dial-code prefix and the field icons. */
+  text-align: left;
   border-radius: 10px;
   border: 1.5px solid #ced4da;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
   outline: none;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* No transform on focus: shifting an input while the keyboard opens causes
+     visible jitter on mobile. Colour + ring convey focus instead. */
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background-color: #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
 }
@@ -198,12 +260,26 @@ input, textarea, select {
   border-color: var(--primary-color);
   background-color: white;
   box-shadow: 0 0 0 4px var(--primary-light), 0 4px 12px rgba(255, 106, 19, 0.08);
-  transform: translateY(-1px);
 }
 
 .form-input::placeholder {
   color: var(--text-light);
   font-weight: 400;
+}
+
+textarea.form-input {
+  min-height: 80px;
+  padding-top: 12px;
+  resize: none;
+}
+
+/* The native select arrow differs per platform; draw one consistent chevron. */
+select.form-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e6670' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
 }
 
 /* Top Navigation Bar */
@@ -213,9 +289,7 @@ input, textarea, select {
   justify-content: space-between;
   padding: 12px 16px;
   background-color: var(--bg-card);
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex-shrink: 0;
 }
 
 .nav-header .back-btn {
@@ -224,8 +298,8 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap-target);
+  height: var(--tap-target);
   margin-left: -12px;
   border-radius: 50%;
   transition: background-color 0.2s;
@@ -235,12 +309,53 @@ input, textarea, select {
   background-color: var(--secondary-color);
 }
 
+/* Visually hidden but announced by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Brand wordmark, shared by the welcome screen and the auth entry point */
+.brand-logo {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  letter-spacing: -0.03em;
+}
+
+.brand-logo span {
+  color: var(--primary-color);
+}
+
 /* Animations */
 @keyframes fadeInSlide {
   from { transform: translateY(10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .page-transition {
-  animation: fadeInSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,8 +1,13 @@
+/* Welcome ----------------------------------------------------------------
+   Fills the app shell exactly. The illustration is the flexible region: it
+   absorbs whatever height is left after the header and the CTA block, so the
+   screen fits without scrolling from small phones up to desktop. */
 .welcome-page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  padding: 48px 32px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(32px + var(--safe-top)) 32px calc(24px + var(--safe-bottom));
   text-align: center;
   background-color: var(--bg-card);
   position: relative;
@@ -21,24 +26,13 @@
   background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
   z-index: 0;
   opacity: 0.6;
+  pointer-events: none;
 }
 
 .welcome-header {
-  margin-top: 16px;
   position: relative;
   z-index: 1;
-}
-
-.brand-logo {
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-  letter-spacing: -0.03em;
-}
-
-.brand-logo span {
-  color: var(--primary-color);
+  flex-shrink: 0;
 }
 
 .brand-tagline {
@@ -48,19 +42,26 @@
   font-weight: 500;
 }
 
+/* Flexible middle region — shrinks first when height is tight. */
 .welcome-illustration {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  margin: 32px 0;
+  margin: 24px 0;
   z-index: 1;
 }
 
+/* Sized against viewport height so the circle scales continuously instead of
+   snapping at breakpoints. width and height are both set explicitly: an
+   aspect-ratio alone loses to the img's height attribute and the box stretches
+   into an ellipse. */
 .illustration-circle {
-  width: 260px;
-  height: 260px;
+  width: min(260px, 34vh);
+  height: min(260px, 34vh);
+  flex-shrink: 0;
   border-radius: 50%;
   background: linear-gradient(135deg, #fff2eb 0%, #ffe0cc 100%);
   position: relative;
@@ -71,44 +72,48 @@
 }
 
 .doctor-img {
-  width: 240px;
-  height: 240px;
+  width: 92%;
+  height: 92%;
   border-radius: 50%;
   object-fit: cover;
   border: 6px solid white;
   box-shadow: var(--shadow-lg);
   z-index: 2;
+  background-color: var(--primary-light);
 }
 
 @keyframes float {
-  0% { transform: translateY(0px); }
+  0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
-  100% { transform: translateY(0px); }
 }
 
 .floating-icon {
   position: absolute;
-  width: 52px;
-  height: 52px;
+  width: clamp(34px, 9vh, 52px);
+  height: clamp(34px, 9vh, 52px);
   background: white;
-  border-radius: 16px;
+  border-radius: 30%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary-color);
   box-shadow: var(--shadow-md);
   z-index: 3;
   animation: float 4s ease-in-out infinite;
 }
 
+.floating-icon svg {
+  width: 45%;
+  height: 45%;
+}
+
 .icon-1 { top: 5%; left: -12%; animation-delay: 0s; color: #ff6a13; }
-.icon-2 { top: 25%; right: -12%; animation-delay: 1.5s; color: #f2a621; }
-.icon-3 { bottom: 8%; left: -5%; animation-delay: 3s; color: #2ab758; }
+.icon-2 { top: 25%; right: -12%; animation-delay: 1.5s; color: #d98800; }
+.icon-3 { bottom: 8%; left: -5%; animation-delay: 3s; color: #1f9c48; }
 
 .welcome-content {
-  margin-bottom: 24px;
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
 }
 
 .welcome-content h2 {
@@ -119,58 +124,51 @@
   letter-spacing: -0.02em;
 }
 
-.welcome-content p {
+.welcome-lead {
   color: var(--text-secondary);
   font-size: 16px;
   line-height: 1.6;
-  margin-bottom: 40px;
+  margin-bottom: 28px;
   padding: 0 16px;
 }
 
 .welcome-actions {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .login-prompt {
-  font-size: 15px !important;
-  color: var(--text-secondary) !important;
-  margin-bottom: 0 !important;
-  padding: 0 !important;
-}
-
-.text-btn {
-  color: var(--primary-color);
-  font-weight: 600;
   font-size: 15px;
-  padding: 0 4px;
+  color: var(--text-secondary);
 }
 
-.text-btn:hover {
+.login-prompt .text-btn {
+  font-size: 15px;
+  padding: 8px 6px;
+}
+
+.login-prompt .text-btn:hover {
   text-decoration: underline;
-  background: none;
 }
 
 @media (max-height: 750px), (max-width: 380px) {
-  .welcome-page { padding: 24px 20px; }
-  .illustration-circle { width: 180px; height: 180px; }
-  .doctor-img { width: 160px; height: 160px; border-width: 4px; }
-  .floating-icon { width: 40px; height: 40px; border-radius: 12px; }
-  .welcome-content h2 { font-size: 20px; margin-bottom: 8px; }
-  .welcome-content p { font-size: 13px; margin-bottom: 24px; padding: 0; }
-  .welcome-actions { gap: 16px; }
-  .brand-logo { font-size: 26px; }
-  .brand-tagline { font-size: 13px; }
+  .welcome-page { padding: calc(20px + var(--safe-top)) 22px calc(18px + var(--safe-bottom)); }
+  .brand-logo { font-size: 26px; margin-bottom: 4px; }
+  .brand-tagline { font-size: 14px; }
+  .welcome-illustration { margin: 16px 0; }
+  .welcome-content h2 { font-size: 21px; margin-bottom: 8px; }
+  .welcome-lead { font-size: 14px; margin-bottom: 18px; padding: 0; }
+  .welcome-actions { gap: 12px; }
+  .login-prompt { font-size: 14px; }
 }
 
 @media (max-height: 650px), (max-width: 350px) {
-  .welcome-page { padding: 16px; }
-  .illustration-circle { width: 140px; height: 140px; }
-  .doctor-img { width: 120px; height: 120px; }
-  .floating-icon { width: 32px; height: 32px; border-radius: 10px; }
-  .floating-icon svg { width: 16px; height: 16px; }
-  .welcome-content h2 { font-size: 18px; }
-  .welcome-actions { gap: 12px; }
-  .welcome-illustration { margin: 16px 0; }
+  .welcome-page { padding: calc(14px + var(--safe-top)) 18px calc(12px + var(--safe-bottom)); }
+  .brand-logo { font-size: 22px; }
+  .brand-tagline { font-size: 13px; }
+  .welcome-illustration { margin: 10px 0; }
+  .welcome-content h2 { font-size: 19px; }
+  .welcome-lead { font-size: 13px; margin-bottom: 14px; }
+  .welcome-actions { gap: 10px; }
 }
