@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Bell, ChevronRight, CircleHelp, FileText, Lock, LogOut, Mail, ShieldCheck, User,
+  Bell, Bookmark, ChevronRight, CircleHelp, FileText, Lock, LogOut, Mail, ShieldCheck, User,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, TopBar, Verified } from '../../components/doctor/Primitives';
@@ -36,7 +36,7 @@ const Settings = () => {
         </button>
 
         <p className="settings-label">Account</p>
-        <button type="button" className="settings-row" onClick={() => navigate('/app/profile')}>
+        <button type="button" className="settings-row" onClick={() => navigate('/app/profile/edit')}>
           <User size={18} aria-hidden="true" />
           <span>Edit Profile</span>
           <ChevronRight size={17} aria-hidden="true" />
@@ -54,6 +54,12 @@ const Settings = () => {
         <button type="button" className="settings-row">
           <Lock size={18} aria-hidden="true" />
           <span>Change Password</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+
+        <button type="button" className="settings-row" onClick={() => navigate('/app/saved')}>
+          <Bookmark size={18} aria-hidden="true" />
+          <span>Saved Items</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
 

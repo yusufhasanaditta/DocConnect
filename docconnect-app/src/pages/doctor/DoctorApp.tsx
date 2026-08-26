@@ -19,11 +19,15 @@ import AvailabilityStatus from './AvailabilityStatus';
 import LocumBoard from './LocumBoard';
 import CmeTracker from './CmeTracker';
 import Settings from './Settings';
+import Saved from './Saved';
+import EditProfile from './EditProfile';
+import Connections from './Connections';
+import Search from './Search';
 import './Doctor.css';
 
 /** Routes that own the full height — a chat composer or a wizard footer
  *  replaces the tab bar rather than stacking on top of it. */
-const FULLSCREEN = ['/app/chat/', '/app/create', '/app/apply', '/app/submitted'];
+const FULLSCREEN = ['/app/chat/', '/app/create', '/app/apply', '/app/submitted', '/app/profile/edit'];
 
 const DoctorApp = () => {
   const { pathname } = useLocation();
@@ -52,6 +56,10 @@ const DoctorApp = () => {
         <Route path="locum" element={<LocumBoard />} />
         <Route path="cme" element={<CmeTracker />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="saved" element={<Saved />} />
+        <Route path="profile/edit" element={<EditProfile />} />
+        <Route path="connections" element={<Connections />} />
+        <Route path="search" element={<Search />} />
       </Routes>
 
       {showTabs && <TabBar />}
