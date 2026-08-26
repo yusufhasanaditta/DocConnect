@@ -1,7 +1,14 @@
-import { Check, FileText } from 'lucide-react';
+import { Check, FileText, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
 import { APPLICATIONS, APPLICATION_STAGES, JOBS } from '../../data/doctorData';
+
+const WHEN: Record<string, string> = {
+  Applied: 'Application received',
+  Shortlisted: 'Profile shortlisted by HR',
+  Interview: 'Interview scheduled',
+  Hired: 'Offer extended',
+};
 
 const ApplicationDetail = () => {
   const { id } = useParams();
@@ -19,7 +26,7 @@ const ApplicationDetail = () => {
   }
 
   const rejected = application.stage === 'Rejected';
-  const reached = rejected ? 0 : APPLICATION_STAGES.indexOf(application.stage);
+  const reached = rejected ? -1 : APPLICATION_STAGES.indexOf(application.stage);
 
   return (
     <>
@@ -38,28 +45,68 @@ const ApplicationDetail = () => {
 
         <div className="screen-pad">
           <SectionHeader title="Application Status" />
-          {rejected ? (
-            <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', textAlign: 'left', lineHeight: 1.6 }}>
-              This position has been filled. Your profile stays visible to other hospitals
-              searching for your specialization.
-            </p>
-          ) : (
-            <div className="progress-track">
-              {APPLICATION_STAGES.map((s, i) => (
-                <div key={s} style={{ display: 'contents' }}>
-                  {i > 0 && <span className={`progress-line${i <= reached ? ' is-done' : ''}`} aria-hidden="true" />}
-                  <div className={`progress-node${i < reached ? ' is-done' : i === reached ? ' is-current' : ''}`}>
-                    <span className="progress-dot">{i <= reached ? <Check size={12} strokeWidth={3} /> : null}</span>
-                    <span className="progress-label">{s}</span>
-                  </div>
-                </div>
-              ))}
+
+          <div className="status-card">
+            <div className="status-head">
+              <div>
+                <p className="status-current">
+                  {rejected ? 'Not selected' : `Currently at: ${application.stage}`}
+                </p>
+                <p className="status-sub">
+                  {rejected
+                    ? 'This position has been filled.'
+                    : `Stage ${reached + 1} of ${APPLICATION_STAGES.length}`}
+                </p>
+              </div>
+              <Tag tone={rejected ? 'danger' : 'success'}>
+                {rejected ? 'Closed' : 'Active'}
+              </Tag>
             </div>
-          )}
+
+            <div className="status-steps">
+              {rejected ? (
+                <>
+                  <div className="status-step is-done">
+                    <span className="status-dot"><Check size={13} strokeWidth={3} /></span>
+                    <div>
+                      <p className="status-label">Applied</p>
+                      <p className="status-when">{application.appliedOn}</p>
+                    </div>
+                  </div>
+                  <div className="status-step is-rejected">
+                    <span className="status-dot"><X size={13} strokeWidth={3} /></span>
+                    <div>
+                      <p className="status-label">Not selected</p>
+                      <p className="status-when">
+                        Your profile stays visible to other hospitals hiring in your specialty.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                APPLICATION_STAGES.map((s, i) => (
+                  <div
+                    key={s}
+                    className={`status-step${i < reached ? ' is-done' : i === reached ? ' is-current' : ''}`}
+                  >
+                    <span className="status-dot">
+                      {i < reached ? <Check size={13} strokeWidth={3} /> : i === reached ? <span className="pulse-dot" /> : null}
+                    </span>
+                    <div>
+                      <p className="status-label">{s}</p>
+                      <p className="status-when">
+                        {i < reached ? WHEN[s] : i === reached ? `${WHEN[s]} — in progress` : 'Pending'}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
 
           {job ? (
             <>
-              <SectionHeader title="Job Details" />
+              <SectionHeader title="Job Details" action="View job" onAction={() => navigate(`/app/jobs/${job.id}`)} />
               <dl className="card" style={{ padding: '2px 14px' }}>
                 <div className="review-row"><dt>Employment Type</dt><dd>{job.type}</dd></div>
                 <div className="review-row"><dt>Department</dt><dd>{job.department}</dd></div>
@@ -73,11 +120,9 @@ const ApplicationDetail = () => {
       </div>
 
       <div className="sticky-actions">
-        {job ? (
-          <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(`/app/jobs/${job.id}`)}>
-            View Job
-          </button>
-        ) : null}
+        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate('/app/applications')}>
+          All applications
+        </button>
         <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={() => navigate('/app/messages')}>
           Message HR
         </button>

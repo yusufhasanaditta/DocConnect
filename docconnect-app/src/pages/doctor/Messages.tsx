@@ -26,7 +26,7 @@ const Messages = () => {
       <TopBar
         title="Messages"
         subtitle={`${unread} unread`}
-        onBack={() => navigate('/app')}
+        
         right={
           <button type="button" className="icon-btn" aria-label="New message">
             <SquarePen size={19} />

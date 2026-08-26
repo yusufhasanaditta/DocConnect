@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   BarChart3, Check, ChevronDown, FileText, Globe, Image as ImageIcon,
   Lock, MapPin, Plus, Users, Video, X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, TopBar, Verified } from '../../components/doctor/Primitives';
-import { ME, POST_TYPES } from '../../data/doctorData';
+import { ME } from '../../data/doctorData';
 import { IMG } from '../../data/spotlightData';
 
 const MAX = 500;
@@ -18,23 +18,21 @@ const AUDIENCES = [
 
 /** Sample library stands in for the device picker, so the attach flow can be
  *  exercised end to end without native file access. */
-const LIBRARY = [IMG.ecg, IMG.ward, IMG.surgery, IMG.lab, IMG.camp, IMG.conference];
+const LIBRARY = [IMG.ecg, IMG.ward, IMG.surgery, IMG.lab, IMG.camp, IMG.conference, IMG.xray, IMG.stethoscope, IMG.pills];
 
 const CreatePost = () => {
   const navigate = useNavigate();
-  const areaRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
-  const [type, setType] = useState(POST_TYPES[0].id);
   const [audience, setAudience] = useState(AUDIENCES[0]);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [picker, setPicker] = useState(false);
   const [images, setImages] = useState<string[]>([]);
 
   const canPost = text.trim().length > 0 || images.length > 0;
+  const left = MAX - text.length;
 
-  const attach = (src: string) => {
+  const attach = (src: string) =>
     setImages(images.includes(src) ? images.filter((i) => i !== src) : [...images, src]);
-  };
 
   return (
     <>
@@ -43,12 +41,7 @@ const CreatePost = () => {
           title="Create Post"
           onBack={() => navigate(-1)}
           right={
-            <button
-              type="button"
-              className="composer-post"
-              disabled={!canPost}
-              onClick={() => navigate('/app')}
-            >
+            <button type="button" className="composer-post" disabled={!canPost} onClick={() => navigate('/app')}>
               Post
             </button>
           }
@@ -96,7 +89,6 @@ const CreatePost = () => {
           )}
 
           <textarea
-            ref={areaRef}
             className="composer-area"
             placeholder="Share a case, an article or an update with the medical community..."
             value={text}
@@ -106,7 +98,7 @@ const CreatePost = () => {
           />
 
           {images.length > 0 && (
-            <div className={`attach-grid count-${Math.min(images.length, 4)}`}>
+            <div className={`attach-grid count-${Math.min(images.length, 3)}`}>
               {images.map((src) => (
                 <div key={src} className="attach-cell">
                   <img src={src} alt="Attached" loading="lazy" />
@@ -120,59 +112,50 @@ const CreatePost = () => {
                   </button>
                 </div>
               ))}
-              <button type="button" className="attach-add" onClick={() => setPicker(true)} aria-label="Add more images">
-                <Plus size={22} />
-              </button>
             </div>
           )}
 
-          <div className="composer-count">
-            <span className={text.length > MAX - 60 ? 'is-warn' : ''}>{text.length}/{MAX}</span>
-          </div>
+          {images.length > 0 && (
+            <button type="button" className="attach-more" onClick={() => setPicker(true)}>
+              <Plus size={16} aria-hidden="true" /> Add more photos
+            </button>
+          )}
 
-          <div className="composer-bar">
-            <button type="button" className="composer-chip" onClick={() => setPicker(true)}>
-              <ImageIcon size={18} aria-hidden="true" style={{ color: '#1e9e57' }} /> Photo
-            </button>
-            <button type="button" className="composer-chip">
-              <Video size={18} aria-hidden="true" style={{ color: '#d94a4a' }} /> Video
-            </button>
-            <button type="button" className="composer-chip">
-              <FileText size={18} aria-hidden="true" style={{ color: '#2f7ed8' }} /> Document
-            </button>
-            <button type="button" className="composer-chip">
-              <BarChart3 size={18} aria-hidden="true" style={{ color: '#7b5cd6' }} /> Poll
-            </button>
-            <button type="button" className="composer-chip">
-              <MapPin size={18} aria-hidden="true" style={{ color: '#d1550a' }} /> Location
-            </button>
-          </div>
-
-          <p className="settings-label">Post Type</p>
-          <div className="type-grid">
-            {POST_TYPES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`type-cell${type === p.id ? ' is-on' : ''}`}
-                onClick={() => setType(p.id)}
-                aria-pressed={type === p.id}
-              >
-                <span className="type-name">{p.name}</span>
-                <span className="type-note">{p.note}</span>
-              </button>
-            ))}
-          </div>
+          {left < 80 && (
+            <p className={`composer-count${left < 0 ? ' is-warn' : ''}`}>{left} characters left</p>
+          )}
         </div>
       </div>
 
-      <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
-          Draft
-        </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} disabled={!canPost} onClick={() => navigate('/app')}>
-          Post Now
-        </button>
+      {/* Attachment bar sits directly above the action bar, the way every
+          social composer places it — reachable without scrolling. */}
+      <div className="composer-dock">
+        <div className="composer-bar">
+          <button type="button" className="composer-chip" onClick={() => setPicker(true)}>
+            <ImageIcon size={18} aria-hidden="true" style={{ color: '#1e9e57' }} /> Photo
+          </button>
+          <button type="button" className="composer-chip">
+            <Video size={18} aria-hidden="true" style={{ color: '#d94a4a' }} /> Video
+          </button>
+          <button type="button" className="composer-chip">
+            <FileText size={18} aria-hidden="true" style={{ color: '#2f7ed8' }} /> Document
+          </button>
+          <button type="button" className="composer-chip">
+            <BarChart3 size={18} aria-hidden="true" style={{ color: '#7b5cd6' }} /> Poll
+          </button>
+          <button type="button" className="composer-chip">
+            <MapPin size={18} aria-hidden="true" style={{ color: '#d1550a' }} /> Location
+          </button>
+        </div>
+
+        <div className="composer-actions">
+          <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
+            Draft
+          </button>
+          <button type="button" className="btn-primary" style={{ flex: 2 }} disabled={!canPost} onClick={() => navigate('/app')}>
+            Post Now
+          </button>
+        </div>
       </div>
 
       {picker && (
@@ -212,7 +195,7 @@ const CreatePost = () => {
             </div>
             <div className="sheet-foot">
               <button type="button" className="btn-primary" onClick={() => setPicker(false)}>
-                Add {images.length > 0 ? `${images.length} photo${images.length > 1 ? 's' : ''}` : 'photos'}
+                {images.length > 0 ? `Add ${images.length} photo${images.length > 1 ? 's' : ''}` : 'Done'}
               </button>
             </div>
           </section>

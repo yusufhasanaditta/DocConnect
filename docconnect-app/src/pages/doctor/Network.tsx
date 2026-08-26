@@ -24,7 +24,7 @@ const Network = () => {
     <div className="screen">
       <TopBar
         title="My Network"
-        onBack={() => navigate('/app')}
+        
         right={
           <button type="button" className="icon-btn" onClick={() => navigate('/app/discover')} aria-label="Find doctors">
             <UserPlus size={20} />

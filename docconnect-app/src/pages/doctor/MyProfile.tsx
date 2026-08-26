@@ -68,7 +68,7 @@ const MyProfile = () => {
         <img className="profile-banner-img" src={IMG.hospitalLobby} alt="" aria-hidden="true" />
         <span className="profile-banner-scrim" aria-hidden="true" />
         <div className="profile-banner-bar">
-          <button type="button" className="icon-btn" onClick={() => navigate('/app')} aria-label="Go back">
+          <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Go back">
             <ChevronLeft size={22} />
           </button>
           <div style={{ display: 'flex' }}>

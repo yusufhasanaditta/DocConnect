@@ -26,7 +26,7 @@ const Home = () => {
           </button>
         </div>
 
-        <div className="greeting-row">
+        <button type="button" className="greeting-row" onClick={() => navigate('/app/profile')}>
           <Avatar src={ME.avatar} name={ME.name} size={58} />
           <div>
             <p className="greeting-hello">Good morning,</p>
@@ -36,7 +36,7 @@ const Home = () => {
             </p>
             <p className="greeting-degrees">{ME.degrees}</p>
           </div>
-        </div>
+        </button>
 
         <button type="button" className="availability-banner" onClick={() => navigate('/app/availability')}>
           <div className="availability-body">

@@ -13,7 +13,7 @@ const Settings = () => {
 
   return (
     <div className="screen">
-      <TopBar title="Settings" onBack={() => navigate('/app')} />
+      <TopBar title="Settings"  />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>
         <button
