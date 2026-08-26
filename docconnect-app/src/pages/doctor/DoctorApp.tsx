@@ -23,6 +23,7 @@ import Saved from './Saved';
 import EditProfile from './EditProfile';
 import Connections from './Connections';
 import Search from './Search';
+import HospitalProfile from './HospitalProfile';
 import './Doctor.css';
 
 /** Routes that own the full height — a chat composer or a wizard footer
@@ -60,6 +61,7 @@ const DoctorApp = () => {
         <Route path="profile/edit" element={<EditProfile />} />
         <Route path="connections" element={<Connections />} />
         <Route path="search" element={<Search />} />
+        <Route path="hospital/:id" element={<HospitalProfile />} />
       </Routes>
 
       {showTabs && <TabBar />}

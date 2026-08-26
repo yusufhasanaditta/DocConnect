@@ -37,22 +37,41 @@ export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
   );
 };
 
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export const JobCard = ({ job }: { job: Job }) => {
   const navigate = useNavigate();
   const tone = job.type === 'Full-time' ? 'success' : job.type === 'Locum' ? 'warning' : 'info';
   return (
     <article className="job-card">
-      <button type="button" className="job-card-main" onClick={() => navigate(`/app/jobs/${job.id}`)}>
-        <Avatar name={job.hospital} size={48} hospital />
-        <span className="job-card-body">
-          <span className="job-card-title">{job.title}</span>
-          <span className="job-card-hospital">{job.hospital}</span>
+      {/* The row is not one big button: the title opens the job and the
+          hospital name opens the hospital, so both are reachable. */}
+      <div className="job-card-main">
+        <button
+          type="button"
+          className="job-card-logo"
+          onClick={() => navigate(`/app/hospital/${slug(job.hospital)}`)}
+          aria-label={`View ${job.hospital}`}
+        >
+          <Avatar name={job.hospital} size={48} hospital />
+        </button>
+        <div className="job-card-body">
+          <button type="button" className="job-card-title" onClick={() => navigate(`/app/jobs/${job.id}`)}>
+            {job.title}
+          </button>
+          <button
+            type="button"
+            className="job-card-hospital"
+            onClick={() => navigate(`/app/hospital/${slug(job.hospital)}`)}
+          >
+            {job.hospital}
+          </button>
           <span className="job-card-meta">
             <MapPin size={13} aria-hidden="true" /> {job.location}
           </span>
-        </span>
+        </div>
         <Tag tone={tone}>{job.type}</Tag>
-      </button>
+      </div>
       <footer className="job-card-foot">
         <span className="job-card-posted">
           Posted {job.posted} &middot; {job.applicants} Applicants
