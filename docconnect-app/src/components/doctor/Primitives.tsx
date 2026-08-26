@@ -1,0 +1,156 @@
+import type { ReactNode } from 'react';
+import { BadgeCheck, Building2, ChevronLeft, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AVAILABILITY, type Availability } from '../../data/doctorData';
+
+/** Blue verification tick shown beside every BMDC-verified name. */
+export const Verified = ({ size = 15 }: { size?: number }) => (
+  <BadgeCheck size={size} className="verified-tick" aria-label="Verified" />
+);
+
+/** Round profile photo. Hospitals get an icon tile instead of a portrait. */
+export const Avatar = ({
+  src,
+  name,
+  size = 44,
+  hospital,
+}: {
+  src?: string;
+  name: string;
+  size?: number;
+  hospital?: boolean;
+}) =>
+  hospital || !src ? (
+    <span className="avatar avatar--hospital" style={{ width: size, height: size }} aria-label={name}>
+      <Building2 size={size * 0.5} strokeWidth={2} aria-hidden="true" />
+    </span>
+  ) : (
+    <img className="avatar" src={src} alt={name} width={size} height={size} style={{ width: size, height: size }} loading="lazy" decoding="async" />
+  );
+
+/** Availability signal — the platform's core status, so it renders identically
+ *  wherever it appears. */
+export const StatusPill = ({ status }: { status: Availability }) => {
+  const { label, tone } = AVAILABILITY[status];
+  return (
+    <span className={`status-pill tone-${tone}`}>
+      <span className="status-dot" aria-hidden="true" />
+      {label}
+    </span>
+  );
+};
+
+export const Tag = ({ children, tone = 'neutral' }: { children: ReactNode; tone?: string }) => (
+  <span className={`tag tone-${tone}`}>{children}</span>
+);
+
+/** Screen header with a back affordance. Sticks to the top of the scroll area. */
+export const TopBar = ({
+  title,
+  subtitle,
+  right,
+  avatar,
+  onBack,
+}: {
+  title: ReactNode;
+  subtitle?: string;
+  right?: ReactNode;
+  avatar?: { src?: string; name: string; hospital?: boolean };
+  onBack?: () => void;
+}) => {
+  const navigate = useNavigate();
+  return (
+    <header className="topbar">
+      <button type="button" className="icon-btn" onClick={onBack ?? (() => navigate(-1))} aria-label="Go back">
+        <ChevronLeft size={22} />
+      </button>
+      {avatar ? <Avatar src={avatar.src} name={avatar.name} size={34} hospital={avatar.hospital} /> : null}
+      <div className="topbar-titles">
+        <h1 className="topbar-title">{title}</h1>
+        {subtitle ? <p className="topbar-subtitle">{subtitle}</p> : null}
+      </div>
+      <div className="topbar-right">{right}</div>
+    </header>
+  );
+};
+
+export const SearchField = ({
+  placeholder,
+  value,
+  onChange,
+}: {
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+}) => (
+  <div className="search-field">
+    <Search size={18} aria-hidden="true" />
+    <input
+      type="search"
+      className="search-input"
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={placeholder}
+    />
+  </div>
+);
+
+/** Horizontal filter chips. `null` represents the "all" option. */
+export const FilterChips = <T extends string>({
+  options,
+  active,
+  onChange,
+  allLabel = 'All',
+}: {
+  options: readonly T[];
+  active: T | null;
+  onChange: (v: T | null) => void;
+  allLabel?: string;
+}) => (
+  <div className="filter-row" role="group" aria-label="Filter">
+    <button
+      type="button"
+      className={`filter-chip${active === null ? ' is-active' : ''}`}
+      onClick={() => onChange(null)}
+      aria-pressed={active === null}
+    >
+      {allLabel}
+    </button>
+    {options.map((o) => (
+      <button
+        key={o}
+        type="button"
+        className={`filter-chip${active === o ? ' is-active' : ''}`}
+        onClick={() => onChange(o)}
+        aria-pressed={active === o}
+      >
+        {o}
+      </button>
+    ))}
+  </div>
+);
+
+export const SectionHeader = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => (
+  <div className="section-header">
+    <h2 className="section-title">{title}</h2>
+    {action ? (
+      <button type="button" className="section-action" onClick={onAction}>
+        {action}
+      </button>
+    ) : null}
+  </div>
+);
+
+export const EmptyState = ({ icon, title, note }: { icon: ReactNode; title: string; note: string }) => (
+  <div className="empty-state">
+    <span className="empty-icon" aria-hidden="true">{icon}</span>
+    <h3>{title}</h3>
+    <p>{note}</p>
+  </div>
+);
+
+/** Fixed action bar pinned above the tab bar on detail screens. */
+export const StickyActions = ({ children }: { children: ReactNode }) => (
+  <div className="sticky-actions">{children}</div>
+);
