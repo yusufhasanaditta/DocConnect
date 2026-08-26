@@ -230,15 +230,14 @@ export const ApplicantRow = ({
 );
 
 /** Spotlight doctor card: wide enough for the full name and specialty, with
- *  the availability signal a recruiter is actually scanning for. */
+ *  the availability signal a recruiter is actually scanning for. The whole
+ *  card opens the profile — messaging happens from there. */
 export const SpotlightDoctor = ({
   doctor,
   onOpen,
-  onMessage,
 }: {
   doctor: { id: string; name: string; avatar: string; specialty: string; years: number; location: string; availability: string };
   onOpen: () => void;
-  onMessage: () => void;
 }) => (
   <article className="spot-doc">
     <button type="button" className="spot-doc-main" onClick={onOpen}>
@@ -259,9 +258,6 @@ export const SpotlightDoctor = ({
             ? 'Open to locum'
             : 'Employed'}
       </span>
-    </button>
-    <button type="button" className="spot-doc-cta" onClick={onMessage}>
-      Message
     </button>
   </article>
 );

@@ -61,36 +61,40 @@ const HospitalApp = () => {
 
   return (
     <div className="doctor-app hospital-app">
-      <Routes>
-        <Route index element={<Dashboard />} />
-        <Route path="jobs" element={<Jobs />} />
-        <Route path="jobs/new" element={<PostJob />} />
-        <Route path="jobs/:id" element={<JobDetail />} />
-        <Route path="jobs/:id/pipeline" element={<Pipeline />} />
-        <Route path="applicants/:id" element={<ApplicantProfile />} />
-        <Route path="applicants/:id/status" element={<UpdateStatus />} />
-        <Route path="interviews" element={<Interviews />} />
-        <Route path="interviews/:id" element={<InterviewDetail />} />
-        <Route path="doctors" element={<FindDoctors />} />
-        <Route path="doctors/:id" element={<DoctorProfile />} />
-        <Route path="talent-pool" element={<TalentPool />} />
-        <Route path="invite" element={<InviteDoctor />} />
-        <Route path="messages" element={<Messages />} />
-        <Route path="chat/:id" element={<Chat />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="locum" element={<LocumBoard />} />
-        <Route path="locum/new" element={<PostLocum />} />
-        <Route path="posts" element={<Posts />} />
-        <Route path="posts/new" element={<CreatePost />} />
-        <Route path="analytics" element={<Analytics />} />
-        <Route path="team" element={<Team />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="profile/edit" element={<EditProfile />} />
-        <Route path="departments" element={<Departments />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="billing" element={<Billing />} />
-        <Route path="help" element={<HelpCenter />} />
-      </Routes>
+      {/* Keyed on the path so every navigation remounts and replays the
+          entrance animation instead of swapping content instantly. */}
+      <div className="route-view" key={pathname}>
+        <Routes>
+          <Route index element={<Dashboard />} />
+          <Route path="jobs" element={<Jobs />} />
+          <Route path="jobs/new" element={<PostJob />} />
+          <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="jobs/:id/pipeline" element={<Pipeline />} />
+          <Route path="applicants/:id" element={<ApplicantProfile />} />
+          <Route path="applicants/:id/status" element={<UpdateStatus />} />
+          <Route path="interviews" element={<Interviews />} />
+          <Route path="interviews/:id" element={<InterviewDetail />} />
+          <Route path="doctors" element={<FindDoctors />} />
+          <Route path="doctors/:id" element={<DoctorProfile />} />
+          <Route path="talent-pool" element={<TalentPool />} />
+          <Route path="invite" element={<InviteDoctor />} />
+          <Route path="messages" element={<Messages />} />
+          <Route path="chat/:id" element={<Chat />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="locum" element={<LocumBoard />} />
+          <Route path="locum/new" element={<PostLocum />} />
+          <Route path="posts" element={<Posts />} />
+          <Route path="posts/new" element={<CreatePost />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="team" element={<Team />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="profile/edit" element={<EditProfile />} />
+          <Route path="departments" element={<Departments />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="billing" element={<Billing />} />
+          <Route path="help" element={<HelpCenter />} />
+        </Routes>
+      </div>
 
       {showTabs && <HospitalTabBar />}
     </div>

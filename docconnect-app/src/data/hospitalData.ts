@@ -284,13 +284,6 @@ export const HOSPITAL_NOTIFICATIONS = [
   { id: 'n6', kind: 'system' as const, text: 'Your hospital profile verification is complete', time: '1 day ago', unread: false, to: '/hospital/profile' },
 ];
 
-export const RECENT_ACTIVITY = [
-  { id: 'r1', text: 'New application for Consultant Cardiologist', time: '2 min ago', kind: 'application' as const },
-  { id: 'r2', text: 'Dr. Adnan Ahmed applied for Medical Officer', time: '15 min ago', kind: 'application' as const },
-  { id: 'r3', text: 'Interview scheduled with Dr. Tania Rahman', time: '1 hr ago', kind: 'interview' as const },
-  { id: 'r4', text: 'Dr. Nusrat Jahan accepted the offer', time: '3 hrs ago', kind: 'hired' as const },
-];
-
 /** Advanced doctor-search filter definitions, rendered in a sheet. */
 export const SEARCH_FILTERS = {
   specialities: ['Cardiology', 'Medicine', 'Paediatrics', 'Orthopaedics', 'Neurology', 'Anaesthesia', 'Dermatology'],

@@ -1,12 +1,13 @@
 import {
   Award, Bell, BriefcaseBusiness, CalendarCheck, ChevronRight, FilePlus2,
-  Menu, Search, UserPlus, Users,
+  Menu, PenLine, Search, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
+import PostCard from '../../components/doctor/PostCard';
 import { SpotlightDoctor, StatGrid } from '../../components/hospital/HospitalBits';
-import { DOCTORS } from '../../data/doctorData';
-import { HOSPITAL, HOSPITAL_JOBS, HOSPITAL_LOCUMS, OVERVIEW, RECENT_ACTIVITY } from '../../data/hospitalData';
+import { DOCTORS, POSTS } from '../../data/doctorData';
+import { HOSPITAL, HOSPITAL_JOBS, HOSPITAL_LOCUMS, OVERVIEW } from '../../data/hospitalData';
 
 const QUICK = [
   { label: 'Post a Job', Icon: FilePlus2, to: '/hospital/jobs/new' },
@@ -15,12 +16,6 @@ const QUICK = [
   { label: 'Interviews', Icon: CalendarCheck, to: '/hospital/interviews' },
   { label: 'Team', Icon: Users, to: '/hospital/team' },
 ];
-
-const ACTIVITY_ICON = {
-  application: BriefcaseBusiness,
-  interview: CalendarCheck,
-  hired: UserPlus,
-};
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -108,7 +103,7 @@ const Dashboard = () => {
                 <span className="urgent-body">
                   <span className="urgent-title">{l.role}</span>
                   <span className="urgent-note">{l.when}</span>
-                  <span className="urgent-note">{HOSPITAL.name} &middot; {l.department}</span>
+                  <span className="urgent-note">{l.department} &middot; {l.rate}</span>
                 </span>
                 <span className="tag tone-danger">Urgent</span>
               </button>
@@ -125,27 +120,44 @@ const Dashboard = () => {
               key={d.id}
               doctor={d}
               onOpen={() => navigate(`/hospital/doctors/${d.id}`)}
-              onMessage={() => navigate(`/hospital/chat/${d.id}`)}
             />
           ))}
         </div>
       </section>
 
+      {/* Two different things, so they get two separate entry points: an
+          update goes to the community feed, a job goes to the job board. */}
       <section className="home-section screen-pad">
-        <SectionHeader title="Recent Activity" action="All" onAction={() => navigate('/hospital/notifications')} />
-        <div className="activity-list">
-          {RECENT_ACTIVITY.map((a) => {
-            const Icon = ACTIVITY_ICON[a.kind];
-            return (
-              <div key={a.id} className="activity-row">
-                <span className="activity-icon">
-                  <Icon size={15} aria-hidden="true" />
-                </span>
-                <span className="activity-text">{a.text}</span>
-                <span className="activity-time">{a.time}</span>
-              </div>
-            );
-          })}
+        <div className="compose-split">
+          <button type="button" className="compose-opt" onClick={() => navigate('/hospital/posts/new')}>
+            <span className="compose-opt-icon tone-accent">
+              <PenLine size={18} aria-hidden="true" />
+            </span>
+            <span className="compose-opt-body">
+              <span className="compose-opt-label">Write a post</span>
+              <span className="compose-opt-note">Share news, a camp or an achievement</span>
+            </span>
+          </button>
+          <button type="button" className="compose-opt" onClick={() => navigate('/hospital/jobs/new')}>
+            <span className="compose-opt-icon tone-info">
+              <BriefcaseBusiness size={18} aria-hidden="true" />
+            </span>
+            <span className="compose-opt-body">
+              <span className="compose-opt-label">Post a job</span>
+              <span className="compose-opt-note">Advertise a vacancy and take applications</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className="home-section">
+        <div className="screen-pad">
+          <SectionHeader title="Feed" action="My posts" onAction={() => navigate('/hospital/posts')} />
+        </div>
+        <div className="feed-list">
+          {POSTS.map((p) => (
+            <PostCard key={p.id} post={p} />
+          ))}
         </div>
       </section>
     </div>

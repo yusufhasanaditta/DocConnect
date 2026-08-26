@@ -56,34 +56,38 @@ const DoctorApp = () => {
 
   return (
     <div className="doctor-app">
-      <Routes>
-        <Route index element={<Home />} />
-        <Route path="network" element={<Network />} />
-        <Route path="create" element={<CreatePost />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="messages" element={<Messages />} />
-        <Route path="chat/:id" element={<Chat />} />
-        <Route path="discover" element={<Discover />} />
-        <Route path="doctor/:id" element={<DoctorProfile />} />
-        <Route path="jobs" element={<Jobs />} />
-        <Route path="jobs/:id" element={<JobDetail />} />
-        <Route path="jobs/:id/apply" element={<ApplyJob />} />
-        <Route path="submitted" element={<ApplicationSubmitted />} />
-        <Route path="applications" element={<MyApplications />} />
-        <Route path="applications/:id" element={<ApplicationDetail />} />
-        <Route path="profile" element={<MyProfile />} />
-        <Route path="availability" element={<AvailabilityStatus />} />
-        <Route path="locum" element={<LocumBoard />} />
-        <Route path="cme" element={<CmeTracker />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="saved" element={<Saved />} />
-        <Route path="profile/edit" element={<EditProfile />} />
-        <Route path="connections" element={<Connections />} />
-        <Route path="search" element={<Search />} />
-        <Route path="hospital/:id" element={<HospitalProfile />} />
-        <Route path="story/new" element={<StoryComposer />} />
-        <Route path="help" element={<HelpCenter />} />
-      </Routes>
+      {/* Keyed on the path so every navigation remounts and replays the
+          entrance animation instead of swapping content instantly. */}
+      <div className="route-view" key={pathname}>
+        <Routes>
+          <Route index element={<Home />} />
+          <Route path="network" element={<Network />} />
+          <Route path="create" element={<CreatePost />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="messages" element={<Messages />} />
+          <Route path="chat/:id" element={<Chat />} />
+          <Route path="discover" element={<Discover />} />
+          <Route path="doctor/:id" element={<DoctorProfile />} />
+          <Route path="jobs" element={<Jobs />} />
+          <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="jobs/:id/apply" element={<ApplyJob />} />
+          <Route path="submitted" element={<ApplicationSubmitted />} />
+          <Route path="applications" element={<MyApplications />} />
+          <Route path="applications/:id" element={<ApplicationDetail />} />
+          <Route path="profile" element={<MyProfile />} />
+          <Route path="availability" element={<AvailabilityStatus />} />
+          <Route path="locum" element={<LocumBoard />} />
+          <Route path="cme" element={<CmeTracker />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="saved" element={<Saved />} />
+          <Route path="profile/edit" element={<EditProfile />} />
+          <Route path="connections" element={<Connections />} />
+          <Route path="search" element={<Search />} />
+          <Route path="hospital/:id" element={<HospitalProfile />} />
+          <Route path="story/new" element={<StoryComposer />} />
+          <Route path="help" element={<HelpCenter />} />
+        </Routes>
+      </div>
 
       {showTabs && <TabBar />}
     </div>
