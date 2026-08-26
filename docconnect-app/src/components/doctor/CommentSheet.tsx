@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart, Send, Smile, X } from 'lucide-react';
 import { Avatar, Verified } from './Primitives';
 import { COMMENTS, type Comment } from '../../data/feedData';
-import { ME } from '../../data/doctorData';
+import { DOCTORS, ME } from '../../data/doctorData';
+
+const EMOJI = ['👍', '❤️', '🔥', '👏', '🙏', '💡', '🎉', '😊', '🩺', '💯', '🤝', '📌'];
 
 interface CommentSheetProps {
   postId: string;
@@ -10,8 +12,27 @@ interface CommentSheetProps {
   onAdded: () => void;
 }
 
-const CommentRow = ({ comment, depth = 0 }: { comment: Comment; depth?: number }) => {
+/** Renders a comment's text with @mentions highlighted. */
+const withMentions = (text: string) =>
+  text.split(/(@[\w. ]+?(?=[,.!?]|\s{2}|$))/g).map((part, i) =>
+    part.startsWith('@') ? (
+      <strong key={i} className="mention">{part}</strong>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+
+const CommentRow = ({
+  comment,
+  depth = 0,
+  onReply,
+}: {
+  comment: Comment;
+  depth?: number;
+  onReply: (name: string, id: string) => void;
+}) => {
   const [liked, setLiked] = useState(false);
+  const count = comment.likes + (liked ? 1 : 0);
 
   return (
     <div className={`comment${depth ? ' comment--reply' : ''}`}>
@@ -23,7 +44,7 @@ const CommentRow = ({ comment, depth = 0 }: { comment: Comment; depth?: number }
             <Verified size={12} />
           </p>
           <p className="comment-role">{comment.role}</p>
-          <p className="comment-text">{comment.text}</p>
+          <p className="comment-text">{withMentions(comment.text)}</p>
         </div>
         <div className="comment-meta">
           <span>{comment.time}</span>
@@ -35,28 +56,36 @@ const CommentRow = ({ comment, depth = 0 }: { comment: Comment; depth?: number }
           >
             Like
           </button>
-          <button type="button" className="comment-act">Reply</button>
-          {comment.likes + (liked ? 1 : 0) > 0 ? (
+          <button
+            type="button"
+            className="comment-act"
+            onClick={() => onReply(comment.author, comment.id)}
+          >
+            Reply
+          </button>
+          {count > 0 ? (
             <span className="comment-likes">
               <Heart size={11} fill="currentColor" aria-hidden="true" />
-              {comment.likes + (liked ? 1 : 0)}
+              {count}
             </span>
           ) : null}
         </div>
 
         {comment.replies?.map((r) => (
-          <CommentRow key={r.id} comment={r} depth={depth + 1} />
+          <CommentRow key={r.id} comment={r} depth={depth + 1} onReply={onReply} />
         ))}
       </div>
     </div>
   );
 };
 
-/** Bottom sheet holding the thread plus the composer, the pattern used by
- *  every social app so the post stays visible behind it. */
 const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
   const [items, setItems] = useState<Comment[]>(COMMENTS[postId] ?? []);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<{ name: string; id: string } | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -64,15 +93,60 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const post = (e: React.FormEvent) => {
+  /** Track the token after a trailing "@" so suggestions can be offered. */
+  const onDraftChange = (value: string) => {
+    setDraft(value);
+    const match = /@([\w]*)$/.exec(value);
+    setMentionQuery(match ? match[1].toLowerCase() : null);
+  };
+
+  const suggestions =
+    mentionQuery === null
+      ? []
+      : DOCTORS.filter((d) => d.name.toLowerCase().replace('dr. ', '').startsWith(mentionQuery)).slice(0, 4);
+
+  const applyMention = (name: string) => {
+    setDraft(draft.replace(/@[\w]*$/, `@${name.replace('Dr. ', '')} `));
+    setMentionQuery(null);
+    inputRef.current?.focus();
+  };
+
+  const insertEmoji = (e: string) => {
+    setDraft(draft + e);
+    setEmojiOpen(false);
+    inputRef.current?.focus();
+  };
+
+  const startReply = (name: string, id: string) => {
+    setReplyTo({ name, id });
+    setDraft(`@${name.replace('Dr. ', '')} `);
+    inputRef.current?.focus();
+  };
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    setItems([
-      ...items,
-      { id: `new-${items.length}`, author: ME.name, avatar: ME.avatar, role: ME.title, text, time: 'Now', likes: 0 },
-    ]);
+
+    const fresh: Comment = {
+      id: `new-${Date.now() % 100000}`,
+      author: ME.name,
+      avatar: ME.avatar,
+      role: ME.title,
+      text,
+      time: 'Now',
+      likes: 0,
+    };
+
+    // A reply nests under its parent; a top-level comment appends to the list.
+    setItems(
+      replyTo
+        ? items.map((c) => (c.id === replyTo.id ? { ...c, replies: [...(c.replies ?? []), fresh] } : c))
+        : [...items, fresh]
+    );
     setDraft('');
+    setReplyTo(null);
+    setMentionQuery(null);
     onAdded();
   };
 
@@ -97,23 +171,70 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
 
         <div className="sheet-body">
           {items.length ? (
-            items.map((c) => <CommentRow key={c.id} comment={c} />)
+            items.map((c) => <CommentRow key={c.id} comment={c} onReply={startReply} />)
           ) : (
             <p className="sheet-empty">No comments yet. Start the discussion.</p>
           )}
         </div>
 
-        <form className="sheet-composer" onSubmit={post}>
+        {replyTo && (
+          <div className="reply-banner">
+            Replying to <strong>{replyTo.name}</strong>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => { setReplyTo(null); setDraft(''); }}
+              aria-label="Cancel reply"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {suggestions.length > 0 && (
+          <ul className="mention-list" aria-label="Mention suggestions">
+            {suggestions.map((d) => (
+              <li key={d.id}>
+                <button type="button" className="mention-opt" onClick={() => applyMention(d.name)}>
+                  <Avatar src={d.avatar} name={d.name} size={30} />
+                  <span>
+                    <span className="mention-name">{d.name}</span>
+                    <span className="mention-role">{d.specialty}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {emojiOpen && (
+          <div className="emoji-row" role="group" aria-label="Pick an emoji">
+            {EMOJI.map((e) => (
+              <button key={e} type="button" className="emoji-btn" onClick={() => insertEmoji(e)}>
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <form className="sheet-composer" onSubmit={submit}>
           <Avatar src={ME.avatar} name={ME.name} size={34} />
           <div className="sheet-input-wrap">
             <input
+              ref={inputRef}
               className="sheet-input"
-              placeholder="Write a comment..."
+              placeholder={replyTo ? `Reply to ${replyTo.name}...` : 'Write a comment...  use @ to mention'}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => onDraftChange(e.target.value)}
               aria-label="Write a comment"
             />
-            <button type="button" className="sheet-emoji" aria-label="Add emoji">
+            <button
+              type="button"
+              className={`sheet-emoji${emojiOpen ? ' is-on' : ''}`}
+              onClick={() => setEmojiOpen(!emojiOpen)}
+              aria-label="Add emoji"
+              aria-expanded={emojiOpen}
+            >
               <Smile size={18} />
             </button>
           </div>
