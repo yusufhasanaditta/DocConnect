@@ -23,7 +23,7 @@ const Success = () => {
       subtitle:
         'Your account has been created successfully.\n\nYou can now explore, connect and grow with the community.',
       btn: 'Go to Home',
-      action: () => navigate('/'),
+      action: () => navigate('/app'),
     },
     verification: {
       title: 'Phone number\nverified!',
@@ -35,7 +35,7 @@ const Success = () => {
       title: 'Login\nSuccessful!',
       subtitle: 'Welcome back to DocConnect.',
       btn: 'Go to Home',
-      action: () => navigate('/'),
+      action: () => navigate('/app'),
     },
     'password-reset': {
       title: 'Password Reset\nSuccessful!',
