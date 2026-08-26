@@ -20,6 +20,9 @@
   --tone-muted-bg: #f1f3f5;
   --tone-muted-fg: #5e6670;
   --tabbar-h: 62px;
+  /* Single source of truth for the horizontal gutter: .screen-pad and every
+     edge-bleeding rail derive from it so they can never drift apart. */
+  --gutter: 16px;
 }
 
 .doctor-app {
@@ -44,7 +47,7 @@
 
 .screen::-webkit-scrollbar { width: 0; height: 0; }
 
-.screen-pad { padding: 0 16px; }
+.screen-pad { padding: 0 var(--gutter); }
 
 /* Top bars ---------------------------------------------------------------- */
 .topbar {
@@ -216,8 +219,8 @@
   overflow-x: auto;
   scrollbar-width: none;
   padding: 2px 0;
-  margin: 0 -16px;
-  padding-inline: 16px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
 }
 
 .filter-row::-webkit-scrollbar { display: none; }
@@ -277,7 +280,7 @@
 /* Home header ------------------------------------------------------------- */
 .home-hero {
   background: linear-gradient(180deg, var(--tint-warm) 0%, #fff 100%);
-  padding: 0 16px 4px;
+  padding: 0 var(--gutter) 4px;
 }
 
 .home-topbar {
@@ -393,9 +396,13 @@
   gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 4px 16px;
-  scroll-snap-type: x mandatory;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 4px var(--gutter);
+  /* proximity, not mandatory: mandatory snapping scrolled the rail past its
+     own left padding on load, pinning the first card to the screen edge.
+     scroll-padding keeps the snap position inside the gutter either way. */
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
 }
 
 .hscroll::-webkit-scrollbar { display: none; }
@@ -2295,8 +2302,8 @@
   padding: 10px 0;
   border-top: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-color);
-  margin: 0 -16px;
-  padding-inline: 16px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
 }
 
 .composer-bar::-webkit-scrollbar { display: none; }
@@ -2610,8 +2617,8 @@
 
 /* Small-phone compression ---------------------------------------------------- */
 @media (max-width: 380px) {
-  .screen-pad { padding: 0 12px; }
-  .home-hero { padding: 0 12px 4px; }
+  :root { --gutter: 13px; }
+  .home-hero { padding: 0 var(--gutter) 4px; }
 
   .greeting-name { font-size: 16px; }
   .greeting-degrees { font-size: 11.5px; }
@@ -2675,7 +2682,7 @@
 }
 
 @media (max-width: 340px) {
-  .screen-pad { padding: 0 10px; }
+  :root { --gutter: 11px; }
   .poster { width: 108px; height: 156px; }
   .quick-tile { width: 176px; }
   .fb-action { font-size: 0; gap: 0; }
@@ -2711,4 +2718,357 @@
   color: var(--text-light);
   margin-top: 5px;
   text-align: left;
+}
+
+/* Post kind label -----------------------------------------------------------
+   Reads as part of the byline instead of a block chip interrupting the body. */
+.fb-kind { font-weight: 700; }
+
+.tone-fg-accent  { color: var(--tone-accent-fg); }
+.tone-fg-info    { color: var(--tone-info-fg); }
+.tone-fg-success { color: var(--tone-success-fg); }
+.tone-fg-camp    { color: #1e9e57; }
+.tone-fg-muted   { color: var(--text-secondary); }
+
+/* Overflow menu -------------------------------------------------------------- */
+.menu-wrap { position: relative; flex-shrink: 0; }
+
+.menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 212px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+  animation: menuIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.menu-item:hover { background: var(--secondary-color); }
+.menu-item svg { color: var(--text-secondary); flex-shrink: 0; }
+.menu-item--danger { color: var(--danger-color); }
+.menu-item--danger svg { color: var(--danger-color); }
+
+/* Transient confirmation after a post action */
+.fb-toast {
+  margin: 0 12px 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #16181d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  animation: toastIn 0.2s ease;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Comments: mentions, replies, emoji ---------------------------------------- */
+.mention { color: var(--primary-color); font-weight: 700; }
+
+.reply-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 8px 16px;
+  background: var(--primary-light);
+  color: var(--tone-accent-fg);
+  font-size: 12.5px;
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.reply-banner strong { font-weight: 700; }
+.reply-banner .icon-btn { margin-left: auto; width: 32px; height: 32px; color: var(--tone-accent-fg); }
+
+.mention-list {
+  list-style: none;
+  flex-shrink: 0;
+  max-height: 188px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.mention-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 16px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.mention-opt:hover { background: var(--secondary-color); }
+.mention-name { display: block; font-size: 13.5px; font-weight: 700; }
+.mention-role { display: block; font-size: 11.5px; color: var(--text-secondary); }
+
+.emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+
+.emoji-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 21px;
+  line-height: 1;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.emoji-btn:hover { background: var(--secondary-color); }
+.emoji-btn:active { transform: scale(0.88); }
+
+.sheet-emoji.is-on { color: var(--primary-color); }
+
+/* Create post: docked attachment + action bar ------------------------------- */
+.composer-dock {
+  flex-shrink: 0;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+  padding-bottom: var(--safe-bottom);
+}
+
+.composer-dock .composer-bar {
+  border-top: none;
+  border-bottom: 1px solid var(--border-color);
+  margin: 0;
+  padding: 10px var(--gutter);
+}
+
+.composer-actions { display: flex; gap: 10px; padding: 12px var(--gutter); }
+
+.attach-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 9px 14px;
+  min-height: 40px;
+  border-radius: 20px;
+  border: 1.5px dashed #ffb37a;
+  background: var(--tint-warm);
+  color: var(--primary-color);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.attach-more:hover { background: var(--tint-warm-deep); }
+
+.composer-count { text-align: right; font-size: 11.5px; color: var(--text-light); padding: 6px 0 0; }
+.composer-count.is-warn { color: var(--danger-color); font-weight: 700; }
+
+/* Notifications ------------------------------------------------------------- */
+.notif-list { display: flex; flex-direction: column; gap: 6px; }
+
+.notif-body { flex: 1; min-width: 0; }
+
+.notif-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.notif-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  min-height: var(--tap-target);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--primary-color);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.text-link:hover { background: var(--primary-light); }
+
+/* Job card: title and hospital are separately tappable ---------------------- */
+.job-card-main { align-items: flex-start; }
+.job-card-logo { padding: 0; border-radius: 14px; flex-shrink: 0; }
+
+.job-card-title {
+  display: block;
+  text-align: left;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 0;
+}
+
+.job-card-title:hover { color: var(--primary-color); }
+
+.job-card-hospital {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 0;
+}
+
+.job-card-hospital:hover { color: var(--primary-color); text-decoration: underline; }
+
+/* Hospital profile ---------------------------------------------------------- */
+.profile-banner-scrim--blue {
+  background: linear-gradient(150deg, rgba(47, 126, 216, 0.86) 0%, rgba(24, 82, 150, 0.72) 100%);
+}
+
+.hospital-mark {
+  width: 104px;
+  height: 104px;
+  border-radius: 26px;
+  border: 4px solid #fff;
+  background: linear-gradient(140deg, #eaf1fb 0%, #d3e3f7 100%);
+  color: #35608f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+}
+
+.stack-avatars--lg > * { margin-left: -10px; }
+.stack-avatars--lg > *:first-child { margin-left: 0; }
+
+/* Application status: a real progress spine --------------------------------- */
+.status-card {
+  padding: 16px 14px 10px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.status-current { font-size: 14px; font-weight: 700; }
+.status-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
+
+.status-steps { display: flex; flex-direction: column; }
+
+.status-step {
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 16px;
+}
+
+.status-step:last-child { padding-bottom: 0; }
+
+/* Spine connecting the dots, tinted up to the reached stage. */
+.status-step::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-color);
+}
+
+.status-step:last-child::before { display: none; }
+.status-step.is-done::before { background: var(--success-color); }
+
+.status-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--secondary-color);
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+  border: 2px solid var(--bg-card);
+}
+
+.status-step.is-done .status-dot { background: var(--success-color); color: #fff; }
+
+.status-step.is-current .status-dot {
+  background: var(--primary-color);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.status-step.is-rejected .status-dot { background: var(--danger-color); color: #fff; }
+
+.status-label { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+.status-step:not(.is-done):not(.is-current) .status-label { color: var(--text-light); font-weight: 600; }
+.status-when { font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
+
+/* Greeting row is a link to the profile */
+.greeting-row { width: 100%; text-align: left; border-radius: 14px; transition: background-color 0.2s ease; }
+.greeting-row:hover { background: rgba(255, 255, 255, 0.55); }
+
+@media (max-width: 380px) {
+  .menu { min-width: 190px; }
+  .menu-item { font-size: 12.5px; padding: 10px 8px; }
+  .emoji-btn { width: 36px; height: 36px; font-size: 19px; }
+  .status-label { font-size: 12.5px; }
+  .composer-actions { padding: 10px var(--gutter); }
+  .hospital-mark { width: 92px; height: 92px; border-radius: 22px; }
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.7); }
 }
