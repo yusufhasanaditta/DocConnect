@@ -28,14 +28,31 @@ import StoryComposer from './StoryComposer';
 import HelpCenter from './HelpCenter';
 import './Doctor.css';
 
-/** Routes that own the full height — a chat composer or a wizard footer
- *  replaces the tab bar rather than stacking on top of it. */
-const FULLSCREEN = ['/app/chat/', '/app/create', '/app/apply', '/app/submitted', '/app/profile/edit', '/app/story/new'];
+/** Screens that pin their own bar to the bottom edge — a chat composer, a
+ *  wizard footer, or an action bar like Connect / Follow / Apply. Stacking the
+ *  tab bar under those gives two fixed rows at once, so on these the header's
+ *  back button is the only navigation.
+ *
+ *  Matched as anchored patterns, not substrings: /app/jobs keeps its tabs
+ *  while /app/jobs/j1 does not, and the same for /app/profile vs
+ *  /app/profile/edit. */
+const OWN_BOTTOM_BAR = [
+  /^\/app\/chat\/[^/]+$/,
+  /^\/app\/create$/,
+  /^\/app\/submitted$/,
+  /^\/app\/story\/new$/,
+  /^\/app\/availability$/,
+  /^\/app\/profile\/edit$/,
+  /^\/app\/jobs\/[^/]+/,
+  /^\/app\/doctor\/[^/]+$/,
+  /^\/app\/hospital\/[^/]+$/,
+  /^\/app\/applications\/[^/]+$/,
+];
 
 const DoctorApp = () => {
   const { pathname } = useLocation();
-  const showTabs =
-    !FULLSCREEN.some((p) => pathname.includes(p)) && !pathname.includes('/apply');
+  const path = pathname.replace(/\/$/, '') || '/app';
+  const showTabs = !OWN_BOTTOM_BAR.some((r) => r.test(path));
 
   return (
     <div className="doctor-app">

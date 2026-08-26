@@ -4,7 +4,7 @@ import {
   MoreHorizontal, Pencil, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
+import { Avatar, SectionHeader, StatusDot, Verified } from '../../components/doctor/Primitives';
 import PostCard from '../../components/doctor/PostCard';
 import {
   AVAILABILITY, CERTIFICATES, DOCTORS, EDUCATION, ENDORSEMENTS, EXPERIENCE,
@@ -108,12 +108,10 @@ const MyProfile = () => {
         </div>
 
         <button type="button" className="availability-banner" onClick={() => navigate('/app/availability')}>
+          <StatusDot status={ME.availability} size={26} />
           <div className="availability-body">
             <p className="availability-label">Availability Status</p>
-            <p className="availability-value">
-              <span className="status-dot" style={{ color: `var(--tone-${status.tone}-fg)` }} aria-hidden="true" />
-              {status.label}
-            </p>
+            <p className="availability-value">{status.label}</p>
             <p className="availability-note">
               <Eye size={13} aria-hidden="true" /> Visible to verified hospitals only
             </p>
