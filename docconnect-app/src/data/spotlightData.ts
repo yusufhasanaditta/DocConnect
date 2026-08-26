@@ -197,7 +197,7 @@ export const SPOTLIGHTS: Spotlight[] = [
     cover: IMG.lab,
     title: 'Dr. Nusrat Jahan',
     subtitle: 'Research Leader · Paediatrics',
-    badge: 'Research Leader',
+    badge: 'Research',
     author: 'Dr. Nusrat Jahan',
     authorAvatar: AVATARS.nusrat,
     posted: '1d ago',

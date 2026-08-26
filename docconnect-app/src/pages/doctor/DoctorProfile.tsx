@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, FileBadge, GraduationCap, MessageCircle, MoreHorizontal, UserPlus } from 'lucide-react';
+import { Check, ChevronLeft, FileBadge, GraduationCap, MessageCircle, MoreHorizontal, UserPlus } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, StatusPill, Verified } from '../../components/doctor/Primitives';
 import { CERTIFICATES, DOCTORS, EDUCATION, ENDORSEMENTS, EXPERIENCE, HIGHLIGHTS, LANGUAGES } from '../../data/doctorData';
@@ -11,6 +11,8 @@ const DoctorProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('Overview');
+  const [following, setFollowing] = useState(false);
+  const [connected, setConnected] = useState(false);
   const doctor = DOCTORS.find((d) => d.id === id);
 
   if (!doctor) {
@@ -23,7 +25,7 @@ const DoctorProfile = () => {
 
   const stats = [
     { value: String(doctor.years), label: 'Years Exp.' },
-    { value: '2', label: 'Affiliations' },
+    { value: following ? '1.3k' : '1.2k', label: 'Followers' },
     { value: '286', label: 'Connections' },
     { value: '54', label: 'Endorsements' },
   ];
@@ -179,16 +181,32 @@ const DoctorProfile = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-primary" style={{ flex: 1 }}>
-          <UserPlus size={17} aria-hidden="true" /> Connect
+        <button
+          type="button"
+          className={connected ? 'btn-outline-gray' : 'btn-primary'}
+          style={{ flex: 1 }}
+          onClick={() => setConnected(!connected)}
+          aria-pressed={connected}
+        >
+          {connected ? <Check size={17} aria-hidden="true" /> : <UserPlus size={17} aria-hidden="true" />}
+          {connected ? 'Pending' : 'Connect'}
         </button>
         <button
           type="button"
-          className="btn-outline-gray"
+          className={`btn-outline-gray${following ? ' is-active' : ''}`}
           style={{ flex: 1 }}
-          onClick={() => navigate(`/app/chat/${doctor.id}`)}
+          onClick={() => setFollowing(!following)}
+          aria-pressed={following}
         >
-          <MessageCircle size={17} aria-hidden="true" /> Message
+          {following ? 'Following' : 'Follow'}
+        </button>
+        <button
+          type="button"
+          className="btn-icon-square"
+          onClick={() => navigate(`/app/chat/${doctor.id}`)}
+          aria-label={`Message ${doctor.name}`}
+        >
+          <MessageCircle size={19} aria-hidden="true" />
         </button>
       </div>
     </>

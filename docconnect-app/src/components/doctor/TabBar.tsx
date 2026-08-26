@@ -1,15 +1,15 @@
-import { Bell, Home, MessageCircle, Plus, Users } from 'lucide-react';
+import { Briefcase, Home, MessageCircle, Plus, Users } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
+/** Five primary destinations. Notifications moved to the home header — it is
+ *  an inbox you check, not a place you work from. */
 const TABS = [
   { to: '/app', label: 'Home', Icon: Home, end: true },
   { to: '/app/network', label: 'Network', Icon: Users, end: false },
-  { to: '/app/notifications', label: 'Notifications', Icon: Bell, end: false, badge: 3 },
-  { to: '/app/messages', label: 'Messages', Icon: MessageCircle, end: false },
+  { to: '/app/jobs', label: 'Jobs', Icon: Briefcase, end: false },
+  { to: '/app/messages', label: 'Messages', Icon: MessageCircle, end: false, badge: 2 },
 ];
 
-/** Five-slot tab bar with the compose action raised in the centre, matching
- *  the reference design. Kept to 5 destinations per navigation guidance. */
 const TabBar = () => {
   const navigate = useNavigate();
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];

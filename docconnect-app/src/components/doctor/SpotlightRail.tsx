@@ -19,14 +19,18 @@ const SpotlightRail = () => {
             onClick={() => setOpen(i)}
             aria-label={`Open ${s.title} spotlight`}
           >
-            <img className="poster-img" src={s.cover} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-            <span className="poster-scrim" aria-hidden="true" />
-            <span className="poster-badge">{s.badge}</span>
-            <span className="poster-play" aria-hidden="true">
-              <Play size={11} fill="currentColor" />
-              {s.slides.length}
+            <span className="poster-inner">
+              <img className="poster-img" src={s.cover} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+              <span className="poster-scrim" aria-hidden="true" />
+            </span>
+            {s.authorAvatar ? (
+              <img className="poster-face" src={s.authorAvatar} alt="" aria-hidden="true" loading="lazy" />
+            ) : null}
+            <span className="poster-play" aria-label={`${s.slides.length} frames`}>
+              <Play size={10} fill="currentColor" />
             </span>
             <span className="poster-body">
+              <span className="poster-badge">{s.badge}</span>
               <span className="poster-title">{s.title}</span>
               <span className="poster-sub">{s.subtitle}</span>
             </span>

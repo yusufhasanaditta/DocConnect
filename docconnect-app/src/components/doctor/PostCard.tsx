@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Bell, BellOff, Bookmark, Flag, Globe, Heart, Link2, MessageSquare,
   MoreHorizontal, Share2, UserMinus,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, Verified } from './Primitives';
 import CommentSheet from './CommentSheet';
+import Sheet from './Sheet';
 import { REACTORS } from '../../data/feedData';
 import type { Post } from '../../data/doctorData';
 
@@ -14,17 +16,10 @@ const MEDIA_LABEL: Record<string, string> = {
   camp: 'Community health camp',
 };
 
-const KIND_TONE: Record<string, string> = {
-  'Case Discussion': 'accent',
-  Article: 'info',
-  Achievement: 'success',
-  'Health Camp': 'camp',
-};
-
-/** Feed post. Tapping Like fills and pops the heart, Save fills the bookmark,
- *  Comment opens the thread in a sheet, and the overflow menu carries the
- *  secondary actions that used to have nowhere to live. */
+/** Feed post. Like fills and pops the heart, Save fills the bookmark, and both
+ *  Comment and the overflow menu open as bottom sheets. */
 const PostCard = ({ post }: { post: Post }) => {
+  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -33,31 +28,10 @@ const PostCard = ({ post }: { post: Post }) => {
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const [commentCount, setCommentCount] = useState(post.comments);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const likes = post.likes + (liked ? 1 : 0);
-
-  // Dismiss the overflow menu on an outside tap or Escape.
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
-    document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
-
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 1900);
-  };
+  const openAuthor = () => navigate(`/app/doctor/${post.authorId}`);
 
   const toggleLike = () => {
     const next = !liked;
@@ -68,11 +42,6 @@ const PostCard = ({ post }: { post: Post }) => {
     }
   };
 
-  const toggleSave = () => {
-    setSaved(!saved);
-    flash(saved ? 'Removed from Saved' : 'Saved — find it in Settings › Saved');
-  };
-
   const share = async () => {
     const url = `${window.location.origin}/app`;
     try {
@@ -81,75 +50,59 @@ const PostCard = ({ post }: { post: Post }) => {
         return;
       }
       await navigator.clipboard.writeText(url);
-      flash('Link copied');
     } catch {
-      flash('Could not share this post');
+      /* Sharing was dismissed or unavailable; the feed state is unchanged. */
     }
   };
 
   const menu = [
-    { label: saved ? 'Remove from Saved' : 'Save post', Icon: Bookmark, run: toggleSave },
-    { label: 'Copy link', Icon: Link2, run: share },
+    {
+      label: saved ? 'Remove from Saved' : 'Save post',
+      note: saved ? 'Take this out of your saved list' : 'Add this to your saved list',
+      Icon: Bookmark,
+      run: () => setSaved(!saved),
+    },
+    { label: 'Copy link', note: 'Share this post elsewhere', Icon: Link2, run: share },
     {
       label: muted ? 'Turn on notifications' : 'Mute notifications',
+      note: muted ? 'Get updates about this post again' : 'Stop updates about this post',
       Icon: muted ? Bell : BellOff,
-      run: () => { setMuted(!muted); flash(muted ? 'Notifications on' : 'Notifications muted'); },
+      run: () => setMuted(!muted),
     },
     {
       label: following ? `Unfollow ${post.author}` : `Follow ${post.author}`,
+      note: following ? 'Stop seeing posts from this doctor' : 'See posts from this doctor',
       Icon: UserMinus,
-      run: () => { setFollowing(!following); flash(following ? 'Unfollowed' : 'Following'); },
+      run: () => setFollowing(!following),
     },
-    { label: 'Report post', Icon: Flag, run: () => flash('Report sent to moderators'), danger: true },
+    { label: 'Report post', note: 'Flag this for moderator review', Icon: Flag, run: () => {}, danger: true },
   ];
 
   return (
     <article className="fb-post">
       <header className="fb-head">
-        <Avatar src={post.avatar} name={post.author} size={42} />
+        <button type="button" className="fb-avatar-btn" onClick={openAuthor} aria-label={`View ${post.author}`}>
+          <Avatar src={post.avatar} name={post.author} size={42} />
+        </button>
         <div className="fb-head-body">
-          <p className="fb-author">
+          <button type="button" className="fb-author" onClick={openAuthor}>
             {post.author}
             <Verified size={14} />
-          </p>
+          </button>
           <p className="fb-meta">
             {post.specialty} &middot; {post.time} &middot;{' '}
             <Globe size={11} aria-hidden="true" />
-            {/* The post kind reads as a quiet label here rather than a block
-                chip interrupting the body while scrolling. */}
-            <span className={`fb-kind tone-fg-${KIND_TONE[post.kind] ?? 'muted'}`}>
-              &middot; {post.kind}
-            </span>
           </p>
         </div>
 
-        <div className="menu-wrap" ref={menuRef}>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Post options"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <MoreHorizontal size={19} />
-          </button>
-          {menuOpen && (
-            <div className="menu" role="menu">
-              {menu.map((m) => (
-                <button
-                  key={m.label}
-                  type="button"
-                  role="menuitem"
-                  className={`menu-item${m.danger ? ' menu-item--danger' : ''}`}
-                  onClick={() => { m.run(); setMenuOpen(false); }}
-                >
-                  <m.Icon size={16} aria-hidden="true" />
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Post options"
+          onClick={() => setMenuOpen(true)}
+        >
+          <MoreHorizontal size={19} />
+        </button>
       </header>
 
       <div className="fb-content">
@@ -211,7 +164,7 @@ const PostCard = ({ post }: { post: Post }) => {
         <button
           type="button"
           className={`fb-action${saved ? ' is-saved' : ''}`}
-          onClick={toggleSave}
+          onClick={() => setSaved(!saved)}
           aria-pressed={saved}
         >
           <span className="fb-action-icon">
@@ -221,7 +174,28 @@ const PostCard = ({ post }: { post: Post }) => {
         </button>
       </footer>
 
-      {toast ? <p className="fb-toast" role="status">{toast}</p> : null}
+      {menuOpen && (
+        <Sheet title="Post options" onClose={() => setMenuOpen(false)}>
+          <div className="option-list">
+            {menu.map((m) => (
+              <button
+                key={m.label}
+                type="button"
+                className={`option-row${m.danger ? ' option-row--danger' : ''}`}
+                onClick={() => { m.run(); setMenuOpen(false); }}
+              >
+                <span className="option-row-icon">
+                  <m.Icon size={19} aria-hidden="true" />
+                </span>
+                <span className="option-row-body">
+                  <span className="option-row-label">{m.label}</span>
+                  <span className="option-row-note">{m.note}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       {commentsOpen && (
         <CommentSheet

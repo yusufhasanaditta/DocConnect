@@ -12,11 +12,17 @@ interface CommentSheetProps {
   onAdded: () => void;
 }
 
-/** Renders a comment's text with @mentions highlighted. */
+/** Highlights only the mention token itself. The previous pattern allowed
+ *  spaces inside the match, so it swallowed the rest of the sentence and
+ *  tinted the whole message orange. */
+const MENTION_SPLIT = /(@[A-Za-z][A-Za-z.'-]*(?:\s[A-Z][A-Za-z.'-]*)?)/g;
+
 const withMentions = (text: string) =>
-  text.split(/(@[\w. ]+?(?=[,.!?]|\s{2}|$))/g).map((part, i) =>
+  // split() with a capturing group interleaves the matches, so a leading "@"
+  // is enough to identify them — no stateful .test() against a /g pattern.
+  text.split(MENTION_SPLIT).map((part, i) =>
     part.startsWith('@') ? (
-      <strong key={i} className="mention">{part}</strong>
+      <span key={i} className="mention">{part}</span>
     ) : (
       <span key={i}>{part}</span>
     )

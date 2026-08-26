@@ -80,6 +80,8 @@ export type PostKind = 'Case Discussion' | 'Article' | 'Achievement' | 'Health C
 
 export interface Post {
   id: string;
+  /** Links the byline to the author's profile. */
+  authorId: string;
   author: string;
   avatar: string;
   specialty: string;
@@ -94,19 +96,19 @@ export interface Post {
 
 export const POSTS: Post[] = [
   {
-    id: 'p1', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', time: '2h',
+    id: 'p1', authorId: 'tahmid', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', time: '2h',
     kind: 'Case Discussion', title: 'Interesting case of atypical chest pain',
     body: '45 years old male patient presented with atypical chest pain radiating to the left arm, with a normal initial ECG. Serial troponins told a different story.',
     likes: 124, comments: 18, media: 'ecg',
   },
   {
-    id: 'p2', author: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', time: '4h',
+    id: 'p2', authorId: 'nusrat', author: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', time: '4h',
     kind: 'Article', title: 'New insights in pediatric asthma management',
     body: 'Recent guidance shifts the emphasis toward as-needed ICS-formoterol for mild asthma in older children. A short summary of what changed and why.',
     likes: 96, comments: 12, media: 'child',
   },
   {
-    id: 'p3', author: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', time: '1d',
+    id: 'p3', authorId: 'adnan', author: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', time: '1d',
     kind: 'Achievement', title: 'Completed 500th arthroscopic procedure',
     body: 'Grateful to the team at Chattogram Medical for their support over the last six years.',
     likes: 210, comments: 34,
@@ -295,3 +297,15 @@ export const POST_TYPES = [
   { id: 'article', name: 'Article / Research', note: 'Share findings and reading' },
   { id: 'achievement', name: 'Achievement', note: 'Milestones, awards, success' },
 ];
+
+
+/** Cover photography per hospital, so an application or job row shows the
+ *  place rather than a generic building glyph. */
+export const HOSPITAL_IMAGES: Record<string, string> = {
+  'Green Life Hospital': 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=200&h=200&auto=format&fit=crop',
+  'Popular Medical College Hospital': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=200&h=200&auto=format&fit=crop',
+  'City Care Hospital': 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=200&h=200&auto=format&fit=crop',
+  'United Hospital': 'https://images.unsplash.com/photo-1587745416684-47953f16f02f?q=80&w=200&h=200&auto=format&fit=crop',
+};
+
+export const hospitalImage = (name: string) => HOSPITAL_IMAGES[name];

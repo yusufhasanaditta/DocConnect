@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { BadgeCheck, Building2, ChevronLeft, Search } from 'lucide-react';
+import { BadgeCheck, Briefcase, Building2, Check, ChevronLeft, Clock, Minus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { AVAILABILITY, type Availability } from '../../data/doctorData';
+import { AVAILABILITY, hospitalImage, type Availability } from '../../data/doctorData';
 
 /** Blue verification tick shown beside every BMDC-verified name. */
 export const Verified = ({ size = 15 }: { size?: number }) => (
@@ -19,22 +19,59 @@ export const Avatar = ({
   name: string;
   size?: number;
   hospital?: boolean;
-}) =>
-  hospital || !src ? (
-    <span className="avatar avatar--hospital" style={{ width: size, height: size }} aria-label={name}>
-      <Building2 size={size * 0.5} strokeWidth={2} aria-hidden="true" />
-    </span>
-  ) : (
-    <img className="avatar" src={src} alt={name} width={size} height={size} style={{ width: size, height: size }} loading="lazy" decoding="async" />
+}) => {
+  // A hospital shows its own photo when one exists and falls back to the
+  // building glyph otherwise, so the row never renders an empty tile.
+  const photo = src || (hospital ? hospitalImage(name) : undefined);
+
+  if (!photo) {
+    return (
+      <span className="avatar avatar--hospital" style={{ width: size, height: size }} aria-label={name}>
+        <Building2 size={size * 0.5} strokeWidth={2} aria-hidden="true" />
+      </span>
+    );
+  }
+
+  return (
+    <img
+      className={`avatar${hospital ? ' avatar--square' : ''}`}
+      src={photo}
+      alt={name}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      loading="lazy"
+      decoding="async"
+    />
   );
+};
 
 /** Availability signal — the platform's core status, so it renders identically
  *  wherever it appears. */
+const STATUS_GLYPH: Record<Availability, typeof Check> = {
+  open: Check,
+  locum: Clock,
+  employed: Briefcase,
+  unspecified: Minus,
+};
+
+/** Availability marker. The glyph carries the meaning so the state is not
+ *  conveyed by colour alone. */
+export const StatusDot = ({ status, size = 16 }: { status: Availability; size?: number }) => {
+  const Glyph = STATUS_GLYPH[status];
+  const { tone } = AVAILABILITY[status];
+  return (
+    <span className={`status-mark tone-${tone}`} style={{ width: size, height: size }} aria-hidden="true">
+      <Glyph size={size * 0.62} strokeWidth={3.2} />
+    </span>
+  );
+};
+
 export const StatusPill = ({ status }: { status: Availability }) => {
   const { label, tone } = AVAILABILITY[status];
   return (
     <span className={`status-pill tone-${tone}`}>
-      <span className="status-dot" aria-hidden="true" />
+      <StatusDot status={status} size={14} />
       {label}
     </span>
   );

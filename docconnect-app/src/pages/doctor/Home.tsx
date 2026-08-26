@@ -1,6 +1,6 @@
-import { Award, ChevronRight, Eye, Menu, Plus, Search } from 'lucide-react';
+import { Award, Bell, ChevronRight, Menu, Plus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
+import { Avatar, SectionHeader, StatusDot, Verified } from '../../components/doctor/Primitives';
 import PostCard from '../../components/doctor/PostCard';
 import SpotlightRail from '../../components/doctor/SpotlightRail';
 import QuickTiles from '../../components/doctor/QuickTiles';
@@ -9,9 +9,12 @@ import { AVAILABILITY, ME, POSTS, STORIES } from '../../data/doctorData';
 const Home = () => {
   const navigate = useNavigate();
   const status = AVAILABILITY[ME.availability];
+  const cmePercent = Math.round((ME.cmeCredits / ME.cmeTarget) * 100);
 
   return (
     <div className="screen">
+      {/* Hero, Spotlight and Quick Actions share one warm field so the rails
+          read as part of the header rather than three stacked bands. */}
       <div className="home-hero">
         <div className="home-topbar">
           <button type="button" className="icon-btn" onClick={() => navigate('/app/settings')} aria-label="Open menu">
@@ -21,13 +24,22 @@ const Home = () => {
           <button type="button" className="icon-btn" onClick={() => navigate('/app/search')} aria-label="Search">
             <Search size={21} />
           </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn-badge"
+            data-count="3"
+            onClick={() => navigate('/app/notifications')}
+            aria-label="Notifications, 3 unread"
+          >
+            <Bell size={21} />
+          </button>
           <button type="button" className="icon-btn" onClick={() => navigate('/app/profile')} aria-label="My profile">
             <Avatar src={ME.avatar} name={ME.name} size={32} />
           </button>
         </div>
 
         <button type="button" className="greeting-row" onClick={() => navigate('/app/profile')}>
-          <Avatar src={ME.avatar} name={ME.name} size={58} />
+          <Avatar src={ME.avatar} name={ME.name} size={54} />
           <div>
             <p className="greeting-hello">Good morning,</p>
             <p className="greeting-name">
@@ -39,40 +51,35 @@ const Home = () => {
         </button>
 
         <button type="button" className="availability-banner" onClick={() => navigate('/app/availability')}>
+          <StatusDot status={ME.availability} size={26} />
           <div className="availability-body">
             <p className="availability-label">Availability Status</p>
-            <p className="availability-value">
-              <span
-                className="status-dot"
-                style={{ color: `var(--tone-${status.tone}-fg)` }}
-                aria-hidden="true"
-              />
-              {status.label}
-            </p>
-            <p className="availability-note">
-              <Eye size={13} aria-hidden="true" />
-              Visible to verified hospitals only
-            </p>
+            <p className="availability-value">{status.label}</p>
+            <p className="availability-note">Visible to verified hospitals only</p>
           </div>
-          <span className="btn-accent-sm">Edit</span>
+          <ChevronRight size={19} color="var(--tone-accent-fg)" aria-hidden="true" />
         </button>
+
+        <section className="home-section">
+          <SectionHeader title="Dr. Spotlight" action="See all" onAction={() => navigate('/app/discover')} />
+          <SpotlightRail />
+        </section>
+
+        <section className="home-section">
+          <p className="rail-label">
+            Quick Actions
+            <button type="button" className="section-action" onClick={() => navigate('/app/settings')}>
+              See all
+            </button>
+          </p>
+          <QuickTiles />
+        </section>
       </div>
 
-      <div className="screen-pad">
-        <p className="rail-label">
-          Quick Actions
-          <button type="button" className="section-action" onClick={() => navigate('/app/settings')}>
-            See all
-          </button>
-        </p>
-        <QuickTiles />
-
-        <SectionHeader title="Dr. Spotlight" action="See all" onAction={() => navigate('/app/discover')} />
-        <SpotlightRail />
-
-        <SectionHeader title="Stories" />
+      <section className="home-section screen-pad">
+        <SectionHeader title="Stories" action="Add story" onAction={() => navigate('/app/story/new')} />
         <div className="hscroll">
-          <button type="button" className="story" onClick={() => navigate('/app/create')}>
+          <button type="button" className="story" onClick={() => navigate('/app/story/new')}>
             <span className="story-ring story-ring--add">
               <Plus size={22} aria-hidden="true" />
             </span>
@@ -88,28 +95,40 @@ const Home = () => {
             </button>
           ))}
         </div>
+      </section>
 
-        <div className="promo-banner" style={{ marginTop: 20 }}>
-          <span className="benefit-icon" style={{ margin: 0 }}>
-            <Award size={22} aria-hidden="true" />
+      <section className="home-section screen-pad">
+        <button type="button" className="cme-card" onClick={() => navigate('/app/cme')}>
+          <span className="cme-icon">
+            <Award size={20} aria-hidden="true" />
           </span>
-          <div style={{ flex: 1 }}>
-            <p className="promo-title">{ME.cmeCredits} CME Credits earned</p>
-            <p className="promo-note">Keep learning, keep growing.</p>
-          </div>
-          <button type="button" className="btn-accent-sm" onClick={() => navigate('/app/cme')}>
-            View
-            <ChevronRight size={14} aria-hidden="true" />
-          </button>
-        </div>
+          <span className="cme-body">
+            <span className="cme-head">
+              <span className="cme-title">CME Credits</span>
+              <span className="cme-value">
+                {ME.cmeCredits}
+                <span className="cme-target"> / {ME.cmeTarget}</span>
+              </span>
+            </span>
+            <span className="meter">
+              <span className="meter-fill" style={{ width: `${cmePercent}%` }} />
+            </span>
+            <span className="cme-note">{ME.cmeTarget - ME.cmeCredits} credits to your annual target</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </section>
 
-        <SectionHeader title="Feed" action="Filter" />
-        <div className="card-list">
+      <section className="home-section">
+        <div className="screen-pad">
+          <SectionHeader title="Feed" action="Filter" />
+        </div>
+        <div className="feed-list">
           {POSTS.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

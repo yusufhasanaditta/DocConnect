@@ -24,11 +24,13 @@ import EditProfile from './EditProfile';
 import Connections from './Connections';
 import Search from './Search';
 import HospitalProfile from './HospitalProfile';
+import StoryComposer from './StoryComposer';
+import HelpCenter from './HelpCenter';
 import './Doctor.css';
 
 /** Routes that own the full height — a chat composer or a wizard footer
  *  replaces the tab bar rather than stacking on top of it. */
-const FULLSCREEN = ['/app/chat/', '/app/create', '/app/apply', '/app/submitted', '/app/profile/edit'];
+const FULLSCREEN = ['/app/chat/', '/app/create', '/app/apply', '/app/submitted', '/app/profile/edit', '/app/story/new'];
 
 const DoctorApp = () => {
   const { pathname } = useLocation();
@@ -62,6 +64,8 @@ const DoctorApp = () => {
         <Route path="connections" element={<Connections />} />
         <Route path="search" element={<Search />} />
         <Route path="hospital/:id" element={<HospitalProfile />} />
+        <Route path="story/new" element={<StoryComposer />} />
+        <Route path="help" element={<HelpCenter />} />
       </Routes>
 
       {showTabs && <TabBar />}

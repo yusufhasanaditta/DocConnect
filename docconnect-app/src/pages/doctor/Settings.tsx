@@ -63,7 +63,13 @@ const Settings = () => {
           <ChevronRight size={17} aria-hidden="true" />
         </button>
 
-        <p className="settings-label">Notifications</p>
+        <button type="button" className="settings-row" onClick={() => navigate('/app/notifications')}>
+          <Bell size={18} aria-hidden="true" />
+          <span>Notifications</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+
+        <p className="settings-label">Preferences</p>
         <button type="button" className="settings-row" onClick={() => setPushOn(!pushOn)} aria-pressed={pushOn}>
           <Bell size={18} aria-hidden="true" />
           <span>Push Notifications</span>
@@ -76,7 +82,7 @@ const Settings = () => {
         </button>
 
         <p className="settings-label">Support</p>
-        <button type="button" className="settings-row">
+        <button type="button" className="settings-row" onClick={() => navigate('/app/help')}>
           <CircleHelp size={18} aria-hidden="true" />
           <span>Help Center</span>
           <ChevronRight size={17} aria-hidden="true" />
