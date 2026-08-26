@@ -1,7 +1,7 @@
-import { Bookmark, Heart, MapPin, MessageCircle, MessageSquare, Share2 } from 'lucide-react';
+import { MapPin, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, StatusPill, Tag, Verified } from './Primitives';
-import type { Application, Doctor, Job, Post } from '../../data/doctorData';
+import type { Application, Doctor, Job } from '../../data/doctorData';
 
 export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
   const navigate = useNavigate();
@@ -68,56 +68,6 @@ export const JobCard = ({ job }: { job: Job }) => {
     </article>
   );
 };
-
-const MEDIA_LABEL: Record<string, string> = {
-  ecg: 'ECG trace',
-  child: 'Child receiving care',
-  camp: 'Health camp',
-};
-
-export const PostCard = ({ post }: { post: Post }) => (
-  <article className="post-card">
-    <header className="post-head">
-      <Avatar src={post.avatar} name={post.author} size={40} />
-      <div className="post-head-body">
-        <span className="post-author">
-          {post.author}
-          <Verified size={14} />
-        </span>
-        <span className="post-meta">
-          {post.specialty} &middot; {post.time}
-        </span>
-      </div>
-    </header>
-
-    <Tag tone={post.kind === 'Case Discussion' ? 'accent' : 'info'}>{post.kind}</Tag>
-
-    <div className="post-body">
-      <div className="post-text">
-        <h3 className="post-title">{post.title}</h3>
-        <p className="post-excerpt">{post.body}</p>
-      </div>
-      {post.media ? (
-        <span className={`post-media post-media--${post.media}`} role="img" aria-label={MEDIA_LABEL[post.media]} />
-      ) : null}
-    </div>
-
-    <footer className="post-actions">
-      <button type="button" className="post-action">
-        <Heart size={16} aria-hidden="true" /> {post.likes}
-      </button>
-      <button type="button" className="post-action">
-        <MessageSquare size={16} aria-hidden="true" /> {post.comments} Comments
-      </button>
-      <button type="button" className="post-action">
-        <Share2 size={16} aria-hidden="true" /> Share
-      </button>
-      <button type="button" className="post-action post-action--end" aria-label="Save post">
-        <Bookmark size={16} />
-      </button>
-    </footer>
-  </article>
-);
 
 const STAGE_TONE: Record<Application['stage'], string> = {
   Applied: 'info',
