@@ -9,6 +9,8 @@ const Success = () => {
   const location = useLocation();
   const type = (location.state?.type || 'login') as SuccessKind;
   const accountType = location.state?.accountType;
+  // Registration and login both land in the panel for the account type.
+  const home = accountType === 'hospital' ? '/hospital' : '/app';
   const [showContent, setShowContent] = useState(false);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ const Success = () => {
       subtitle:
         'Your account has been created successfully.\n\nYou can now explore, connect and grow with the community.',
       btn: 'Go to Home',
-      action: () => navigate('/app'),
+      action: () => navigate(home),
     },
     verification: {
       title: 'Phone number\nverified!',
@@ -35,7 +37,7 @@ const Success = () => {
       title: 'Login\nSuccessful!',
       subtitle: 'Welcome back to DocConnect.',
       btn: 'Go to Home',
-      action: () => navigate('/app'),
+      action: () => navigate(home),
     },
     'password-reset': {
       title: 'Password Reset\nSuccessful!',

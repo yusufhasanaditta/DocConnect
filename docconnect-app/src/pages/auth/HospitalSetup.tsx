@@ -68,7 +68,7 @@ const Step2 = () => {
 
 const Step3 = () => {
   const navigate = useNavigate();
-  const finish = () => navigate('/auth/success', { state: { type: 'registration' } });
+  const finish = () => navigate('/auth/success', { state: { type: 'registration', accountType: 'hospital' } });
 
   return (
     <div className="auth-screen page-transition">

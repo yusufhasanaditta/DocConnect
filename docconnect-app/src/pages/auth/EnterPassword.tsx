@@ -13,7 +13,7 @@ const EnterPassword = () => {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) return;
-    navigate('/auth/success', { state: { type: 'login' } });
+    navigate('/auth/success', { state: { type: 'login', accountType: location.state?.accountType } });
   };
 
   return (
