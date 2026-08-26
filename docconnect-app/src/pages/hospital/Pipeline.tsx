@@ -13,7 +13,10 @@ const Pipeline = () => {
   const [query, setQuery] = useState('');
 
   const job = HOSPITAL_JOBS.find((j) => j.id === id);
-  const all = applicantsFor(id ?? '');
+  const seeded = applicantsFor(id ?? '');
+  // Local overrides so triaging from the list moves people between stages.
+  const [moved, setMoved] = useState<Record<string, Stage>>({});
+  const all = seeded.map((a) => ({ ...a, stage: moved[a.id] ?? a.stage }));
 
   const counts = PIPELINE_STAGES.reduce(
     (acc, s) => ({ ...acc, [s]: all.filter((a) => a.stage === s).length }),
@@ -32,7 +35,7 @@ const Pipeline = () => {
     <div className="screen">
       <TopBar
         title={job?.title ?? 'Applicants'}
-        subtitle={job ? `${job.type} · ${job.location}` : undefined}
+        subtitle={job ? `${all.length} applicants · ${job.department}` : undefined}
       />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>
@@ -48,7 +51,14 @@ const Pipeline = () => {
               <ApplicantRow
                 key={a.id}
                 applicant={a}
+                showStage={false}
                 onOpen={() => navigate(`/hospital/applicants/${a.id}`)}
+                onAdvance={
+                  stage === 'Hired'
+                    ? undefined
+                    : () => setMoved({ ...moved, [a.id]: PIPELINE_STAGES[PIPELINE_STAGES.indexOf(stage) + 1] })
+                }
+                onReject={() => setMoved({ ...moved, [a.id]: 'Rejected' })}
               />
             ))}
           </div>

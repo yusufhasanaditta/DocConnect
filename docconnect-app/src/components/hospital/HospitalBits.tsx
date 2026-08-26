@@ -1,7 +1,12 @@
-import type { ReactNode } from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import {
+  Activity, Baby, Bone, Brain, Check, HeartPulse, MapPin, Scan, Siren,
+  Stethoscope, Syringe, TrendingDown, TrendingUp, Users, X,
+} from 'lucide-react';
 import { Avatar, Verified } from '../doctor/Primitives';
-import { PIPELINE_STAGES, stageTone, type Applicant, type Stage } from '../../data/hospitalData';
+import {
+  JOB_DEADLINES, PIPELINE_STAGES, departmentAccent, stageTone,
+  type Applicant, type HospitalJob, type Stage,
+} from '../../data/hospitalData';
 
 /** Four-up KPI grid used on the dashboard and the analytics screen. */
 export const StatGrid = ({
@@ -125,18 +130,73 @@ export const PipelineBar = ({
   </div>
 );
 
+/** Department glyphs, so a job list reads by specialty rather than repeating
+ *  the same hospital photo on every row. */
+const GLYPH = {
+  heart: HeartPulse,
+  stethoscope: Stethoscope,
+  baby: Baby,
+  bone: Bone,
+  brain: Brain,
+  siren: Siren,
+  syringe: Syringe,
+  scan: Scan,
+};
+
+export const DepartmentMark = ({ department, size = 46 }: { department: string; size?: number }) => {
+  const { tint, glyph } = departmentAccent(department);
+  const Icon = GLYPH[glyph as keyof typeof GLYPH] ?? Activity;
+  return (
+    <span className={`dept-mark dm-${tint}`} style={{ width: size, height: size }} aria-hidden="true">
+      <Icon size={size * 0.44} strokeWidth={2} />
+    </span>
+  );
+};
+
+/** How far a posting is through filling its vacancies. */
+export const FillBar = ({ job }: { job: HospitalJob }) => {
+  const pct = Math.min(100, Math.round((job.hired / job.vacancies) * 100));
+  return (
+    <div className="fill-row">
+      <span className="fill-label">
+        {job.hired} of {job.vacancies} filled
+      </span>
+      <span className="fill-track">
+        <span className="fill-bar" style={{ width: `${pct}%` }} />
+      </span>
+      <span className="fill-pct">{pct}%</span>
+    </div>
+  );
+};
+
+export const DeadlineChip = ({ jobId, state }: { jobId: string; state: string }) => {
+  const days = JOB_DEADLINES[jobId] ?? 0;
+  if (state !== 'Active' || days === 0) return null;
+  return (
+    <span className={`deadline-chip${days <= 5 ? ' is-soon' : ''}`}>
+      {days} day{days === 1 ? '' : 's'} left
+    </span>
+  );
+};
+
+/** Applicant row with the two actions a recruiter needs from the list itself,
+ *  so triaging does not require opening every profile. */
 export const ApplicantRow = ({
   applicant,
   onOpen,
-  action,
+  onAdvance,
+  onReject,
+  showStage = true,
 }: {
   applicant: Applicant;
   onOpen: () => void;
-  action?: ReactNode;
+  onAdvance?: () => void;
+  onReject?: () => void;
+  showStage?: boolean;
 }) => (
   <article className="applicant-row">
     <button type="button" className="applicant-main" onClick={onOpen}>
-      <Avatar src={applicant.avatar} name={applicant.name} size={44} />
+      <Avatar src={applicant.avatar} name={applicant.name} size={46} />
       <span className="applicant-body">
         <span className="applicant-name">
           {applicant.name}
@@ -145,9 +205,63 @@ export const ApplicantRow = ({
         <span className="applicant-meta">
           {applicant.specialty} &middot; {applicant.years} yrs
         </span>
-        <span className="applicant-date">Applied {applicant.appliedOn}</span>
+        <span className="applicant-date">
+          <MapPin size={11} aria-hidden="true" /> {applicant.location} &middot; Applied {applicant.appliedOn}
+        </span>
+      </span>
+      {showStage ? <span className={`tag tone-${stageTone[applicant.stage]}`}>{applicant.stage}</span> : null}
+    </button>
+
+    {(onAdvance || onReject) && (
+      <footer className="applicant-actions">
+        {onReject && (
+          <button type="button" className="invite-btn invite-btn--ghost" onClick={onReject}>
+            <X size={15} aria-hidden="true" /> Reject
+          </button>
+        )}
+        {onAdvance && (
+          <button type="button" className="invite-btn invite-btn--solid" onClick={onAdvance}>
+            <Check size={15} aria-hidden="true" /> Advance
+          </button>
+        )}
+      </footer>
+    )}
+  </article>
+);
+
+/** Spotlight doctor card: wide enough for the full name and specialty, with
+ *  the availability signal a recruiter is actually scanning for. */
+export const SpotlightDoctor = ({
+  doctor,
+  onOpen,
+  onMessage,
+}: {
+  doctor: { id: string; name: string; avatar: string; specialty: string; years: number; location: string; availability: string };
+  onOpen: () => void;
+  onMessage: () => void;
+}) => (
+  <article className="spot-doc">
+    <button type="button" className="spot-doc-main" onClick={onOpen}>
+      <Avatar src={doctor.avatar} name={doctor.name} size={56} />
+      <span className="spot-doc-name">
+        {doctor.name}
+        <Verified size={13} />
+      </span>
+      <span className="spot-doc-role">{doctor.specialty}</span>
+      <span className="spot-doc-meta">
+        {/* City only: the full "Dhaka, Bangladesh" wraps the card to two lines. */}
+        <Users size={11} aria-hidden="true" /> {doctor.years} yrs &middot; {doctor.location.split(',')[0]}
+      </span>
+      <span className={`spot-doc-status st-${doctor.availability}`}>
+        {doctor.availability === 'open'
+          ? 'Open to work'
+          : doctor.availability === 'locum'
+            ? 'Open to locum'
+            : 'Employed'}
       </span>
     </button>
-    {action ?? <span className={`tag tone-${stageTone[applicant.stage]}`}>{applicant.stage}</span>}
+    <button type="button" className="spot-doc-cta" onClick={onMessage}>
+      Message
+    </button>
   </article>
 );

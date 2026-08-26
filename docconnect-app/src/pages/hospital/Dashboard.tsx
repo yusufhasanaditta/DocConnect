@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
-import { StatGrid } from '../../components/hospital/HospitalBits';
+import { SpotlightDoctor, StatGrid } from '../../components/hospital/HospitalBits';
 import { DOCTORS } from '../../data/doctorData';
 import { HOSPITAL, HOSPITAL_JOBS, HOSPITAL_LOCUMS, OVERVIEW, RECENT_ACTIVITY } from '../../data/hospitalData';
 
@@ -118,15 +118,15 @@ const Dashboard = () => {
       )}
 
       <section className="home-section screen-pad">
-        <SectionHeader title="Dr. Spotlight" action="See all" onAction={() => navigate('/hospital/doctors')} />
+        <SectionHeader title="Doctors open to work" action="See all" onAction={() => navigate('/hospital/doctors')} />
         <div className="hscroll">
-          {DOCTORS.slice(0, 5).map((d) => (
-            <button key={d.id} type="button" className="mini-doctor" onClick={() => navigate(`/hospital/doctors/${d.id}`)}>
-              <Avatar src={d.avatar} name={d.name} size={58} />
-              <span className="mini-doctor-name">{d.name}</span>
-              <span className="mini-doctor-meta">{d.specialty}</span>
-              <span className="mini-doctor-meta">{d.years} yrs exp</span>
-            </button>
+          {DOCTORS.filter((d) => d.availability !== 'employed').map((d) => (
+            <SpotlightDoctor
+              key={d.id}
+              doctor={d}
+              onOpen={() => navigate(`/hospital/doctors/${d.id}`)}
+              onMessage={() => navigate(`/hospital/chat/${d.id}`)}
+            />
           ))}
         </div>
       </section>

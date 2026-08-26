@@ -311,3 +311,25 @@ export const stageTone: Record<Stage, string> = {
 export const applicantsFor = (jobId: string) => APPLICANTS.filter((a) => a.jobId === jobId);
 
 export const savedDoctors = (all: Doctor[]) => all.filter((d) => SAVED_DOCTOR_IDS.includes(d.id));
+
+
+/** Department accent + glyph, so a list of jobs reads by department at a
+ *  glance instead of repeating the same hospital photo on every row. */
+export const DEPARTMENT_ACCENT: Record<string, { tint: string; glyph: string }> = {
+  Cardiology: { tint: 'rose', glyph: 'heart' },
+  Medicine: { tint: 'blue', glyph: 'stethoscope' },
+  Paediatrics: { tint: 'amber', glyph: 'baby' },
+  Orthopaedics: { tint: 'violet', glyph: 'bone' },
+  Neurology: { tint: 'indigo', glyph: 'brain' },
+  Emergency: { tint: 'red', glyph: 'siren' },
+  Anaesthesia: { tint: 'teal', glyph: 'syringe' },
+  Radiology: { tint: 'slate', glyph: 'scan' },
+};
+
+export const departmentAccent = (name: string) =>
+  DEPARTMENT_ACCENT[name] ?? { tint: 'slate', glyph: 'stethoscope' };
+
+/** Days left before a posting closes, for the urgency chip on a job card. */
+export const JOB_DEADLINES: Record<string, number> = {
+  h1: 12, h2: 5, h3: 0, h4: 0, h5: 3,
+};

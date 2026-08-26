@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Briefcase, MoreVertical, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
-import { HOSPITAL, HOSPITAL_JOBS, type JobState } from '../../data/hospitalData';
+import { EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
+import { DeadlineChip, DepartmentMark, FillBar } from '../../components/hospital/HospitalBits';
+import { HOSPITAL_JOBS, type JobState } from '../../data/hospitalData';
 
 const STATES: readonly JobState[] = ['Active', 'Draft', 'Closed'];
 
@@ -35,13 +36,16 @@ const Jobs = () => {
               {results.map((j) => (
                 <article key={j.id} className="hjob-card">
                   <button type="button" className="hjob-main" onClick={() => navigate(`/hospital/jobs/${j.id}`)}>
-                    <Avatar src={HOSPITAL.logo} name={HOSPITAL.name} size={44} hospital />
+                    <DepartmentMark department={j.department} />
                     <span className="hjob-body">
                       <span className="hjob-title">{j.title}</span>
-                      <span className="hjob-meta">{j.department} Department</span>
-                      <span className="hjob-meta">{j.type} &middot; {j.location}</span>
+                      <span className="hjob-meta">{j.department} &middot; {j.type}</span>
+                      <span className="hjob-meta">{j.location} &middot; {j.vacancies} {j.vacancies === 1 ? 'vacancy' : 'vacancies'}</span>
                     </span>
-                    <span className={`tag tone-${STATE_TONE[j.state]}`}>{j.state}</span>
+                    <span className="hjob-flags">
+                      <span className={`tag tone-${STATE_TONE[j.state]}`}>{j.state}</span>
+                      <DeadlineChip jobId={j.id} state={j.state} />
+                    </span>
                   </button>
 
                   <div className="hjob-stats">
@@ -62,8 +66,14 @@ const Jobs = () => {
                     ))}
                   </div>
 
+                  <div className="hjob-fill">
+                    <FillBar job={j} />
+                  </div>
+
                   <footer className="hjob-foot">
-                    <span className="hjob-posted">{j.posted}</span>
+                    <span className="hjob-posted">
+                      {j.state === 'Draft' ? j.posted : `Posted ${j.posted}`}
+                    </span>
                     <button type="button" className="icon-btn" aria-label={`Options for ${j.title}`}>
                       <MoreVertical size={17} />
                     </button>
