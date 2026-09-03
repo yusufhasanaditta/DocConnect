@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark, MessageCircle, SlidersHorizontal, UserSearch } from 'lucide-react';
+import { Bookmark, MessageCircle, SlidersHorizontal, Stethoscope, UserSearch } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   Avatar, EmptyState, SearchField, SectionHeader, StatusPill, TopBar, Verified,
@@ -82,6 +82,11 @@ const FindDoctors = () => {
             <p className="promo-note">Only verified hospitals can see this availability signal.</p>
           </div>
         </div>
+
+        <button type="button" className="settings-row" onClick={() => navigate('/hospital/directory')}>
+          <Stethoscope size={18} aria-hidden="true" />
+          <span>Browse doctors by department</span>
+        </button>
 
         <SectionHeader title="Results" action="Talent Pool" onAction={() => navigate('/hospital/talent-pool')} />
 

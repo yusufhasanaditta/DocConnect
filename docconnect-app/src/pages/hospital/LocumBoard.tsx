@@ -39,7 +39,7 @@ const LocumBoard = () => {
             <div className="card-list">
               {results.map((l) => (
                 <article key={l.id} className="hjob-card">
-                  <div className="hjob-main">
+                  <button type="button" className="hjob-main" onClick={() => navigate(`/hospital/locum/${l.id}`)}>
                     <span className="locum-mark" aria-hidden="true">
                       <Clock size={18} />
                     </span>
@@ -53,17 +53,15 @@ const LocumBoard = () => {
                       {l.urgent ? <Tag tone="danger">Urgent</Tag> : null}
                       <Tag tone={STATE_TONE[l.state]}>{l.state}</Tag>
                     </div>
-                  </div>
+                  </button>
 
                   <footer className="hjob-foot">
                     <span className="hjob-posted">
-                      <Users size={12} aria-hidden="true" /> {l.responses} responses
+                      <Users size={12} aria-hidden="true" /> {l.responses} {l.responses === 1 ? 'response' : 'responses'}
                     </span>
-                    {l.state === 'Active' ? (
-                      <button type="button" className="btn-accent-sm" onClick={() => navigate('/hospital/doctors')}>
-                        View responses
-                      </button>
-                    ) : null}
+                    <button type="button" className="btn-accent-sm" onClick={() => navigate(`/hospital/locum/${l.id}`)}>
+                      {l.state === 'Active' ? 'View responses' : 'View details'}
+                    </button>
                   </footer>
                 </article>
               ))}

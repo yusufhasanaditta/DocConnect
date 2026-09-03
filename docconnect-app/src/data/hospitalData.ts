@@ -167,12 +167,26 @@ export const INTERVIEWS: Interview[] = [
 /** Doctors saved to the talent pool, keyed by the shared doctor records. */
 export const SAVED_DOCTOR_IDS = ['rezaul', 'nusrat', 'tania', 'adnan', 'tahmid'];
 
-export const TEAM = [
-  { id: 't1', name: 'Dr. Ashraful Islam', avatar: AVATARS.mashrur, role: 'HR Manager', access: 'Admin' },
-  { id: 't2', name: 'Nusrat Jahan', avatar: AVATARS.nusrat, role: 'HR Executive', access: 'Editor' },
-  { id: 't3', name: 'Rakib Hasan', avatar: AVATARS.adnan, role: 'HR Executive', access: 'Editor' },
-  { id: 't4', name: 'Sadia Akter', avatar: AVATARS.sadia, role: 'Recruitment Officer', access: 'Viewer' },
-  { id: 't5', name: 'Mahmudul Hasan', avatar: AVATARS.tahmid, role: 'Coordinator', access: 'Viewer' },
+export interface TeamMember {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+  access: 'Admin' | 'Editor' | 'Viewer';
+  email: string;
+  phone: string;
+  department: string;
+  joined: string;
+  lastActive: string;
+  bio: string;
+}
+
+export const TEAM: TeamMember[] = [
+  { id: 't1', name: 'Dr. Ashraful Islam', avatar: AVATARS.mashrur, role: 'HR Manager', access: 'Admin', email: 'ashraful@greenlife.com', phone: '+880 1711 100200', department: 'Human Resources', joined: 'Jan 2022', lastActive: '2 min ago', bio: 'Leads recruitment and workforce planning across all clinical departments.' },
+  { id: 't2', name: 'Nusrat Jahan', avatar: AVATARS.nusrat, role: 'HR Executive', access: 'Editor', email: 'nusrat.hr@greenlife.com', phone: '+880 1711 100201', department: 'Human Resources', joined: 'Mar 2023', lastActive: '1 hr ago', bio: 'Handles applicant screening, interview scheduling and offer letters.' },
+  { id: 't3', name: 'Rakib Hasan', avatar: AVATARS.adnan, role: 'HR Executive', access: 'Editor', email: 'rakib@greenlife.com', phone: '+880 1711 100202', department: 'Human Resources', joined: 'Jun 2023', lastActive: 'Yesterday', bio: 'Manages job postings and the locum roster.' },
+  { id: 't4', name: 'Sadia Akter', avatar: AVATARS.sadia, role: 'Recruitment Officer', access: 'Viewer', email: 'sadia.r@greenlife.com', phone: '+880 1711 100203', department: 'Administration', joined: 'Sep 2024', lastActive: '3 days ago', bio: 'Coordinates candidate communication and onboarding paperwork.' },
+  { id: 't5', name: 'Mahmudul Hasan', avatar: AVATARS.tahmid, role: 'Coordinator', access: 'Viewer', email: 'mahmud@greenlife.com', phone: '+880 1711 100204', department: 'Administration', joined: 'Nov 2024', lastActive: '1 week ago', bio: 'Supports interview logistics and meeting room bookings.' },
 ];
 
 export const DEPARTMENTS = [
@@ -266,6 +280,37 @@ export const HOSPITAL_LOCUMS: LocumRequest[] = [
   { id: 'l3', role: 'Anaesthesiologist', when: '26 Apr, 8 AM – 2 PM', department: 'Theatre', rate: '৳ 6,000 / shift', responses: 2, urgent: false, state: 'Filled', filledBy: 'Dr. Rezaul Karim' },
   { id: 'l4', role: 'Paediatrician', when: '18 Apr, 8 AM – 8 PM', department: 'Paediatrics', rate: '৳ 5,500 / shift', responses: 6, urgent: false, state: 'Completed', filledBy: 'Dr. Nusrat Jahan' },
 ];
+
+export interface LocumResponse {
+  id: string;
+  doctorId: string;
+  name: string;
+  avatar: string;
+  specialty: string;
+  years: number;
+  location: string;
+  respondedAt: string;
+  note: string;
+  status: 'Pending' | 'Accepted' | 'Declined';
+}
+
+/** Who has responded to each open locum request, keyed by request id. */
+export const LOCUM_RESPONSES: Record<string, LocumResponse[]> = {
+  l1: [
+    { id: 'lr1', doctorId: 'tahmid', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Cardiologist', years: 12, location: 'Sylhet', respondedAt: '25 min ago', note: 'Available for the full overnight shift. ACLS certified.', status: 'Pending' },
+    { id: 'lr2', doctorId: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, specialty: 'Anaesthesiologist', years: 7, location: 'Sylhet', respondedAt: '40 min ago', note: 'Can cover from 10 PM if that helps.', status: 'Pending' },
+    { id: 'lr3', doctorId: 'tania', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Consultant Cardiologist', years: 8, location: 'Dhaka', respondedAt: '1 hr ago', note: 'Done several primary PCI on-call nights here before.', status: 'Accepted' },
+    { id: 'lr4', doctorId: 'adnan', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Chattogram', respondedAt: '2 hrs ago', note: 'Interested, though I would need travel time.', status: 'Declined' },
+    { id: 'lr5', doctorId: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', respondedAt: '3 hrs ago', note: 'Flexible on timing this week.', status: 'Pending' },
+  ],
+  l2: [
+    { id: 'lr6', doctorId: 'mashrur', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Medical Officer', years: 3, location: 'Dhaka', respondedAt: '15 min ago', note: 'Available all day tomorrow. ATLS + ACLS.', status: 'Pending' },
+    { id: 'lr7', doctorId: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka', respondedAt: '1 hr ago', note: 'Can do the morning half.', status: 'Pending' },
+    { id: 'lr8', doctorId: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', respondedAt: '2 hrs ago', note: 'Happy to help in Emergency.', status: 'Pending' },
+  ],
+};
+
+export const locumResponsesFor = (id: string) => LOCUM_RESPONSES[id] ?? [];
 
 export const HOSPITAL_CONVERSATIONS = [
   { id: 'tania', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, role: 'Consultant Cardiologist', preview: 'Thank you for considering my profile...', time: '10:30 AM', unread: 2, group: 'Applicants' },

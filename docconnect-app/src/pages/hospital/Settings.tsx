@@ -102,7 +102,7 @@ const Settings = () => {
           <span>Public hospital profile</span>
           <span className={`toggle${publicProfile ? ' is-on' : ''}`} aria-hidden="true" />
         </button>
-        <button type="button" className="settings-row">
+        <button type="button" className="settings-row" onClick={() => navigate('/hospital/settings/password')}>
           <Lock size={18} aria-hidden="true" />
           <span>Change Password</span>
           <ChevronRight size={17} aria-hidden="true" />

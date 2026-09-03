@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Briefcase, MoreVertical, Plus } from 'lucide-react';
+import {
+  Briefcase, Copy, MoreVertical, Pencil, Plus, Power, Share2, Trash2, Users,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
 import { DeadlineChip, DepartmentMark, FillBar } from '../../components/hospital/HospitalBits';
-import { HOSPITAL_JOBS, type JobState } from '../../data/hospitalData';
+import Sheet from '../../components/doctor/Sheet';
+import { HOSPITAL_JOBS, type HospitalJob, type JobState } from '../../data/hospitalData';
 
 const STATES: readonly JobState[] = ['Active', 'Draft', 'Closed'];
 
@@ -13,22 +16,65 @@ const Jobs = () => {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [state, setState] = useState<JobState | null>(null);
+  const [jobs, setJobs] = useState<HospitalJob[]>(HOSPITAL_JOBS);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
 
-  const results = HOSPITAL_JOBS.filter((j) => {
+  const menuJob = jobs.find((j) => j.id === menuId) ?? null;
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(''), 2000);
+  };
+
+  const results = jobs.filter((j) => {
     const match = `${j.title} ${j.department}`.toLowerCase().includes(query.toLowerCase());
     return match && (state === null || j.state === state);
   });
 
+  const setJobState = (id: string, next: JobState) => {
+    setJobs((list) => list.map((j) => (j.id === id ? { ...j, state: next } : j)));
+    setMenuId(null);
+    flash(`Job moved to ${next}`);
+  };
+
+  const duplicateJob = (job: HospitalJob) => {
+    const copy: HospitalJob = {
+      ...job,
+      id: `${job.id}-copy-${Date.now()}`,
+      title: `${job.title} (copy)`,
+      state: 'Draft',
+      posted: 'Created just now',
+      applications: 0, shortlisted: 0, interview: 0, hired: 0,
+    };
+    setJobs((list) => [copy, ...list]);
+    setMenuId(null);
+    flash('Draft copy created');
+  };
+
+  const deleteJob = (id: string) => {
+    setJobs((list) => list.filter((j) => j.id !== id));
+    setMenuId(null);
+    flash('Job deleted');
+  };
+
+  const shareJob = (job: HospitalJob) => {
+    const url = `${window.location.origin}/hospital/jobs/${job.id}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setMenuId(null);
+    flash('Job link copied');
+  };
+
   return (
     <>
       <div className="screen">
-        <TopBar title="My Jobs" subtitle={`${HOSPITAL_JOBS.length} posted`} />
+        <TopBar title="My Jobs" subtitle={`${jobs.length} posted`} />
 
         <div className="screen-pad" style={{ paddingTop: 14 }}>
           <SearchField placeholder="Search your job posts..." value={query} onChange={setQuery} />
 
           <div style={{ margin: '12px 0 16px' }}>
-            <FilterChips options={STATES} active={state} onChange={setState} allLabel={`All (${HOSPITAL_JOBS.length})`} />
+            <FilterChips options={STATES} active={state} onChange={setState} allLabel={`All (${jobs.length})`} />
           </div>
 
           {results.length ? (
@@ -74,7 +120,12 @@ const Jobs = () => {
                     <span className="hjob-posted">
                       {j.state === 'Draft' ? j.posted : `Posted ${j.posted}`}
                     </span>
-                    <button type="button" className="icon-btn" aria-label={`Options for ${j.title}`}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Options for ${j.title}`}
+                      onClick={() => setMenuId(j.id)}
+                    >
                       <MoreVertical size={17} />
                     </button>
                   </footer>
@@ -87,11 +138,49 @@ const Jobs = () => {
         </div>
       </div>
 
+      {toast && <div className="toast">{toast}</div>}
+
       <div className="sticky-actions">
         <button type="button" className="btn-primary" onClick={() => navigate('/hospital/jobs/new')}>
           <Plus size={18} aria-hidden="true" /> Post New Job
         </button>
       </div>
+
+      {menuJob && (
+        <Sheet title={menuJob.title} onClose={() => setMenuId(null)}>
+          <button type="button" className="settings-row" onClick={() => navigate(`/hospital/jobs/${menuJob.id}/edit`)}>
+            <Pencil size={18} aria-hidden="true" />
+            <span>Edit job</span>
+          </button>
+          <button type="button" className="settings-row" onClick={() => navigate(`/hospital/jobs/${menuJob.id}/pipeline`)}>
+            <Users size={18} aria-hidden="true" />
+            <span>View applicants</span>
+          </button>
+          <button type="button" className="settings-row" onClick={() => shareJob(menuJob)}>
+            <Share2 size={18} aria-hidden="true" />
+            <span>Copy job link</span>
+          </button>
+          <button type="button" className="settings-row" onClick={() => duplicateJob(menuJob)}>
+            <Copy size={18} aria-hidden="true" />
+            <span>Duplicate as draft</span>
+          </button>
+          {menuJob.state === 'Active' ? (
+            <button type="button" className="settings-row" onClick={() => setJobState(menuJob.id, 'Closed')}>
+              <Power size={18} aria-hidden="true" />
+              <span>Close this job</span>
+            </button>
+          ) : (
+            <button type="button" className="settings-row" onClick={() => setJobState(menuJob.id, 'Active')}>
+              <Power size={18} aria-hidden="true" />
+              <span>Reopen this job</span>
+            </button>
+          )}
+          <button type="button" className="settings-row settings-row--danger" onClick={() => deleteJob(menuJob.id)}>
+            <Trash2 size={18} aria-hidden="true" />
+            <span>Delete job</span>
+          </button>
+        </Sheet>
+      )}
     </>
   );
 };

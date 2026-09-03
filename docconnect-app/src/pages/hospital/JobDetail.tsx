@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import {
-  Building2, CircleDollarSign, GraduationCap, MapPin, Pencil, Share2, TrendingUp, Users,
+  Building2, Check, CircleDollarSign, GraduationCap, MapPin, Pencil, Share2, TrendingUp, Users,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar, Verified } from '../../components/doctor/Primitives';
@@ -9,6 +10,13 @@ const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const job = HOSPITAL_JOBS.find((j) => j.id === id);
+  const [shared, setShared] = useState(false);
+
+  const share = () => {
+    navigator.clipboard?.writeText(`${window.location.origin}/hospital/jobs/${id}`).catch(() => {});
+    setShared(true);
+    window.setTimeout(() => setShared(false), 1800);
+  };
 
   if (!job) {
     return (
@@ -37,8 +45,17 @@ const JobDetail = () => {
           title="Job Details"
           right={
             <>
-              <button type="button" className="icon-btn" aria-label="Edit job"><Pencil size={18} /></button>
-              <button type="button" className="icon-btn" aria-label="Share job"><Share2 size={18} /></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Edit job"
+                onClick={() => navigate(`/hospital/jobs/${job.id}/edit`)}
+              >
+                <Pencil size={18} />
+              </button>
+              <button type="button" className="icon-btn" aria-label="Share job" onClick={share}>
+                {shared ? <Check size={18} /> : <Share2 size={18} />}
+              </button>
             </>
           }
         />

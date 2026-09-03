@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
-import { DEPARTMENTS } from '../../data/hospitalData';
+import { DEPARTMENTS, HOSPITAL_JOBS } from '../../data/hospitalData';
 
 const STEPS = ['Job Info', 'Requirements', 'Details', 'Review'] as const;
 const TYPES = ['Full-time', 'Part-time', 'Locum'] as const;
@@ -23,20 +23,23 @@ const Stepper = ({ current }: { current: number }) => (
 
 const PostJob = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const editing = id ? HOSPITAL_JOBS.find((j) => j.id === id) : undefined;
+
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
-    title: '',
-    department: '',
-    type: 'Full-time' as (typeof TYPES)[number],
-    experience: '',
-    vacancies: 1,
-    qualification: '',
-    salary: '',
-    location: 'Dhaka',
+    title: editing?.title ?? '',
+    department: editing?.department ?? '',
+    type: (editing?.type as (typeof TYPES)[number]) ?? 'Full-time',
+    experience: editing?.experience ?? '',
+    vacancies: editing?.vacancies ?? 1,
+    qualification: editing?.qualification ?? '',
+    salary: editing?.salary && editing.salary !== 'Negotiable' ? editing.salary : '',
+    location: editing?.location ?? 'Dhaka',
     deadline: '',
-    overview: '',
-    requirements: '',
-    responsibilities: '',
+    overview: editing?.overview ?? '',
+    requirements: editing?.requirements.join('\n') ?? '',
+    responsibilities: editing?.responsibilities.join('\n') ?? '',
   });
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm({ ...form, [k]: v });
@@ -45,7 +48,10 @@ const PostJob = () => {
     step === 0 ? form.title.trim().length > 0 && form.department !== '' : true;
 
   const back = () => (step === 0 ? navigate(-1) : setStep(step - 1));
-  const next = () => (step === STEPS.length - 1 ? navigate('/hospital/jobs') : setStep(step + 1));
+  const next = () =>
+    step === STEPS.length - 1
+      ? navigate(editing ? `/hospital/jobs/${editing.id}` : '/hospital/jobs')
+      : setStep(step + 1);
 
   const review: [string, string][] = [
     ['Job Title', form.title || '—'],
@@ -62,7 +68,7 @@ const PostJob = () => {
   return (
     <>
       <div className="screen">
-        <TopBar title="Post a Job" subtitle={STEPS[step]} onBack={back} />
+        <TopBar title={editing ? 'Edit Job' : 'Post a Job'} subtitle={STEPS[step]} onBack={back} />
         <Stepper current={step} />
 
         <div className="screen-pad" style={{ paddingTop: 16 }}>
@@ -265,7 +271,7 @@ const PostJob = () => {
           {step === 0 ? 'Cancel' : 'Back'}
         </button>
         <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={next} disabled={!canAdvance}>
-          {step === STEPS.length - 1 ? 'Publish Job' : 'Next'}
+          {step === STEPS.length - 1 ? (editing ? 'Save Changes' : 'Publish Job') : 'Next'}
         </button>
       </div>
     </>

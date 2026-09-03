@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
 import HospitalTabBar from '../../components/hospital/HospitalTabBar';
 import HelpCenter from '../doctor/HelpCenter';
+import ChangePassword from '../doctor/ChangePassword';
 import Dashboard from './Dashboard';
 import Jobs from './Jobs';
 import JobDetail from './JobDetail';
@@ -9,7 +10,10 @@ import Pipeline from './Pipeline';
 import ApplicantProfile from './ApplicantProfile';
 import UpdateStatus from './UpdateStatus';
 import Interviews from './Interviews';
+import ScheduleInterview from './ScheduleInterview';
 import InterviewDetail from './InterviewDetail';
+import LocumResponses from './LocumResponses';
+import Directory from './Directory';
 import FindDoctors from './FindDoctors';
 import DoctorProfile from './DoctorProfile';
 import TalentPool from './TalentPool';
@@ -39,9 +43,12 @@ const OWN_BOTTOM_BAR = [
   /^\/hospital\/jobs$/,
   // Anchored: /jobs/new and /jobs/:id own a bar, /jobs/:id/pipeline does not.
   /^\/hospital\/jobs\/[^/]+$/,
+  /^\/hospital\/jobs\/[^/]+\/edit$/,
   /^\/hospital\/applicants\/[^/]+/,
   /^\/hospital\/doctors\/[^/]+$/,
+  /^\/hospital\/interviews\/new$/,
   /^\/hospital\/interviews\/[^/]+$/,
+  /^\/hospital\/interviews\/[^/]+\/edit$/,
   /^\/hospital\/chat\/[^/]+$/,
   /^\/hospital\/invite$/,
   /^\/hospital\/locum$/,
@@ -51,6 +58,7 @@ const OWN_BOTTOM_BAR = [
   /^\/hospital\/team$/,
   /^\/hospital\/profile\/edit$/,
   /^\/hospital\/departments$/,
+  /^\/hospital\/settings\/password$/,
   /^\/hospital\/billing$/,
 ];
 
@@ -69,13 +77,17 @@ const HospitalApp = () => {
           <Route path="jobs" element={<Jobs />} />
           <Route path="jobs/new" element={<PostJob />} />
           <Route path="jobs/:id" element={<JobDetail />} />
+          <Route path="jobs/:id/edit" element={<PostJob />} />
           <Route path="jobs/:id/pipeline" element={<Pipeline />} />
           <Route path="applicants/:id" element={<ApplicantProfile />} />
           <Route path="applicants/:id/status" element={<UpdateStatus />} />
           <Route path="interviews" element={<Interviews />} />
+          <Route path="interviews/new" element={<ScheduleInterview />} />
           <Route path="interviews/:id" element={<InterviewDetail />} />
+          <Route path="interviews/:id/edit" element={<ScheduleInterview />} />
           <Route path="doctors" element={<FindDoctors />} />
           <Route path="doctors/:id" element={<DoctorProfile />} />
+          <Route path="directory" element={<Directory />} />
           <Route path="talent-pool" element={<TalentPool />} />
           <Route path="invite" element={<InviteDoctor />} />
           <Route path="messages" element={<Messages />} />
@@ -83,6 +95,7 @@ const HospitalApp = () => {
           <Route path="notifications" element={<Notifications />} />
           <Route path="locum" element={<LocumBoard />} />
           <Route path="locum/new" element={<PostLocum />} />
+          <Route path="locum/:id" element={<LocumResponses />} />
           <Route path="posts" element={<Posts />} />
           <Route path="posts/new" element={<CreatePost />} />
           <Route path="analytics" element={<Analytics />} />
@@ -91,6 +104,7 @@ const HospitalApp = () => {
           <Route path="profile/edit" element={<EditProfile />} />
           <Route path="departments" element={<Departments />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="settings/password" element={<ChangePassword />} />
           <Route path="billing" element={<Billing />} />
           <Route path="help" element={<HelpCenter />} />
         </Routes>

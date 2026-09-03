@@ -1,17 +1,28 @@
+import { useState } from 'react';
 import {
-  Award, Bell, BriefcaseBusiness, CalendarCheck, ChevronRight, FilePlus2,
-  Menu, PenLine, Search, Users,
+  Award, Bell, BriefcaseBusiness, CalendarCheck, Check, ChevronRight, FilePlus2,
+  Menu, PenLine, Search, Stethoscope, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
 import PostCard from '../../components/doctor/PostCard';
+import Sheet from '../../components/doctor/Sheet';
 import { SpotlightDoctor, StatGrid } from '../../components/hospital/HospitalBits';
 import { DOCTORS, POSTS } from '../../data/doctorData';
 import { HOSPITAL, HOSPITAL_JOBS, HOSPITAL_LOCUMS, OVERVIEW } from '../../data/hospitalData';
 
+/** Overview period switcher. The dashboard shows a snapshot; picking a range
+ *  scales the headline counts so the numbers visibly track the period. */
+const RANGES: { id: string; label: string; factor: number }[] = [
+  { id: 'month', label: 'This month', factor: 1 },
+  { id: 'quarter', label: 'Last 3 months', factor: 2.6 },
+  { id: 'year', label: 'This year', factor: 9.4 },
+];
+
 const QUICK = [
   { label: 'Post a Job', Icon: FilePlus2, to: '/hospital/jobs/new' },
   { label: 'Find Doctors', Icon: Search, to: '/hospital/doctors' },
+  { label: 'Directory', Icon: Stethoscope, to: '/hospital/directory' },
   { label: 'Locum Board', Icon: Award, to: '/hospital/locum' },
   { label: 'Interviews', Icon: CalendarCheck, to: '/hospital/interviews' },
   { label: 'Team', Icon: Users, to: '/hospital/team' },
@@ -22,6 +33,13 @@ const Dashboard = () => {
   const active = HOSPITAL_JOBS.filter((j) => j.state === 'Active');
   const open = active.reduce((n, j) => n + j.vacancies, 0);
   const urgent = HOSPITAL_LOCUMS.filter((l) => l.state === 'Active' && l.urgent);
+
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [range, setRange] = useState(RANGES[0]);
+  const overview = OVERVIEW.map((o) => ({
+    ...o,
+    value: /^\d+$/.test(o.value) ? String(Math.round(Number(o.value) * range.factor)) : o.value,
+  }));
 
   return (
     <div className="screen">
@@ -74,8 +92,8 @@ const Dashboard = () => {
         </button>
 
         <section className="home-section">
-          <SectionHeader title="Overview" action="This month" />
-          <StatGrid items={OVERVIEW} onPick={(to) => navigate(to)} />
+          <SectionHeader title="Overview" action={range.label} onAction={() => setRangeOpen(true)} />
+          <StatGrid items={overview} onPick={(to) => navigate(to)} />
         </section>
 
         <section className="home-section">
@@ -160,6 +178,22 @@ const Dashboard = () => {
           ))}
         </div>
       </section>
+
+      {rangeOpen && (
+        <Sheet title="Overview period" onClose={() => setRangeOpen(false)}>
+          {RANGES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className={`settings-row${range.id === r.id ? ' is-selected' : ''}`}
+              onClick={() => { setRange(r); setRangeOpen(false); }}
+            >
+              <span>{r.label}</span>
+              {range.id === r.id ? <Check size={17} aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </Sheet>
+      )}
     </div>
   );
 };

@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Check, Mail, ShieldCheck, UserPlus } from 'lucide-react';
+import {
+  Building2, CalendarDays, Check, Clock, Mail, MessageCircle, Phone,
+  ShieldCheck, Trash2, UserPlus,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
-import { TEAM } from '../../data/hospitalData';
+import { TEAM, type TeamMember } from '../../data/hospitalData';
 
 const ACCESS_TONE: Record<string, string> = { Admin: 'accent', Editor: 'info', Viewer: 'muted' };
 
@@ -13,16 +17,30 @@ const ROLES = [
 ];
 
 const Team = () => {
+  const navigate = useNavigate();
+  const [members, setMembers] = useState<TeamMember[]>(TEAM);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('Editor');
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [editRole, setEditRole] = useState(false);
+
+  const viewing = members.find((m) => m.id === viewId) ?? null;
+
+  const setMemberAccess = (id: string, access: TeamMember['access']) =>
+    setMembers((list) => list.map((m) => (m.id === id ? { ...m, access } : m)));
+
+  const removeMember = (id: string) => {
+    setMembers((list) => list.filter((m) => m.id !== id));
+    setViewId(null);
+  };
 
   return (
     <>
       <div className="screen">
         <TopBar
           title="Team Members"
-          subtitle={`${TEAM.length} people`}
+          subtitle={`${members.length} people`}
           right={
             <button type="button" className="text-link" onClick={() => setInviteOpen(true)}>
               <UserPlus size={15} aria-hidden="true" /> Invite
@@ -33,15 +51,20 @@ const Team = () => {
         <div className="screen-pad" style={{ paddingTop: 14 }}>
           <SectionHeader title="People with access" />
           <div className="card-list">
-            {TEAM.map((t) => (
-              <article key={t.id} className="team-row">
+            {members.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="team-row"
+                onClick={() => { setViewId(t.id); setEditRole(false); }}
+              >
                 <Avatar src={t.avatar} name={t.name} size={44} />
                 <div className="team-body">
                   <p className="team-name">{t.name}</p>
-                  <p className="team-role">{t.role}</p>
+                  <p className="team-role">{t.role} &middot; {t.department}</p>
                 </div>
                 <Tag tone={ACCESS_TONE[t.access]}>{t.access}</Tag>
-              </article>
+              </button>
             ))}
           </div>
 
@@ -64,6 +87,101 @@ const Team = () => {
           <UserPlus size={17} aria-hidden="true" /> Invite Team Member
         </button>
       </div>
+
+      {viewing && (
+        <Sheet
+          title="Team member"
+          onClose={() => setViewId(null)}
+          footer={
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                type="button"
+                className="btn-outline-gray"
+                style={{ flex: 1 }}
+                onClick={() => { setViewId(null); navigate(`/hospital/chat/${viewing.id}`); }}
+              >
+                <MessageCircle size={16} aria-hidden="true" /> Message
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ flex: 1 }}
+                onClick={() => setEditRole((v) => !v)}
+              >
+                {editRole ? 'Close roles' : 'Change role'}
+              </button>
+            </div>
+          }
+        >
+          <div className="team-profile-head">
+            <Avatar src={viewing.avatar} name={viewing.name} size={64} />
+            <p className="team-profile-name">{viewing.name}</p>
+            <p className="team-profile-role">{viewing.role}</p>
+            <Tag tone={ACCESS_TONE[viewing.access]}>{viewing.access} access</Tag>
+          </div>
+
+          <p className="prose" style={{ marginTop: 4 }}>{viewing.bio}</p>
+
+          <div className="spec-grid card" style={{ padding: '2px 14px', marginTop: 12 }}>
+            <div className="spec-row">
+              <Building2 size={16} aria-hidden="true" />
+              <span className="spec-label">Department</span>
+              <span className="spec-value">{viewing.department}</span>
+            </div>
+            <div className="spec-row">
+              <Mail size={16} aria-hidden="true" />
+              <span className="spec-label">Email</span>
+              <span className="spec-value">{viewing.email}</span>
+            </div>
+            <div className="spec-row">
+              <Phone size={16} aria-hidden="true" />
+              <span className="spec-label">Phone</span>
+              <span className="spec-value">{viewing.phone}</span>
+            </div>
+            <div className="spec-row">
+              <CalendarDays size={16} aria-hidden="true" />
+              <span className="spec-label">Joined</span>
+              <span className="spec-value">{viewing.joined}</span>
+            </div>
+            <div className="spec-row">
+              <Clock size={16} aria-hidden="true" />
+              <span className="spec-label">Last active</span>
+              <span className="spec-value">{viewing.lastActive}</span>
+            </div>
+          </div>
+
+          {editRole && (
+            <>
+              <SectionHeader title="Access level" />
+              {ROLES.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`option-card${viewing.access === r.id ? ' is-selected' : ''}`}
+                  onClick={() => setMemberAccess(viewing.id, r.id as TeamMember['access'])}
+                  aria-pressed={viewing.access === r.id}
+                >
+                  <span className="option-body">
+                    <span className="option-name">{r.id}</span>
+                    <span className="option-note">{r.note}</span>
+                  </span>
+                  <span className="option-mark">{viewing.access === r.id ? <Check size={13} strokeWidth={3} /> : null}</span>
+                </button>
+              ))}
+            </>
+          )}
+
+          <button
+            type="button"
+            className="settings-row settings-row--danger"
+            style={{ marginTop: 14 }}
+            onClick={() => removeMember(viewing.id)}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+            <span>Remove from team</span>
+          </button>
+        </Sheet>
+      )}
 
       {inviteOpen && (
         <Sheet
