@@ -49,6 +49,12 @@ const Welcome = () => {
               Login
             </button>
           </p>
+
+          <p className="login-prompt" style={{ marginTop: 4 }}>
+            <button type="button" className="text-btn" onClick={() => navigate('/admin')}>
+              Super Admin console
+            </button>
+          </p>
         </div>
       </div>
     </div>
