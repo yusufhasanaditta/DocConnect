@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface SheetProps {
@@ -17,7 +18,7 @@ const Sheet = ({ title, onClose, children, footer }: SheetProps) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
       <section
         className="sheet"
@@ -36,7 +37,8 @@ const Sheet = ({ title, onClose, children, footer }: SheetProps) => {
         <div className="sheet-body">{children}</div>
         {footer ? <div className="sheet-foot">{footer}</div> : null}
       </section>
-    </div>
+    </div>,
+    document.body
   );
 };
 

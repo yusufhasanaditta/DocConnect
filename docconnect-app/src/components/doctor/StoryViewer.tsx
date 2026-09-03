@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronRight, Pause, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Verified } from './Primitives';
@@ -93,7 +94,7 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
     navigate(story.cta.to);
   };
 
-  return (
+  return createPortal(
     <div
       className="story-viewer"
       role="dialog"
@@ -170,7 +171,8 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </footer>
-    </div>
+    </div>,
+    document.body
   );
 };
 

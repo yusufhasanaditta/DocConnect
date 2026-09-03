@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { Award, Bell, ChevronRight, Menu, Plus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, StatusDot, Verified } from '../../components/doctor/Primitives';
 import PostCard from '../../components/doctor/PostCard';
 import SpotlightRail from '../../components/doctor/SpotlightRail';
 import QuickTiles from '../../components/doctor/QuickTiles';
+import StoryViewer from '../../components/doctor/StoryViewer';
 import { AVAILABILITY, ME, POSTS, STORIES } from '../../data/doctorData';
 
 const Home = () => {
   const navigate = useNavigate();
+  const [openStory, setOpenStory] = useState<number | null>(null);
   const status = AVAILABILITY[ME.availability];
   const cmePercent = Math.round((ME.cmeCredits / ME.cmeTarget) * 100);
 
@@ -61,14 +64,14 @@ const Home = () => {
         </button>
 
         <section className="home-section">
-          <SectionHeader title="Dr. Spotlight" action="See all" onAction={() => navigate('/app/discover')} />
+          <SectionHeader title="Dr. Spotlight" action="See all" onAction={() => navigate('/app/spotlights')} />
           <SpotlightRail />
         </section>
 
         <section className="home-section">
           <p className="rail-label">
             Quick Actions
-            <button type="button" className="section-action" onClick={() => navigate('/app/settings')}>
+            <button type="button" className="section-action" onClick={() => navigate('/app/quick-actions')}>
               See all
             </button>
           </p>
@@ -85,8 +88,8 @@ const Home = () => {
             </span>
             <p className="story-name">Add Story</p>
           </button>
-          {STORIES.map((s) => (
-            <button key={s.id} type="button" className="story">
+          {STORIES.map((s, index) => (
+            <button key={s.id} type="button" className="story" onClick={() => setOpenStory(index)}>
               <span className="story-ring">
                 <Avatar src={s.avatar} name={s.name} size={56} hospital={s.kind === 'hospital'} />
               </span>
@@ -129,6 +132,32 @@ const Home = () => {
           ))}
         </div>
       </section>
+
+      {openStory !== null && (
+        <StoryViewer 
+          items={STORIES.map(s => ({
+            id: s.id,
+            kind: s.kind === 'hospital' ? 'hospital' : 'doctor',
+            cover: s.avatar || 'https://images.unsplash.com/photo-1579165466741-7f35e4755660?q=80&w=800&h=1200&auto=format&fit=crop',
+            title: s.name,
+            subtitle: s.note,
+            badge: s.note,
+            author: s.name,
+            authorAvatar: s.avatar,
+            posted: 'Just now',
+            slides: [
+              {
+                image: s.avatar || 'https://images.unsplash.com/photo-1579165466741-7f35e4755660?q=80&w=800&h=1200&auto=format&fit=crop',
+                headline: s.note,
+                body: `Latest update from ${s.name}`,
+              }
+            ],
+            cta: { label: 'View Profile', to: `/app/doctor/${s.id}` },
+          }))} 
+          startIndex={openStory} 
+          onClose={() => setOpenStory(null)} 
+        />
+      )}
     </div>
   );
 };

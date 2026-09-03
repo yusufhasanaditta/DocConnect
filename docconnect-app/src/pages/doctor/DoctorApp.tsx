@@ -7,6 +7,8 @@ import Notifications from './Notifications';
 import Messages from './Messages';
 import Chat from './Chat';
 import Discover from './Discover';
+import SpotlightsList from './SpotlightsList';
+import QuickActions from './QuickActions';
 import DoctorProfile from './DoctorProfile';
 import Jobs from './Jobs';
 import JobDetail from './JobDetail';
@@ -19,6 +21,8 @@ import AvailabilityStatus from './AvailabilityStatus';
 import LocumBoard from './LocumBoard';
 import CmeTracker from './CmeTracker';
 import Settings from './Settings';
+import ChangePassword from './ChangePassword';
+import Directory from './Directory';
 import Saved from './Saved';
 import EditProfile from './EditProfile';
 import Connections from './Connections';
@@ -26,6 +30,7 @@ import Search from './Search';
 import HospitalProfile from './HospitalProfile';
 import StoryComposer from './StoryComposer';
 import HelpCenter from './HelpCenter';
+import PostInsights from './PostInsights';
 import './Doctor.css';
 
 /** Screens that pin their own bar to the bottom edge — a chat composer, a
@@ -43,10 +48,12 @@ const OWN_BOTTOM_BAR = [
   /^\/app\/story\/new$/,
   /^\/app\/availability$/,
   /^\/app\/profile\/edit$/,
+  /^\/app\/settings\/password$/,
   /^\/app\/jobs\/[^/]+/,
   /^\/app\/doctor\/[^/]+$/,
   /^\/app\/hospital\/[^/]+$/,
   /^\/app\/applications\/[^/]+$/,
+  /^\/app\/posts\/[^/]+\/insights$/,
 ];
 
 const DoctorApp = () => {
@@ -67,6 +74,8 @@ const DoctorApp = () => {
           <Route path="messages" element={<Messages />} />
           <Route path="chat/:id" element={<Chat />} />
           <Route path="discover" element={<Discover />} />
+          <Route path="spotlights" element={<SpotlightsList />} />
+          <Route path="quick-actions" element={<QuickActions />} />
           <Route path="doctor/:id" element={<DoctorProfile />} />
           <Route path="jobs" element={<Jobs />} />
           <Route path="jobs/:id" element={<JobDetail />} />
@@ -79,13 +88,16 @@ const DoctorApp = () => {
           <Route path="locum" element={<LocumBoard />} />
           <Route path="cme" element={<CmeTracker />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="settings/password" element={<ChangePassword />} />
           <Route path="saved" element={<Saved />} />
           <Route path="profile/edit" element={<EditProfile />} />
           <Route path="connections" element={<Connections />} />
+          <Route path="directory" element={<Directory />} />
           <Route path="search" element={<Search />} />
           <Route path="hospital/:id" element={<HospitalProfile />} />
           <Route path="story/new" element={<StoryComposer />} />
           <Route path="help" element={<HelpCenter />} />
+          <Route path="posts/:id/insights" element={<PostInsights />} />
         </Routes>
       </div>
 

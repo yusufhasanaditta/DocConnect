@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Check, ChevronLeft, FileBadge, GraduationCap, MessageCircle, MoreHorizontal, UserPlus } from 'lucide-react';
+import { Check, ChevronLeft, FileBadge, Flag, GraduationCap, Link2, MessageCircle, MoreHorizontal, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, StatusPill, Verified } from '../../components/doctor/Primitives';
-import { CERTIFICATES, DOCTORS, EDUCATION, ENDORSEMENTS, EXPERIENCE, HIGHLIGHTS, LANGUAGES } from '../../data/doctorData';
+import PostCard from '../../components/doctor/PostCard';
+import Sheet from '../../components/doctor/Sheet';
+import ReportFlow from '../../components/doctor/ReportFlow';
+import { CERTIFICATES, DOCTORS, EDUCATION, ENDORSEMENTS, EXPERIENCE, HIGHLIGHTS, LANGUAGES, POSTS } from '../../data/doctorData';
 
-const TABS = ['Overview', 'Experience', 'Education', 'Certificates'] as const;
+const TABS = ['Overview', 'Posts', 'Experience', 'Education', 'Certificates'] as const;
 type Tab = (typeof TABS)[number];
 
 const DoctorProfile = () => {
@@ -13,6 +16,9 @@ const DoctorProfile = () => {
   const [tab, setTab] = useState<Tab>('Overview');
   const [following, setFollowing] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const doctor = DOCTORS.find((d) => d.id === id);
 
   if (!doctor) {
@@ -34,10 +40,10 @@ const DoctorProfile = () => {
     <>
       <div className="screen">
         <header className="profile-cover">
-          <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Go back">
+          <button type="button" className="icon-btn" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/app'); }} aria-label="Go back">
             <ChevronLeft size={22} />
           </button>
-          <button type="button" className="icon-btn" aria-label="More options">
+          <button type="button" className="icon-btn" aria-label="More options" onClick={() => setMoreOpen(true)}>
             <MoreHorizontal size={22} />
           </button>
         </header>
@@ -177,6 +183,18 @@ const DoctorProfile = () => {
               </div>
             </>
           )}
+
+          {tab === 'Posts' && (
+            <div className="feed-list" style={{ marginTop: 16 }}>
+              {POSTS.filter((p) => p.authorId === doctor.id).length > 0 ? (
+                POSTS.filter((p) => p.authorId === doctor.id).map((p) => (
+                  <PostCard key={p.id} post={p} />
+                ))
+              ) : (
+                <EmptyState icon={<MessageCircle size={26} />} title="No posts yet" note="This doctor hasn't posted anything." />
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -209,6 +227,26 @@ const DoctorProfile = () => {
           <MessageCircle size={19} aria-hidden="true" />
         </button>
       </div>
+      {moreOpen && (
+        <Sheet title="Profile options" onClose={() => setMoreOpen(false)}>
+          <div className="option-list">
+            {[
+              { label: 'Copy profile link', Icon: Link2, run: () => { navigator.clipboard?.writeText(`${window.location.origin}/app/doctor/${doctor.id}`); setMoreOpen(false); } },
+              { label: following ? `Unfollow ${doctor.name}` : `Follow ${doctor.name}`, Icon: UserMinus, run: () => { setFollowing(f => !f); setMoreOpen(false); } },
+              { label: blocked ? `Unblock ${doctor.name}` : `Block ${doctor.name}`, Icon: UserX, danger: true, run: () => { setBlocked(b => !b); setMoreOpen(false); } },
+              { label: 'Report profile', Icon: Flag, danger: true, run: () => { setMoreOpen(false); setReportOpen(true); } },
+            ].map((item) => (
+              <button key={item.label} type="button" className={`option-row${item.danger ? ' option-row--danger' : ''}`} onClick={item.run}>
+                <span className="option-row-icon"><item.Icon size={19} aria-hidden="true" /></span>
+                <span className="option-row-body"><span className="option-row-label">{item.label}</span></span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {reportOpen && (
+        <ReportFlow doctorName={doctor.name} onClose={() => setReportOpen(false)} />
+      )}
     </>
   );
 };

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import {
   Bell, BellOff, Bookmark, Flag, Globe, Heart, Link2, MessageSquare,
-  MoreHorizontal, Share2, UserMinus,
+  MoreHorizontal, Share2, UserMinus, Pencil, Trash, BarChart2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Verified } from './Primitives';
 import CommentSheet from './CommentSheet';
 import Sheet from './Sheet';
 import { REACTORS } from '../../data/feedData';
+import { DOCTORS, ME } from '../../data/doctorData';
 import type { Post } from '../../data/doctorData';
 
 const MEDIA_LABEL: Record<string, string> = {
@@ -18,7 +19,7 @@ const MEDIA_LABEL: Record<string, string> = {
 
 /** Feed post. Like fills and pops the heart, Save fills the bookmark, and both
  *  Comment and the overflow menu open as bottom sheets. */
-const PostCard = ({ post }: { post: Post }) => {
+const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string, title: string, body: string) => void; onDelete?: (id: string) => void }) => {
   const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -28,6 +29,10 @@ const PostCard = ({ post }: { post: Post }) => {
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [likersOpen, setLikersOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState(post.title);
+  const [editBody, setEditBody] = useState(post.body);
   const [commentCount, setCommentCount] = useState(post.comments);
 
   const likes = post.likes + (liked ? 1 : 0);
@@ -56,6 +61,12 @@ const PostCard = ({ post }: { post: Post }) => {
   };
 
   const menu = [
+    ...(onEdit ? [{
+      label: 'Edit post', note: 'Update this post', Icon: Pencil, run: () => setEditOpen(true),
+    }] : []),
+    ...(onDelete ? [{
+      label: 'Delete post', note: 'Remove this post from your profile', Icon: Trash, run: () => onDelete(post.id), danger: true,
+    }] : []),
     {
       label: saved ? 'Remove from Saved' : 'Save post',
       note: saved ? 'Take this out of your saved list' : 'Add this to your saved list',
@@ -69,12 +80,12 @@ const PostCard = ({ post }: { post: Post }) => {
       Icon: muted ? Bell : BellOff,
       run: () => setMuted(!muted),
     },
-    {
+    ...(post.author !== ME.name ? [{
       label: following ? `Unfollow ${post.author}` : `Follow ${post.author}`,
       note: following ? 'Stop seeing posts from this doctor' : 'See posts from this doctor',
       Icon: UserMinus,
       run: () => setFollowing(!following),
-    },
+    }] : []),
     { label: 'Report post', note: 'Flag this for moderator review', Icon: Flag, run: () => {}, danger: true },
   ];
 
@@ -120,7 +131,7 @@ const PostCard = ({ post }: { post: Post }) => {
       ) : null}
 
       <div className="fb-counts">
-        <span className="fb-reactors">
+        <span className="fb-reactors" onClick={() => setLikersOpen(true)} style={{ cursor: 'pointer' }}>
           <span className="fb-react-badge" aria-hidden="true">
             <Heart size={9} fill="currentColor" />
           </span>
@@ -172,6 +183,15 @@ const PostCard = ({ post }: { post: Post }) => {
           </span>
           {saved ? 'Saved' : 'Save'}
         </button>
+
+        {onEdit && (
+          <button type="button" className="fb-action" onClick={() => navigate(`/app/posts/${post.id}/insights`)}>
+            <span className="fb-action-icon">
+              <BarChart2 size={19} aria-hidden="true" />
+            </span>
+            Insights
+          </button>
+        )}
       </footer>
 
       {menuOpen && (
@@ -203,6 +223,37 @@ const PostCard = ({ post }: { post: Post }) => {
           onClose={() => setCommentsOpen(false)}
           onAdded={() => setCommentCount((c) => c + 1)}
         />
+      )}
+
+      {likersOpen && (
+        <Sheet title="Liked by" onClose={() => setLikersOpen(false)}>
+          <div className="card-list" style={{ padding: '0 16px 16px' }}>
+            {DOCTORS.slice(0, 5).map((d) => (
+              <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--border-light)' }}>
+                <Avatar src={d.avatar} name={d.name} size={42} />
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontWeight: 600, fontSize: 14 }}>{d.name}</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{d.title}</p>
+                </div>
+                <button className="btn-outline-gray" style={{ padding: '6px 12px', fontSize: 13 }}>Connect</button>
+              </div>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {editOpen && (
+        <Sheet title="Edit Post" onClose={() => setEditOpen(false)}>
+          <div style={{ padding: '0 16px 24px' }}>
+            <div className="form-group">
+              <input className="form-input" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Title" />
+            </div>
+            <div className="form-group">
+              <textarea className="form-input" value={editBody} onChange={e => setEditBody(e.target.value)} placeholder="What's on your mind?" style={{ minHeight: 120 }} />
+            </div>
+            <button className="btn-primary" style={{ width: '100%' }} onClick={() => { onEdit?.(post.id, editTitle, editBody); setEditOpen(false); }}>Save Changes</button>
+          </div>
+        </Sheet>
       )}
     </article>
   );

@@ -51,7 +51,7 @@ const Settings = () => {
           <span>My Applications</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
-        <button type="button" className="settings-row">
+        <button type="button" className="settings-row" onClick={() => navigate('/app/settings/password')}>
           <Lock size={18} aria-hidden="true" />
           <span>Change Password</span>
           <ChevronRight size={17} aria-hidden="true" />

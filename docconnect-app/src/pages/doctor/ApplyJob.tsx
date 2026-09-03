@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, FileText, Plus, Upload, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, TopBar } from '../../components/doctor/Primitives';
@@ -6,7 +6,9 @@ import { JOBS, ME } from '../../data/doctorData';
 
 const STEPS = ['Basic Info', 'Resume', 'Review'] as const;
 
-const INITIAL_DOCS = [
+type Doc = { id: string; name: string; meta: string; primary?: boolean };
+
+const INITIAL_DOCS: Doc[] = [
   { id: 'cv', name: 'Farhana_Islam_CV.pdf', meta: 'PDF · 1.2 MB', primary: true },
   { id: 'bmdc', name: 'BMDC Certificate', meta: 'BMDC_Cert.pdf' },
   { id: 'exp', name: 'Experience Certificate', meta: 'Experience.pdf' },
@@ -35,6 +37,26 @@ const ApplyJob = () => {
   const [step, setStep] = useState(0);
   const [docs, setDocs] = useState(INITIAL_DOCS);
   const [confirmed, setConfirmed] = useState(false);
+  const resumeRef = useRef<HTMLInputElement>(null);
+  const extraRef = useRef<HTMLInputElement>(null);
+
+  const prettySize = (bytes: number) =>
+    bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+  const addFiles = (primary: boolean) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!picked.length) return;
+    setDocs((prev) => [
+      ...prev,
+      ...picked.map((f, i) => ({
+        id: `up-${Date.now()}-${i}`,
+        name: f.name,
+        meta: `${(f.name.split('.').pop() ?? 'FILE').toUpperCase()} · ${prettySize(f.size)}`,
+        ...(primary && prev.every((d) => !d.primary) ? { primary: true } : {}),
+      })),
+    ]);
+  };
   const [form, setForm] = useState({
     name: ME.name,
     email: 'farhana.islam@gmail.com',
@@ -143,13 +165,28 @@ const ApplyJob = () => {
               </div>
 
               <div style={{ marginTop: 12 }}>
-                <button type="button" className="upload-drop">
+                <input
+                  ref={resumeRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  style={{ display: 'none' }}
+                  onChange={addFiles(true)}
+                />
+                <button type="button" className="upload-drop" onClick={() => resumeRef.current?.click()}>
                   <Upload size={18} aria-hidden="true" /> Browse File
                 </button>
               </div>
 
               <p className="settings-label">Additional Documents (Optional)</p>
-              <button type="button" className="settings-row">
+              <input
+                ref={extraRef}
+                type="file"
+                multiple
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*"
+                style={{ display: 'none' }}
+                onChange={addFiles(false)}
+              />
+              <button type="button" className="settings-row" onClick={() => extraRef.current?.click()}>
                 <Plus size={18} aria-hidden="true" />
                 <span>Add Another Document</span>
               </button>

@@ -88,24 +88,37 @@ export const TopBar = ({
   right,
   avatar,
   onBack,
+  onTitleClick,
 }: {
   title: ReactNode;
   subtitle?: string;
   right?: ReactNode;
   avatar?: { src?: string; name: string; hospital?: boolean };
   onBack?: () => void;
+  onTitleClick?: () => void;
 }) => {
   const navigate = useNavigate();
-  return (
-    <header className="topbar">
-      <button type="button" className="icon-btn" onClick={onBack ?? (() => navigate(-1))} aria-label="Go back">
-        <ChevronLeft size={22} />
-      </button>
+  const identity = (
+    <>
       {avatar ? <Avatar src={avatar.src} name={avatar.name} size={34} hospital={avatar.hospital} /> : null}
       <div className="topbar-titles">
         <h1 className="topbar-title">{title}</h1>
         {subtitle ? <p className="topbar-subtitle">{subtitle}</p> : null}
       </div>
+    </>
+  );
+  return (
+    <header className="topbar">
+      <button type="button" className="icon-btn" onClick={onBack ?? (() => navigate(-1))} aria-label="Go back">
+        <ChevronLeft size={22} />
+      </button>
+      {onTitleClick ? (
+        <button type="button" className="topbar-id" onClick={onTitleClick}>
+          {identity}
+        </button>
+      ) : (
+        identity
+      )}
       <div className="topbar-right">{right}</div>
     </header>
   );

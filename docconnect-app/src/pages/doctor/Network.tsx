@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Check, Clock, UserCheck, UserPlus, Users, X } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Check, ChevronRight, Clock, Hospital, UserCheck, UserPlus, Users, X, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
 import { DoctorCard } from '../../components/doctor/Cards';
-import { CONNECTION_REQUESTS, DOCTORS } from '../../data/doctorData';
+import { CONNECTION_REQUESTS, DOCTORS, ME } from '../../data/doctorData';
 
 /** Each stat carries an icon and its own tint so the row reads as three
  *  distinct things rather than three loose numbers. */
@@ -19,6 +19,37 @@ const Network = () => {
 
   const pending = CONNECTION_REQUESTS.filter((r) => !handled.includes(r.id));
   const resolve = (id: string) => setHandled([...handled, id]);
+
+  const recommendedDoctors = useMemo(() => {
+    return DOCTORS.map(doc => {
+      let score = 0;
+      let reason = '';
+      
+      const isSameLocation = doc.location.includes('Dhaka'); // Assuming ME is based in Dhaka for algorithm demo
+      const isSameAvailability = doc.availability === ME.availability;
+      const isSimilarExperience = Math.abs(doc.years - parseInt(ME.yearsExp)) <= 3;
+      
+      if (isSameLocation) {
+        score += 40;
+        reason = '📍 Matches your location';
+      } else if (isSameAvailability) {
+        score += 30;
+        reason = '🎯 Similar availability';
+      } else if (isSimilarExperience) {
+        score += 20;
+        reason = '⭐ Similar experience level';
+      } else {
+        score += 10;
+        reason = '🤝 Suggested connection';
+      }
+      
+      if (isSameAvailability && isSameLocation) {
+        score += 20;
+      }
+
+      return { doctor: doc, score, reason };
+    }).sort((a, b) => b.score - a.score).slice(0, 4);
+  }, []);
 
   return (
     <div className="screen">
@@ -88,10 +119,26 @@ const Network = () => {
           <p className="inline-empty">No pending invitations.</p>
         )}
 
-        <SectionHeader title="People you may know" action="See all" onAction={() => navigate('/app/connections')} />
+        <button
+          type="button"
+          className="settings-row"
+          style={{ marginTop: 6 }}
+          onClick={() => navigate('/app/directory')}
+        >
+          <Hospital size={18} aria-hidden="true" />
+          <span>Browse doctors by department</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+
+        <SectionHeader title="Recommended for you" action="See all" onAction={() => navigate('/app/connections')} />
         <div className="card-list">
-          {DOCTORS.slice(0, 4).map((d) => (
-            <DoctorCard key={d.id} doctor={d} />
+          {recommendedDoctors.map(({ doctor, score, reason }) => (
+            <div key={doctor.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, backgroundColor: 'var(--surface-color)', padding: 12, borderRadius: 12, border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--primary-color)' }}>
+                <Sparkles size={12} /> {score}% Match • <span style={{ color: 'var(--text-secondary)' }}>{reason}</span>
+              </div>
+              <DoctorCard doctor={doctor} />
+            </div>
           ))}
         </div>
 
