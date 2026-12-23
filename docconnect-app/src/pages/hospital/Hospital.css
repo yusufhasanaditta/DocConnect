@@ -4,14 +4,14 @@
    which product they are in — the brand accent stays orange throughout. */
 
 .hospital-app {
-  --hosp: #2468b4;
-  --hosp-deep: #1d5fa8;
-  --hosp-soft: #eef4fd;
-  --hosp-line: #cfe0f7;
+  --hosp: light-dark(#2468b4, #7fb2f0);
+  --hosp-deep: light-dark(#1d5fa8, #9ec5f8);
+  --hosp-soft: light-dark(#eef4fd, #17243a);
+  --hosp-line: light-dark(#cfe0f7, #2b405f);
 }
 
 .home-hero--hospital {
-  background: radial-gradient(120% 70% at 50% 0%, #eaf2fd 0%, var(--hosp-soft) 45%, #f9fbff 100%);
+  background: radial-gradient(120% 70% at 50% 0%, light-dark(#eaf2fd, #192434) 0%, var(--hosp-soft) 45%, light-dark(#f9fbff, #1a2224) 100%);
   border-bottom: 1px solid var(--hosp-line);
 }
 
@@ -58,7 +58,7 @@
   padding: 9px 14px 9px 9px;
   border-radius: 24px;
   border: 1px solid var(--hosp-line);
-  background: #fff;
+  background: var(--bg-card);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--text-primary);
@@ -85,8 +85,8 @@
   width: 100%;
   padding: 13px;
   border-radius: 14px;
-  border: 1px solid #ffd2d2;
-  background: linear-gradient(135deg, #fff5f5 0%, #fff 60%);
+  border: 1px solid light-dark(#ffd2d2, #562e2e);
+  background: linear-gradient(135deg, light-dark(#fff5f5, #301717) 0%, var(--bg-card) 60%);
   text-align: left;
 }
 
@@ -162,7 +162,7 @@
 
 .hjob-stat {
   padding: 10px 4px;
-  background: #fcfcfd;
+  background: light-dark(#fcfcfd, #1a2224);
   text-align: center;
   transition: background-color 0.2s ease;
 }
@@ -362,7 +362,7 @@
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
-  background: #fafbfc;
+  background: light-dark(#fafbfc, #1a2224);
   color: var(--hosp);
   text-align: left;
 }
@@ -392,7 +392,7 @@
 .invite-hero {
   padding: 22px 18px;
   border-radius: 18px;
-  background: linear-gradient(150deg, var(--hosp-soft) 0%, #fff 70%);
+  background: linear-gradient(150deg, var(--hosp-soft) 0%, var(--bg-card) 70%);
   border: 1px solid var(--hosp-line);
   text-align: center;
 }
@@ -401,7 +401,7 @@
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--bg-card);
   color: var(--hosp);
   display: inline-flex;
   align-items: center;
@@ -589,7 +589,7 @@
   gap: 12px;
   padding: 16px;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--hosp-soft) 0%, #fff 65%);
+  background: linear-gradient(135deg, var(--hosp-soft) 0%, var(--bg-card) 65%);
   border: 1px solid var(--hosp-line);
   text-align: left;
 }
@@ -606,7 +606,7 @@
   text-align: left;
 }
 
-.plan-card.is-current { border-color: var(--primary-color); background: #fffdfb; }
+.plan-card.is-current { border-color: var(--primary-color); background: light-dark(#fffdfb, #2e2216); }
 
 .plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .plan-name { font-size: 15px; font-weight: 800; }
@@ -664,7 +664,7 @@
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.seg-btn.is-on { background: #fff; color: var(--primary-text); box-shadow: var(--shadow-sm); }
+.seg-btn.is-on { background: var(--bg-card); color: var(--primary-text); box-shadow: var(--shadow-sm); }
 
 .stepper-field {
   display: flex;
@@ -726,12 +726,12 @@
   color: var(--dm-fg, var(--hosp));
 }
 
-.dm-rose   { --dm-bg: #ffeef2; --dm-fg: #c9375d; }
-.dm-blue   { --dm-bg: #eaf2fd; --dm-fg: #2361a8; }
-.dm-amber  { --dm-bg: #fff5e3; --dm-fg: #a56a00; }
-.dm-red    { --dm-bg: #ffeeee; --dm-fg: #c53030; }
-.dm-teal   { --dm-bg: #e6f6f4; --dm-fg: #157f74; }
-.dm-slate  { --dm-bg: #eef1f5; --dm-fg: #4a5563; }
+.dm-rose   { --dm-bg: light-dark(#ffeef2, #3a1f29); --dm-fg: light-dark(#c9375d, #ff9fb8); }
+.dm-blue   { --dm-bg: light-dark(#eaf2fd, #1a2b44); --dm-fg: light-dark(#2361a8, #9ec5f8); }
+.dm-amber  { --dm-bg: light-dark(#fff5e3, #392b12); --dm-fg: light-dark(#a56a00, #f0c376); }
+.dm-red    { --dm-bg: light-dark(#ffeeee, #3d1f21); --dm-fg: light-dark(#c53030, #ffaaa8); }
+.dm-teal   { --dm-bg: light-dark(#e6f6f4, #123635); --dm-fg: light-dark(#157f74, #74d6cd); }
+.dm-slate  { --dm-bg: light-dark(#eef1f5, #262f33); --dm-fg: light-dark(#4a5563, #b0bbc1); }
 
 .hjob-flags {
   display: flex;
@@ -879,7 +879,7 @@
   padding: 10px;
   min-height: 40px;
   border-top: 1px solid var(--border-color);
-  background: #fcfcfd;
+  background: light-dark(#fcfcfd, #1a2224);
   color: var(--primary-text);
   font-size: 12.5px;
   font-weight: 700;

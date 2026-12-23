@@ -155,7 +155,7 @@
   padding: 12px;
   border-radius: 12px;
   background: var(--tone-warning-bg);
-  color: #5c3a00;
+  color: light-dark(#5c3a00, #eeca8b);
   font-size: 13px;
   line-height: 1.5;
   text-align: left;
@@ -293,7 +293,7 @@
 .workload dt, .workload p { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .workload dd { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .workload.is-long { border-color: transparent; background: var(--tone-warning-bg); }
-.workload.is-long :is(dt, p) { color: #5c3a00; }
+.workload.is-long :is(dt, p) { color: light-dark(#5c3a00, #eeca8b); }
 
 .quick-tiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .quick-tiles-grid .quick-tile { width: 100%; }
@@ -304,7 +304,7 @@
 .spot-doc .status-pill { max-width: 100%; white-space: normal; text-align: left; line-height: 1.25; }
 
 /* Shown when a photo cannot load */
-.avatar--initials { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: #ffe3d1; color: #7a2c08; font-weight: 600; line-height: 1; }
+.avatar--initials { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: light-dark(#ffe3d1, #3b281c); color: light-dark(#7a2c08, #eeaa8b); font-weight: 600; line-height: 1; }
 
 /* Motion ------------------------------------------------------------------- */
 .route-view--forward { animation-name: routeForward; }
@@ -344,7 +344,7 @@
 
 @media (hover: hover) {
   .today-list button:hover { background: var(--secondary-color); }
-  .day-btn:not(.is-active):hover { border-color: #ced4da; }
+  .day-btn:not(.is-active):hover { border-color: light-dark(#ced4da, #39424c); }
   :is(.job-card, .application-card, .quick-tile, .cme-card) { transition: transform 0.16s var(--ease-out), box-shadow 0.2s ease, border-color 0.2s ease; }
   :is(.job-card, .application-card, .quick-tile, .cme-card):hover { box-shadow: 0 8px 24px rgba(18, 20, 23, 0.08); }
 }

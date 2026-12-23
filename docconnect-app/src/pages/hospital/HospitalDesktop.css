@@ -49,7 +49,9 @@
     border-radius: 20px;
   }
   .dash .home-hero > .home-section { grid-column: 1 / -1; }
-  .dash .greeting-row { padding: 8px; }
+  .dash .greeting-row { grid-column: 1; padding: 8px; }
+  .dash .hiring-banner { grid-column: 1; margin: 0; }
+  .dash .beds-card { grid-area: 1 / 2 / span 2; align-self: stretch; margin: 0; }
   .dash .home-section.screen-pad { padding: 0; }
   .dash .dash-feed { grid-area: feed; }
   .dash .dash-feed > .screen-pad { padding: 0; }

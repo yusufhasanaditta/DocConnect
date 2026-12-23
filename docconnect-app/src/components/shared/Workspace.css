@@ -103,7 +103,7 @@
 
 @media (hover: hover) {
   .side-link:not(.active):hover, .side-me:hover { background: var(--secondary-color); color: var(--text-primary); }
-  .side-search:hover { border-color: #ced4da; }
+  .side-search:hover { border-color: light-dark(#ced4da, #39424c); }
 }
 
 /* Then labels */

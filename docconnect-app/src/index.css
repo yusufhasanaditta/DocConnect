@@ -17,7 +17,7 @@
   --warning-color: #f2a621;
   --danger-color: #d32f2f;
 
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
   --border-radius-sm: 8px;
   --border-radius-md: 12px;
   --border-radius-lg: 16px;
@@ -45,6 +45,28 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Dark. Colours that are not tokens carry their dark partner in light-dark(). */
+:root { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --primary-hover: #ff8a42;
+  --primary-light: #3a2417;
+  --primary-text: #ff9d63;
+  --secondary-color: #232c2f;
+  --text-primary: #eef2f2;
+  --text-secondary: #aab6b9;
+  --text-light: #97a4a8;
+  --bg-main: #0f1516;
+  --bg-card: #161d1f;
+  --border-color: #2c3639;
+  --success-color: #4cd07b;
+  --danger-color: #e25555;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --glass-bg: rgba(15, 21, 22, 0.86);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -57,7 +79,7 @@ html {
 
 body {
   font-family: var(--font-family);
-  background-color: #f4f5f7;
+  background-color: light-dark(#f4f5f7, #0b1011);
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -193,8 +215,8 @@ input, textarea, select {
 }
 
 .btn-primary:disabled {
-  background: #ffd9c2;
-  color: #7a4a2c;
+  background: light-dark(#ffd9c2, #3f2b1e);
+  color: light-dark(#7a4a2c, #dcb69e);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -218,7 +240,7 @@ input, textarea, select {
 
 .btn-outline-gray:hover {
   background-color: var(--secondary-color);
-  border-color: #d1d5db;
+  border-color: light-dark(#d1d5db, #3a414a);
 }
 
 .btn-outline-gray:active {
@@ -263,7 +285,7 @@ input, textarea, select {
      under the dial-code prefix and the field icons. */
   text-align: left;
   border-radius: 10px;
-  border: 1.5px solid #ced4da;
+  border: 1.5px solid light-dark(#ced4da, #46525a);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -271,17 +293,17 @@ input, textarea, select {
   /* No transform on focus: shifting an input while the keyboard opens causes
      visible jitter on mobile. Colour + ring convey focus instead. */
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  background-color: #ffffff;
+  background-color: var(--bg-card);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
 }
 
 .form-input:hover {
-  border-color: #adb5bd;
+  border-color: light-dark(#adb5bd, #3b4249);
 }
 
 .form-input:focus {
   border-color: var(--primary-color);
-  background-color: white;
+  background-color: var(--bg-card);
   box-shadow: 0 0 0 4px var(--primary-light), 0 4px 12px rgba(255, 106, 19, 0.08);
 }
 
@@ -444,7 +466,7 @@ select.form-input {
 
 /* Loading placeholder */
 .skeleton-screen { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
-.skeleton { display: block; border-radius: 12px; background: #eceff2; animation: skeletonPulse 1.2s ease-in-out infinite alternate; }
+.skeleton { display: block; border-radius: 12px; background: light-dark(#eceff2, #212830); animation: skeletonPulse 1.2s ease-in-out infinite alternate; }
 .skeleton--bar { height: 44px; }
 .skeleton--hero { height: 168px; border-radius: 16px; }
 .skeleton--line { height: 16px; width: 40%; }

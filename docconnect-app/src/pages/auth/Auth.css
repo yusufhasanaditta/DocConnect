@@ -51,12 +51,12 @@
 }
 
 .back-pill:hover {
-  background-color: #e6e9ec;
+  background-color: light-dark(#e6e9ec, #252b31);
   color: var(--text-primary);
 }
 
 .back-pill:active {
-  background-color: #dde1e5;
+  background-color: light-dark(#dde1e5, #282f35);
 }
 
 .auth-title {
@@ -152,7 +152,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: white;
+  background-color: var(--bg-card);
   border: 1.5px solid var(--border-color);
   border-radius: var(--border-radius-lg);
   padding: 10px;
@@ -167,7 +167,7 @@
 
 .social-btn:hover {
   background-color: var(--secondary-color);
-  border-color: #d1d5db;
+  border-color: light-dark(#d1d5db, #3a414a);
 }
 
 .social-btn:active {
@@ -293,7 +293,7 @@
   border: 2px solid var(--border-color);
   border-radius: 16px;
   cursor: pointer;
-  background-color: white;
+  background-color: var(--bg-card);
   box-shadow: var(--shadow-sm);
   text-align: left;
   width: 100%;
@@ -317,7 +317,7 @@
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  background: #fff5f0;
+  background: light-dark(#fff5f0, #312018);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -328,7 +328,7 @@
 }
 
 .account-type-card.is-selected .account-type-icon {
-  background: white;
+  background: var(--bg-card);
   box-shadow: var(--shadow-sm);
 }
 
@@ -360,7 +360,7 @@
   align-items: center;
   border-radius: 24px;
   border: 1.5px solid var(--border-color);
-  background-color: white;
+  background-color: var(--bg-card);
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
@@ -369,7 +369,7 @@
 }
 
 .chip:hover {
-  border-color: #d1d5db;
+  border-color: light-dark(#d1d5db, #3a414a);
 }
 
 .chip.is-selected {
@@ -421,7 +421,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background-color: #f0f4f8;
+  background-color: light-dark(#f0f4f8, #192633);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -434,7 +434,7 @@
 }
 
 .avatar-upload-inner:hover {
-  background-color: #e6ecf2;
+  background-color: light-dark(#e6ecf2, #1d2a37);
 }
 
 .avatar-upload-badge {
@@ -495,7 +495,7 @@
   font-weight: 700;
   border-radius: 12px;
   border: 2px solid var(--border-color);
-  background-color: #fafbfc;
+  background-color: light-dark(#fafbfc, #1a2224);
   color: var(--text-primary);
   outline: none;
   caret-color: transparent;
@@ -505,18 +505,18 @@
 
 .otp-box.is-filled {
   border-color: var(--primary-color);
-  background-color: white;
+  background-color: var(--bg-card);
 }
 
 .otp-box.is-active {
   border-color: var(--primary-light);
-  background-color: white;
+  background-color: var(--bg-card);
   box-shadow: 0 0 0 4px var(--primary-light);
 }
 
 .otp-box.is-error {
   border-color: var(--danger-color);
-  background-color: #fef2f2;
+  background-color: light-dark(#fef2f2, #311818);
   color: var(--danger-color);
   box-shadow: none;
 }
@@ -564,7 +564,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: white;
+  background-color: var(--bg-card);
   border-radius: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
   color: var(--text-primary);
@@ -691,7 +691,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background-color: #fff5f0;
+  background-color: var(--primary-light);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -868,11 +868,11 @@
     justify-content: space-between;
     gap: 24px;
     padding: 32px 40px 40px;
-    background: #ffe9db;
+    background: light-dark(#ffe9db, #38261b);
   }
   .auth-aside .brand-logo { align-self: flex-start; margin: 0; font-size: 26px; }
   .auth-aside .brand-logo span { color: var(--primary-text); }
-  .auth-aside > p { max-width: 34ch; font-size: 18px; line-height: 1.5; text-align: center; text-wrap: balance; color: #4a3020; }
+  .auth-aside > p { max-width: 34ch; font-size: 18px; line-height: 1.5; text-align: center; text-wrap: balance; color: light-dark(#4a3020, #d7b6a2); }
   /* The panel already carries the name. */
   .auth-main .brand-header { display: none; }
 }

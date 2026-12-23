@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, TopBar, Verified } from '../../components/doctor/Primitives';
+import ThemeRow from '../../components/shared/ThemeRow';
 import { useHospital, useSwitch } from '../../context/selectors';
 
 const Settings = () => {
@@ -82,6 +83,7 @@ const Settings = () => {
         </button>
 
         <p className="settings-label">Preferences</p>
+        <ThemeRow />
         <button type="button" className="settings-row" onClick={togglePush} aria-pressed={pushOn}>
           <Bell size={18} aria-hidden="true" />
           <span>Push Notifications</span>

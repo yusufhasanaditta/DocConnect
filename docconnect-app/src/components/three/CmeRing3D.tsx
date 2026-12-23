@@ -8,7 +8,7 @@ const LENGTH = 2 * Math.PI * R;
 const StaticRing = ({ value }: { value: number }) => (
   <svg viewBox="0 0 200 200" className="scene-static" aria-hidden="true">
     <g fill="none" strokeWidth="24" transform="rotate(-90 100 100)">
-      <circle cx="100" cy="100" r={R} stroke="#efe4dc" />
+      <circle cx="100" cy="100" r={R} stroke="var(--border-color)" />
       {value > 0 && (
         <circle
           className="cme-ring-fill" cx="100" cy="100" r={R} stroke="#ff6a13" strokeLinecap="round"
