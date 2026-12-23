@@ -40,8 +40,10 @@ the repo root. The client refers to screens by number from these:
 Two kinds of data live side by side:
 
 - **Care data** (visits, queue, messages, referrals, beds, safety alerts,
-  reviews) is shared between the three sides. Every rule is in
-  `src/lib/careEngine.ts`. The server in `server/` runs it for real accounts. When
+  reviews) and clinic data (chambers, staff, patient files, prescriptions, lab,
+  pharmacy, bills, wards, ambulances) are shared between all sides. Every rule is
+  in `src/lib/careEngine.ts` and `src/lib/clinicEngine.ts`; what each person may
+  see is decided in `src/lib/clinicView.ts`, never in a screen. The server in `server/` runs it for real accounts. When
   no server answers, as on a static host, `src/lib/careClient.ts` runs the same
   engine in the browser with sample data.
 - **Career data** (jobs, locum, pay, renewals, posts) is still per browser,
@@ -59,6 +61,7 @@ localStorage; `careClient.ts` leaves them out on purpose.
 | **3 — Hospital panel** | Built. 28 routes under `/hospital/*`. |
 | **4 — Backend / API** | Care side built: accounts, sessions, live updates. Career side not started. |
 | **5 — Patient side** | Built. `/care/*`, English and Bangla, light and dark. |
+| **6 — Clinics (SaaS)** | Built. One workspace at `/desk`, `/hospital/clinic` and `/app/clinic`. |
 
 **Demo shortcuts (intentional, replace when a backend exists):**
 
@@ -199,6 +202,11 @@ from the left; wider screens only fade. `prefers-reduced-motion` disables it.
 reads as broken.
 
 ### 5.5 CSS gotchas that have bitten us
+
+- **Shared app styles load from one file, `src/styles/app.css`, in a fixed
+  order.** Do not import those sheets from a component: the build may then load
+  them in another order and the sidebar lands on top of the page. Because they
+  are all loaded together, a class name must be unique across them.
 
 - **A `<span>` child of a block parent stays inline**, so `overflow` and
   `text-overflow` do not apply and stacked labels run together on one line. If
@@ -360,6 +368,28 @@ tracked file. Filter it out of any command output you paste:
 Doctor and hospital screens on the same data: `/app/patients`,
 `/app/referrals`, `/app/safety`, `/hospital/live`.
 
+| `/care/health` | Medicine times, prescriptions, reports, timeline |
+| `/care/rx/:id` · `/care/report/:id` | Prescription and lab report, printable |
+| `/care/family` · `/care/blood` · `/care/ambulance` · `/care/notifications` | Family and emergency card · Donors · Ambulance · Notices |
+
+### Clinic workspace — `/desk/*`, `/hospital/clinic/*`, `/app/clinic/*`
+
+The same screens (`src/pages/ops/`) for clinic staff, a hospital, and a doctor
+who runs a clinic. `opsNav.ts` ties each page to the areas a job may open; the
+server checks the same areas again.
+
+| Page | Areas |
+|---|---|
+| (index) Today | everyone |
+| `front` · `screen` | desk |
+| `billing` | money |
+| `lab` | lab, sign |
+| `pharmacy` · `ambulance` · `wards` | pharmacy · ambulance · care |
+| `people` · `setup` · `audit` | setup |
+
+`/desk/start` is staff sign-in and `/desk/start?new=1` opens a new clinic.
+`/admin/tenants` approves and pauses clinics; it never shows patient records.
+
 ### Doctor app — `/app/*`
 
 | Route | Screen |
@@ -374,6 +404,8 @@ Doctor and hospital screens on the same data: `/app/patients`,
 | `/app/profile` · `/app/profile/edit` · `/app/availability` | Profile |
 | `/app/locum` · `/app/schedule` · `/app/pay` | Locum · Schedule · Shift pay |
 | `/app/renewals` · `/app/cme` · `/app/saved` | Renewals · CME · Saved |
+| `/app/consult/:id` · `/app/record/:kind/:id` | Consultation and prescription · Old records |
+| `/app/labs` · `/app/chambers` · `/app/practice` | Lab reports · Chambers and leave · Practice numbers |
 | `/app/hospital/:id` | Hospital public profile |
 | `/app/settings` · `/app/help` | Settings · Help |
 
@@ -409,9 +441,18 @@ Doctor and hospital screens on the same data: `/app/patients`,
 2. **Reminders.** Turns, renewals and late pay show inside the app only. SMS or
    push needs a provider. So does proving that a phone number is real.
 3. **Video.** The room shows your own camera; a call needs WebRTC and a relay.
-4. **Clinical review.** A doctor must check `src/data/symptomData.ts` before real use.
+4. **Clinical review.** A doctor must check `src/data/symptomData.ts`,
+   `drugs.ts`, `labTests.ts` and `rxTemplates.ts` before real use. The interaction
+   and allergy list is a short sample.
 5. **Map tiles.** OpenStreetMap's own tiles are for light use; pick a provider.
 6. **Safety alerts** reach a hospital only while its desk has the app open.
-7. **Bangla** covers the patient side; doctor and hospital screens are English.
-8. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
+7. **Bangla** covers the patient side and the clinic workspace; the doctor
+   network, hiring and admin screens are English.
+8. **Payments.** bKash and card are recorded by hand. No gateway is connected.
+9. **Ambulance position** is estimated from distance and time; vehicles have no
+   tracker.
+10. **`/admin` has no sign-in form.** The server already refuses clinic data to
+    anyone without a `super` account (`server/addUser.ts super`), but the page
+    needs a form before the demo mode is turned off.
+11. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
    it renders as spaced-out letters, and the Pages link in it is dead (§7).
