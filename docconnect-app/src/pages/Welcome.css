@@ -142,13 +142,13 @@
 .value-points li > svg { flex-shrink: 0; margin-top: 2px; color: var(--primary-text); }
 .value-points h3 { font-size: 17px; line-height: 1.4; }
 .value-points p { margin-top: 4px; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
-.value-demo { display: grid; place-items: center; gap: 16px; padding: 40px 20px; border-radius: 24px; background: #ffe9db; }
-.value-demo figcaption { font-size: 13px; color: #6b4a36; }
+.value-demo { display: grid; place-items: center; gap: 16px; padding: 40px 20px; border-radius: 24px; background: light-dark(#ffe9db, #38261b); }
+.value-demo figcaption { font-size: 13px; color: light-dark(#6b4a36, #d3b7a7); }
 .demo-card { display: grid; gap: 4px; width: 100%; max-width: 320px; padding: 20px; border-radius: 16px; background: var(--bg-card); box-shadow: 0 16px 40px rgba(94, 45, 14, 0.14); font-size: 14px; color: var(--text-secondary); }
 .demo-card strong { font-size: 16px; color: var(--text-primary); }
 .demo-pay { margin-top: 12px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .demo-pay span { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--text-secondary); }
-.demo-fit { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; color: #17713a; }
+.demo-fit { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; color: light-dark(#17713a, #91e9b3); }
 .value-end { display: grid; justify-items: center; gap: 24px; padding: 56px 24px calc(72px + var(--safe-bottom)); text-align: center; }
 .value-end .btn-primary { max-width: 320px; }
 
@@ -171,9 +171,10 @@
   .welcome-illustration .welcome-emblem { width: min(480px, 46vh); height: min(480px, 46vh); }
   .welcome-content h2 { font-size: 36px; }
   .value { padding: 88px 40px; gap: 56px; }
-  .value:not(.value--hospital) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-  .value--hospital ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .value--hospital li { flex-direction: column; gap: 12px; }
+  .value:not(.value--hospital, .value--patient) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .value--patient ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .value--hospital ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.value--hospital, .value--patient) li { flex-direction: column; gap: 12px; }
   .value-points h2, .value-end h2 { font-size: 36px; }
   .value-demo { min-height: 360px; align-content: center; }
 }
@@ -200,3 +201,26 @@
   .welcome-more { grid-area: more; justify-self: start; padding: 0; }
   .welcome-hero::before { top: auto; right: 2%; bottom: 0; width: 46vw; height: 46vw; }
 }
+
+/* Finding care is the first thing anyone can do here, account or not. */
+.welcome-prefs { position: absolute; top: calc(16px + var(--safe-top)); right: 16px; z-index: 3; display: flex; gap: 8px; }
+@media (max-width: 899px) {
+  .welcome-header { text-align: left; }
+  .welcome-header .brand-tagline { margin-top: 12px; text-align: center; }
+  .welcome-header .brand-logo { min-height: 44px; line-height: 44px; }
+  .welcome-prefs { top: calc(32px + var(--safe-top)); right: 32px; }
+}
+@media (max-width: 899px) and (max-height: 750px), (max-width: 380px) { .welcome-prefs { top: calc(20px + var(--safe-top)); right: 22px; } }
+.welcome-hero .btn-outline-gray { min-height: 48px; font-size: 15px; background: var(--bg-card); }
+@media (min-width: 480px) { .welcome-hero .btn-outline-gray { max-width: 360px; margin-inline: auto; } }
+@media (min-width: 900px) and (min-height: 520px) {
+  .welcome-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+  .welcome-hero .btn-outline-gray { width: auto; margin: 0; min-height: 52px; padding-inline: 20px; }
+  .welcome-hero .btn-primary { width: auto; padding-inline: 24px; }
+  .login-prompt { flex-basis: 100%; }
+}
+.value--patient { gap: 32px; }
+.value--patient .value-points li > svg { color: var(--care-text); }
+.value--patient .btn-primary { max-width: 280px; }
+.welcome-care.btn-primary { background: var(--care); color: var(--on-care); }
+@media (max-width: 899px) { .value--patient .btn-primary { max-width: none; } }

@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Stethoscope } from 'lucide-react';
+import { Building2, HeartPulse, Stethoscope } from 'lucide-react';
 
-type Account = 'doctor' | 'hospital';
+type Account = 'patient' | 'doctor' | 'hospital';
 
 const OPTIONS: { type: Account; Icon: typeof Stethoscope; title: string; blurb: string }[] = [
+  {
+    type: 'patient',
+    Icon: HeartPulse,
+    title: 'I need care',
+    blurb: 'Find a doctor, book and follow your serial. No account needed to look',
+  },
   {
     type: 'doctor',
     Icon: Stethoscope,
@@ -26,7 +32,7 @@ const AccountType = () => {
   const handleSelect = (type: Account) => {
     setSelected(type);
     // Brief pause so the selected state is visible before the route changes.
-    setTimeout(() => navigate('/auth/identify', { state: { accountType: type } }), 250);
+    setTimeout(() => (type === 'patient' ? navigate('/care') : navigate('/auth/identify', { state: { accountType: type } })), 250);
   };
 
   return (
