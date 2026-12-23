@@ -32,7 +32,7 @@ export const MY_AVERAGE_WAIT_MINUTES = 25;
 export const MY_LOCUM_PREFERENCES = { cities: ['Dhaka'], minimumNoticeHours: 12 } satisfies Omit<LocumPreferences, 'isOpenToLocum'>;
 
 const DUTY: WeeklyShift[] = ([0, 1, 2, 3, 4] as const).map((weekday) => ({
-  id: `duty-${weekday}`, kind: 'DUTY', title: 'Medicine ward and OPD', place: 'Green Life Hospital',
+  id: `duty-${weekday}`, kind: 'DUTY', title: 'Medicine ward and OPD', place: 'Nodi General Hospital',
   weekday, start: '09:00', end: '15:00',
 }));
 
@@ -54,9 +54,9 @@ export const MY_RENEWALS: Renewal[] = [
 ];
 
 export const MY_PAY: PayRecord[] = [
-  { id: 'pay-1', title: 'Medical Officer (Night)', place: 'City Care Hospital', date: fromToday(-26), start: '20:00', end: '08:00', amount: 6000, due: fromToday(-12), paidOn: '' },
-  { id: 'pay-2', title: 'Medical Officer', place: 'Green Life Hospital', date: fromToday(-6), start: '09:00', end: '17:00', amount: 4500, due: fromToday(8), paidOn: '' },
-  { id: 'pay-3', title: 'ICU cover', place: 'Popular Medical College Hospital', date: fromToday(-40), start: '08:00', end: '20:00', amount: 7200, due: fromToday(-26), paidOn: fromToday(-28) },
+  { id: 'pay-1', title: 'Medical Officer (Night)', place: 'Jonaki City Hospital', date: fromToday(-26), start: '20:00', end: '08:00', amount: 6000, due: fromToday(-12), paidOn: '' },
+  { id: 'pay-2', title: 'Medical Officer', place: 'Nodi General Hospital', date: fromToday(-6), start: '09:00', end: '17:00', amount: 4500, due: fromToday(8), paidOn: '' },
+  { id: 'pay-3', title: 'ICU cover', place: 'Shimul Medical College Hospital', date: fromToday(-40), start: '08:00', end: '20:00', amount: 7200, due: fromToday(-26), paidOn: fromToday(-28) },
 ];
 
 export const PRACTICE_STATUS: Record<PracticeStatus, { label: string; note: string; tone: string }> = {

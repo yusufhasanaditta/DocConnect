@@ -6,7 +6,7 @@ import { IMG } from './spotlightData';
  *  screen invents its own fixtures. */
 
 export const HOSPITAL = {
-  name: 'Green Life Hospital',
+  name: 'Nodi General Hospital',
   id: 'GLH-3456',
   role: 'Admin',
   logo: IMG.hospitalExterior,
@@ -14,7 +14,7 @@ export const HOSPITAL = {
   location: 'Dhanmondi, Dhaka',
   verified: true,
   about:
-    'Green Life Hospital is a multi-specialty tertiary hospital committed to providing advanced healthcare with compassion and excellence. Established 2004, serving over 400,000 patients a year.',
+    'Nodi General Hospital is a multi-specialty tertiary hospital committed to providing advanced healthcare with compassion and excellence. Established 2004, serving over 400,000 patients a year.',
   facts: [
     { value: '250+', label: 'Doctors' },
     { value: '15', label: 'Departments' },
@@ -124,7 +124,7 @@ export interface Applicant {
 
 export const APPLICANTS: Applicant[] = [
   { id: 'ap1', jobId: 'h1', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Consultant Cardiologist', years: 8, location: 'Dhaka', appliedOn: '20 Apr 2026', stage: 'Shortlisted', bmdc: 'A-224551', about: 'Interventional cardiologist with a focus on primary PCI and structural heart disease.', resume: 'Tania_Rahman_CV.pdf' },
-  { id: 'ap2', jobId: 'h1', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Cardiologist', years: 12, location: 'Sylhet', appliedOn: '19 Apr 2026', stage: 'Interview', bmdc: 'A-118902', about: 'Leads the interventional cardiology unit at City Care Hospital, Sylhet.', resume: 'Tahmid_Islam_CV.pdf' },
+  { id: 'ap2', jobId: 'h1', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Cardiologist', years: 12, location: 'Sylhet', appliedOn: '19 Apr 2026', stage: 'Interview', bmdc: 'A-118902', about: 'Leads the interventional cardiology unit at Jonaki City Hospital, Sylhet.', resume: 'Tahmid_Islam_CV.pdf' },
   { id: 'ap3', jobId: 'h1', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Chattogram', appliedOn: '19 Apr 2026', stage: 'Applied', bmdc: 'A-093117', about: 'Fifteen years in orthopaedic and arthroscopic surgery.', resume: 'Adnan_Ahmed_CV.pdf' },
   { id: 'ap4', jobId: 'h1', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka', appliedOn: '18 Apr 2026', stage: 'Applied', bmdc: 'A-160284', about: 'Clinical dermatology, cosmetic procedures and laser therapy.', resume: 'Sadia_Anwar_CV.pdf' },
   { id: 'ap5', jobId: 'h1', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', appliedOn: '18 Apr 2026', stage: 'Hired', bmdc: 'A-201338', about: 'Paediatric respiratory research and general paediatrics.', resume: 'Nusrat_Jahan_CV.pdf' },
@@ -256,7 +256,7 @@ export const HOSPITAL_POSTS: HospitalPost[] = [
   },
   {
     id: 'hp3', state: 'Draft', kind: 'Achievement', date: 'Saved 24 Apr 2026',
-    body: 'Green Life Hospital has been awarded national accreditation for patient safety standards.',
+    body: 'Nodi General Hospital has been awarded national accreditation for patient safety standards.',
     images: [IMG.hospitalExterior], likes: 0, comments: 0,
   },
 ];

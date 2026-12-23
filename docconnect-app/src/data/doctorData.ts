@@ -59,7 +59,7 @@ export interface Doctor {
 
 export const DOCTORS: Doctor[] = [
   { id: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka, Bangladesh', availability: 'open', bmdc: 'A-160284' },
-  { id: 'adnan', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Chattogram', availability: 'open', bmdc: 'A-093117' },
+  { id: 'adnan', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Dhaka', availability: 'open', bmdc: 'A-093117' },
   { id: 'tania', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Cardiologist', years: 8, location: 'Dhaka', availability: 'locum', bmdc: 'A-224551' },
   { id: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, specialty: 'Anesthesiologist', years: 7, location: 'Sylhet', availability: 'open', bmdc: 'A-176420' },
   { id: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', years: 6, location: 'Dhaka', availability: 'locum', bmdc: 'A-201338' },
@@ -81,8 +81,8 @@ export const SPOTLIGHT = [
 
 export const STORIES = [
   { id: 'tania', name: 'Dr. Tania', note: 'Case Update', avatar: AVATARS.tania, kind: 'doctor' as const },
-  { id: 'greenlife', name: 'Green Life', note: 'Hospital', avatar: '', kind: 'hospital' as const },
-  { id: 'popular', name: 'Popular', note: 'Health Camp', avatar: '', kind: 'hospital' as const },
+  { id: 'greenlife', name: 'Nodi General', note: 'Hospital', avatar: '', kind: 'hospital' as const },
+  { id: 'popular', name: 'Shimul Medical', note: 'Health Camp', avatar: '', kind: 'hospital' as const },
   { id: 'adnan', name: 'Dr. Adnan', note: 'Achievement', avatar: AVATARS.adnan, kind: 'doctor' as const },
 ];
 
@@ -186,7 +186,7 @@ export interface Job {
 
 export const JOBS: Job[] = [
   {
-    id: 'j1', title: 'Consultant Cardiologist', hospital: 'Green Life Hospital', location: 'Dhaka, Bangladesh',
+    id: 'j1', title: 'Consultant Cardiologist', hospital: 'Nodi General Hospital', location: 'Dhaka, Bangladesh',
     type: 'Full-time', posted: '2h ago', applicants: 23, department: 'Cardiology', experience: '5+ Years',
     qualification: 'FCPS / MD / D-Card', vacancies: 2, salary: 'Negotiable',
     overview: 'We are looking for an experienced Consultant Cardiologist to join our dynamic team. The ideal candidate will have strong clinical skills and a passion for patient care.',
@@ -194,7 +194,7 @@ export const JOBS: Job[] = [
     responsibilities: ['Diagnose and treat cardiac conditions', 'Manage in-patient and OPD services', 'Conduct cardiac procedures', 'Work with a multidisciplinary team'],
   },
   {
-    id: 'j2', title: 'Registrar – Medicine', hospital: 'Popular Medical College Hospital', location: 'Dhaka, Bangladesh',
+    id: 'j2', title: 'Registrar – Medicine', hospital: 'Shimul Medical College Hospital', location: 'Dhaka, Bangladesh',
     type: 'Full-time', posted: '5h ago', applicants: 18, department: 'Medicine', experience: '3+ Years',
     qualification: 'MBBS / FCPS Part-1', vacancies: 1, salary: 'Negotiable',
     overview: 'Join our Medicine department as a Registrar supporting inpatient care, emergency admissions and junior doctor supervision.',
@@ -202,7 +202,7 @@ export const JOBS: Job[] = [
     responsibilities: ['Supervise ward rounds', 'Manage emergency admissions', 'Mentor interns and house officers'],
   },
   {
-    id: 'j3', title: 'Medical Officer (Locum)', hospital: 'City Care Hospital', location: 'Chattogram',
+    id: 'j3', title: 'Medical Officer (Locum)', hospital: 'Jonaki City Hospital', location: 'Chattogram',
     type: 'Locum', posted: '1d ago', applicants: 9, department: 'Emergency', experience: '1+ Years',
     qualification: 'MBBS', vacancies: 3, salary: '৳ 3,500 / shift',
     overview: 'Short-term locum cover required for the Emergency Department across evening and night shifts.',
@@ -210,7 +210,7 @@ export const JOBS: Job[] = [
     responsibilities: ['Assess and stabilise emergency presentations', 'Coordinate with on-call consultants', 'Maintain accurate case records'],
   },
   {
-    id: 'j4', title: 'Specialist – Pediatrician', hospital: 'United Hospital', location: 'Dhaka, Bangladesh',
+    id: 'j4', title: 'Specialist – Pediatrician', hospital: 'Kashful Hospital', location: 'Dhaka, Bangladesh',
     type: 'Full-time', posted: '1d ago', applicants: 31, department: 'Pediatrics', experience: '4+ Years',
     qualification: 'FCPS (Paediatrics)', vacancies: 1, salary: 'Negotiable',
     overview: 'We are expanding our paediatric service and seeking a specialist to lead outpatient clinics and inpatient care.',
@@ -231,11 +231,11 @@ export interface Application {
 }
 
 export const APPLICATIONS: Application[] = [
-  { id: 'a1', jobId: 'j1', title: 'Consultant Cardiologist', hospital: 'Green Life Hospital', appliedOn: '18 Apr 2026', stage: 'Applied' },
-  { id: 'a2', jobId: 'j3', title: 'Medical Officer', hospital: 'City Care Hospital', appliedOn: '15 Apr 2026', stage: 'Shortlisted' },
-  { id: 'a3', jobId: 'j2', title: 'Registrar – Medicine', hospital: 'Popular Medical College Hospital', appliedOn: '12 Apr 2026', stage: 'Interview' },
-  { id: 'a4', jobId: 'j4', title: 'Anesthesiologist', hospital: 'Green Life Hospital', appliedOn: '10 Apr 2026', stage: 'Applied' },
-  { id: 'a5', jobId: 'j4', title: 'Specialist – Pediatrics', hospital: 'City Care Hospital', appliedOn: '08 Apr 2026', stage: 'Rejected' },
+  { id: 'a1', jobId: 'j1', title: 'Consultant Cardiologist', hospital: 'Nodi General Hospital', appliedOn: '18 Apr 2026', stage: 'Applied' },
+  { id: 'a2', jobId: 'j3', title: 'Medical Officer', hospital: 'Jonaki City Hospital', appliedOn: '15 Apr 2026', stage: 'Shortlisted' },
+  { id: 'a3', jobId: 'j2', title: 'Registrar – Medicine', hospital: 'Shimul Medical College Hospital', appliedOn: '12 Apr 2026', stage: 'Interview' },
+  { id: 'a4', jobId: 'j4', title: 'Anesthesiologist', hospital: 'Nodi General Hospital', appliedOn: '10 Apr 2026', stage: 'Applied' },
+  { id: 'a5', jobId: 'j4', title: 'Specialist – Pediatrics', hospital: 'Jonaki City Hospital', appliedOn: '08 Apr 2026', stage: 'Rejected' },
 ];
 
 export const APPLICATION_STAGES: ApplicationStage[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired'];
@@ -250,9 +250,9 @@ export interface ExperienceItem {
 }
 
 export const EXPERIENCE: ExperienceItem[] = [
-  { role: 'Consultant Physician', org: 'Green Life Hospital', start: '2022-01', end: '', note: 'Managing OPD, IPD and ICU patients. Specialized in chronic disease management and preventive care.' },
-  { role: 'Associate Consultant', org: 'Popular Medical College Hospital', start: '2020-01', end: '2021-12', note: 'Worked in internal medicine department and managed diverse medical cases.' },
-  { role: 'Medical Officer', org: 'City Care Hospital', start: '2018-06', end: '2019-12', note: 'Handled emergency cases and inpatient care.' },
+  { role: 'Consultant Physician', org: 'Nodi General Hospital', start: '2022-01', end: '', note: 'Managing OPD, IPD and ICU patients. Specialized in chronic disease management and preventive care.' },
+  { role: 'Associate Consultant', org: 'Shimul Medical College Hospital', start: '2020-01', end: '2021-12', note: 'Worked in internal medicine department and managed diverse medical cases.' },
+  { role: 'Medical Officer', org: 'Jonaki City Hospital', start: '2018-06', end: '2019-12', note: 'Handled emergency cases and inpatient care.' },
 ];
 
 export const EDUCATION = [
@@ -300,7 +300,7 @@ export interface Conversation {
 }
 
 export const CONVERSATIONS: Conversation[] = [
-  { id: 'greenlife', name: 'Green Life Hospital', avatar: '', role: 'HR Department', preview: 'We came across your profile and would like to discuss…', time: '10:30 AM', unread: 2, isHospital: true },
+  { id: 'greenlife', name: 'Nodi General Hospital', avatar: '', role: 'HR Department', preview: 'We came across your profile and would like to discuss…', time: '10:30 AM', unread: 2, isHospital: true },
   { id: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, role: 'Dermatologist', preview: 'I am interested in this position. Here…', time: '9:45 AM', unread: 1 },
   { id: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, role: 'Pediatrician', preview: 'When can we schedule the interview?', time: 'Yesterday', unread: 0 },
   { id: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, role: 'Anesthesiologist', preview: 'Please check your email for details.', time: '2 days ago', unread: 0 },
@@ -317,9 +317,9 @@ export const CHAT_THREAD = [
 export type NotificationKind = 'job' | 'message' | 'network' | 'system';
 
 export const NOTIFICATIONS = [
-  { id: 'n1', kind: 'job' as NotificationKind, text: 'Green Life Hospital viewed your profile for Consultant Cardiologist', time: '2 min ago', unread: true },
+  { id: 'n1', kind: 'job' as NotificationKind, text: 'Nodi General Hospital viewed your profile for Consultant Cardiologist', time: '2 min ago', unread: true },
   { id: 'n2', kind: 'network' as NotificationKind, text: 'Dr. Adnan Ahmed endorsed you for Internal Medicine', time: '15 min ago', unread: true },
-  { id: 'n3', kind: 'job' as NotificationKind, text: 'Interview scheduled with Popular Medical College Hospital', time: '1 hr ago', unread: true },
+  { id: 'n3', kind: 'job' as NotificationKind, text: 'Interview scheduled with Shimul Medical College Hospital', time: '1 hr ago', unread: true },
   { id: 'n4', kind: 'system' as NotificationKind, text: 'Your BMDC verification is complete', time: '3 hrs ago', unread: false },
   { id: 'n5', kind: 'message' as NotificationKind, text: 'Dr. Nusrat Jahan sent you a message', time: '5 hrs ago', unread: false },
   { id: 'n6', kind: 'job' as NotificationKind, text: 'A new Locum shift matching your profile was posted in Dhaka', time: '1 day ago', unread: false },
@@ -346,9 +346,9 @@ export interface LocumNeed {
 const today = new Date();
 
 export const LOCUM_REQUESTS: LocumNeed[] = [
-  { id: 'l1', role: 'Cardiologist (On-call)', date: toDateKey(today), start: '20:00', end: '08:00', hospital: 'City Care Hospital', location: 'Chattogram', responses: 5, urgent: true, pay: 12000 },
-  { id: 'l2', role: 'Medical Officer', date: toDateKey(today), start: '09:00', end: '17:00', hospital: 'Green Life Hospital', location: 'Dhaka', responses: 3, urgent: false, pay: 4500 },
-  { id: 'l3', role: 'Anesthesiologist', date: toDateKey(addDays(today, 1)), start: '08:00', end: '14:00', hospital: 'Popular Medical College Hospital', location: 'Dhaka', responses: 2, urgent: false, pay: 6000 },
+  { id: 'l1', role: 'Cardiologist (On-call)', date: toDateKey(today), start: '20:00', end: '08:00', hospital: 'Jonaki City Hospital', location: 'Chattogram', responses: 5, urgent: true, pay: 12000 },
+  { id: 'l2', role: 'Medical Officer', date: toDateKey(today), start: '09:00', end: '17:00', hospital: 'Nodi General Hospital', location: 'Dhaka', responses: 3, urgent: false, pay: 4500 },
+  { id: 'l3', role: 'Anesthesiologist', date: toDateKey(addDays(today, 1)), start: '08:00', end: '14:00', hospital: 'Shimul Medical College Hospital', location: 'Dhaka', responses: 2, urgent: false, pay: 6000 },
 ];
 
 export interface CmeActivity {
@@ -388,19 +388,19 @@ export const POST_TYPES = [
 /** Cover photography per hospital, so an application or job row shows the
  *  place rather than a generic building glyph. */
 export const HOSPITAL_IMAGES: Record<string, string> = {
-  'Green Life Hospital': 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=200&h=200&auto=format&fit=crop',
-  'Popular Medical College Hospital': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=200&h=200&auto=format&fit=crop',
-  'City Care Hospital': 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=200&h=200&auto=format&fit=crop',
-  'United Hospital': 'https://images.unsplash.com/photo-1587745416684-47953f16f02f?q=80&w=200&h=200&auto=format&fit=crop',
+  'Nodi General Hospital': 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=200&h=200&auto=format&fit=crop',
+  'Shimul Medical College Hospital': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=200&h=200&auto=format&fit=crop',
+  'Jonaki City Hospital': 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=200&h=200&auto=format&fit=crop',
+  'Kashful Hospital': 'https://images.unsplash.com/photo-1587745416684-47953f16f02f?q=80&w=200&h=200&auto=format&fit=crop',
 };
 
 export const hospitalImage = (name: string) => HOSPITAL_IMAGES[name];
 
 /** Stories and chats use short hospital ids; job cards link by slugged name. */
 const HOSPITAL_ALIASES: Record<string, string> = {
-  greenlife: 'green-life-hospital',
-  popular: 'popular-medical-college-hospital',
-  citycare: 'city-care-hospital',
+  greenlife: 'nodi-general-hospital',
+  popular: 'shimul-medical-college-hospital',
+  citycare: 'jonaki-city-hospital',
 };
 
 export const hospitalSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

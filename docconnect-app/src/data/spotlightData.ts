@@ -80,7 +80,7 @@ export const SPOTLIGHTS: Spotlight[] = [
       {
         image: IMG.ecg,
         headline: '500+ cardiac cases this year',
-        body: 'Dr. Tahmid Islam leads the interventional cardiology unit at City Care Hospital, Sylhet.',
+        body: 'Dr. Tahmid Islam leads the interventional cardiology unit at Jonaki City Hospital, Sylhet.',
       },
       {
         image: IMG.surgery,
@@ -99,10 +99,10 @@ export const SPOTLIGHTS: Spotlight[] = [
     id: 'greenlife-cathlab',
     kind: 'hospital',
     cover: IMG.hospitalExterior,
-    title: 'Green Life Hospital',
+    title: 'Nodi General Hospital',
     subtitle: 'New Cardiac Cath Lab',
     badge: 'New Dept.',
-    author: 'Green Life Hospital',
+    author: 'Nodi General Hospital',
     posted: '5h ago',
     slides: [
       {
@@ -130,7 +130,7 @@ export const SPOTLIGHTS: Spotlight[] = [
     title: 'Free Diabetes Camp',
     subtitle: 'Volunteers needed · Dhaka',
     badge: 'Health Camp',
-    author: 'Popular Medical College',
+    author: 'Shimul Medical College',
     posted: '8h ago',
     slides: [
       {
@@ -224,7 +224,7 @@ export const SPOTLIGHTS: Spotlight[] = [
     title: 'Urgent Locum',
     subtitle: 'Tonight · Chattogram',
     badge: 'Urgent',
-    author: 'City Care Hospital',
+    author: 'Jonaki City Hospital',
     posted: '3h ago',
     slides: [
       {

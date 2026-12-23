@@ -37,7 +37,7 @@ const d = (
 export const DIRECTORY: DirectoryHospital[] = [
   {
     id: 'greenlife',
-    name: 'Green Life Hospital',
+    name: 'Nodi General Hospital',
     logo: IMG.hospitalExterior,
     location: 'Dhanmondi, Dhaka',
     own: true,
@@ -73,7 +73,7 @@ export const DIRECTORY: DirectoryHospital[] = [
   },
   {
     id: 'popular',
-    name: 'Popular Medical College Hospital',
+    name: 'Shimul Medical College Hospital',
     logo: IMG.hospitalLobby,
     location: 'Dhanmondi, Dhaka',
     departments: [
@@ -102,7 +102,7 @@ export const DIRECTORY: DirectoryHospital[] = [
   },
   {
     id: 'citycare',
-    name: 'City Care Hospital',
+    name: 'Jonaki City Hospital',
     logo: IMG.clinician,
     location: 'Agrabad, Chattogram',
     departments: [
