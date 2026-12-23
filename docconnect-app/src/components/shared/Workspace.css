@@ -80,6 +80,7 @@
   transition: transform 0.28s var(--ease-out), opacity 0.15s ease;
 }
 .side-link, .side-search {
+  flex: none; /* short windows scroll the list, they must not squash its rows */
   position: relative;
   display: flex;
   align-items: center;
