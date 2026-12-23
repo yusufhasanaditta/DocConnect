@@ -5,6 +5,7 @@ import { Bmdc, DoctorChip, DoctorPhoto } from '../../components/care/CareBits';
 import CareTop from '../../components/care/CareTop';
 import { CARE_DOCTORS, SPECIALTIES, careDoctor } from '../../data/careData';
 import { useCare, useTaken } from '../../context/careContext';
+import { chamberName, useChambers } from '../../hooks/useChambers';
 import { useHere } from '../../hooks/useHere';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
@@ -25,29 +26,34 @@ const CareBook = () => {
   const taken = useTaken();
   const doctor = careDoctor(id);
   const [mode, setMode] = useState<VisitMode>(params.get('mode') === 'video' && doctor?.videoFee ? 'video' : 'chamber');
+  const chambers = useChambers(doctor?.id);
+  const [chamberId, setChamber] = useState(params.get('at') ?? '');
+  const [personId, setPerson] = useState('');
+  const chamber = (mode === 'chamber' && chambers.find((c) => c.id === chamberId)) || chambers[0];
   const [pickedDate, setDate] = useState('');
   const [pickedTime, setTime] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const days = useMemo(() => (doctor ? Array.from({ length: BOOKING_DAYS }, (_, i) => {
+  const days = useMemo(() => (chamber ? Array.from({ length: BOOKING_DAYS }, (_, i) => {
     const date = plusDays(dhakaDate(now), i);
-    return { date, slots: freeSlots(doctor, date, taken, now) };
-  }) : []), [doctor, taken, now]);
+    return { date, slots: freeSlots(chamber, date, taken, now) };
+  }) : []), [chamber, taken, now]);
   if (!doctor) return <NotFound home="/care" />;
 
-  const soonest = nextFree(doctor, taken, now);
+  const soonest = chamber && nextFree(chamber, taken, now);
   const date = pickedDate || soonest?.date || '';
   const slots = days.find((d) => d.date === date)?.slots ?? [];
   // A time someone else takes while this screen is open stops being chosen.
   const chosen = slots.includes(pickedTime) ? pickedTime : pickedDate || pickedTime ? '' : soonest?.time ?? '';
-  const fee = mode === 'video' ? doctor.videoFee! : doctor.fee;
+  const fee = mode === 'video' ? doctor.videoFee! : chamber?.fee ?? doctor.fee;
   const referral = view.referrals.find((r) => r.toId === doctor.id && ['sent', 'accepted'].includes(r.steps.at(-1)!.step))?.code;
+  const family = view.persons.filter((x) => x.ownerId === view.me.id && x.relation !== 'self');
   const onLeave = view.presence[doctor.id].status === 'leave';
 
   const confirm = async () => {
     if (!signedIn) { navigate('/care/me'); return; }
     setBusy(true);
-    const next = await act({ type: 'visit.book', doctorId: doctor.id, date, time: chosen, mode, referral });
+    const next = await act({ type: 'visit.book', doctorId: doctor.id, date, time: chosen, mode, referral, chamberId: chamber?.id, personId });
     setBusy(false);
     const visit = next?.visits.find((v) => v.doctorId === doctor.id && v.date === date && v.time === chosen && v.status === 'booked');
     if (visit) navigate(`/care/visits/${visit.id}?new=1`, { replace: true });
@@ -59,9 +65,10 @@ const CareBook = () => {
     { label: t('Evening', 'সন্ধ্যা'), list: slots.filter((s) => s >= '18:00') },
   ].filter((x) => x.list.length);
 
-  const option = (value: VisitMode, Icon: LucideIcon, title: string, note: string, price: number) => (
-    <label className={`ride${mode === value ? ' is-on' : ''}`}>
-      <input type="radio" name="mode" className="sr-only" checked={mode === value} onChange={() => setMode(value)} />
+  const pick = (nextMode: VisitMode, id: string) => { setMode(nextMode); setChamber(id); setDate(''); setTime(''); };
+  const option = (value: VisitMode, id: string, Icon: LucideIcon, title: string, note: string, price: number) => (
+    <label key={`${value}${id}`} className={`ride${mode === value && (value === 'video' || chamber?.id === id) ? ' is-on' : ''}`}>
+      <input type="radio" name="mode" className="sr-only" checked={mode === value && (value === 'video' || chamber?.id === id)} onChange={() => pick(value, id)} />
       <span className="ride-icon"><Icon size={24} aria-hidden="true" /></span>
       <span className="ride-text"><strong>{title}</strong><small>{note}</small></span>
       <b>{money(price)}</b>
@@ -94,14 +101,23 @@ const CareBook = () => {
           </section>
 
           <fieldset className="rides">
-            <legend className="c-h2">{t('How', 'কীভাবে')}</legend>
-            {option('chamber', MapPin, t('At the chamber', 'চেম্বারে গিয়ে'), `${p(doctor.chamber)}, ${n(kmLabel(roadKm(here, doctor)))} ${t('km', 'কিমি')}`, doctor.fee)}
-            {doctor.videoFee ? option('video', Video, t('By video', 'ভিডিওতে'), t('From home, no travel', 'বাসা থেকে, যাতায়াত ছাড়া'), doctor.videoFee) : null}
+            <legend className="c-h2">{t('Where', 'কোথায়')}</legend>
+            {chambers.map((c) => option('chamber', c.id, MapPin, p(chamberName(c)), `${n(kmLabel(roadKm(here, c)))} ${t('km', 'কিমি')}, ${time(c.start)} ${t('to', 'থেকে')} ${time(c.end)}`, c.fee))}
+            {doctor.videoFee ? option('video', '', Video, t('By video', 'ভিডিওতে'), t('From home, no travel', 'বাসা থেকে, যাতায়াত ছাড়া'), doctor.videoFee) : null}
           </fieldset>
+
+          {family.length ? (
+            <fieldset className="rides">
+              <legend className="c-h2">{t('Who is it for?', 'কার জন্য?')}</legend>
+              <div className="pick-grid">
+                {[{ id: '', name: t('Me', 'আমি') }, ...family].map((x) => <label key={x.id} className="pick"><input type="radio" name="person" className="sr-only" checked={personId === x.id} onChange={() => setPerson(x.id)} />{x.name}</label>)}
+              </div>
+            </fieldset>
+          ) : null}
 
           <section>
             <h2 className="c-h2">{t('When', 'কখন')}</h2>
-            <div className="c-scroller day-strip">
+            <div className="c-scroller date-strip">
               {days.map((d) => (
                 <button key={d.date} type="button" disabled={!d.slots.length} className={date === d.date ? 'is-on' : ''} aria-pressed={date === d.date} onClick={() => { setDate(d.date); setTime(''); }}>
                   <span>{dateOf(d.date, { weekday: 'short' })}</span><b>{dateOf(d.date, { day: 'numeric' })}</b>

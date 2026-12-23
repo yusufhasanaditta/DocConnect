@@ -9,6 +9,7 @@ import FeedCard from '../../components/care/FeedCard';
 import { SPECIALTIES, careDoctor, careHospital } from '../../data/careData';
 import { useCare } from '../../context/careContext';
 import { useCareFeed } from '../../hooks/useCareFeed';
+import { chamberName, useChambers } from '../../hooks/useChambers';
 import { useHere } from '../../hooks/useHere';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
@@ -28,6 +29,7 @@ const CareDoctorPage = () => {
   const now = useNow();
   const feed = useCareFeed();
   const doctor = careDoctor(id);
+  const chambers = useChambers(id);
   const shown = useMemo(() => (doctor ? [doctor] : []), [doctor]);
   if (!doctor) return <NotFound home="/care" />;
 
@@ -107,6 +109,18 @@ const CareDoctorPage = () => {
               </ul>
               <a className="c-btn c-btn--soft c-btn--block" href={directionsUrl(doctor)} target="_blank" rel="noreferrer"><Navigation size={16} aria-hidden="true" /> {t('Directions', 'পথ দেখুন')}</a>
             </section>
+            {chambers.length > 1 ? (
+              <section className="c-card">
+                <h2 className="c-h2">{t('Also sits at', 'আরও বসেন')}</h2>
+                {chambers.slice(1).map((c) => (
+                  <Link key={c.id} to={`/care/book/${doctor.id}?at=${c.id}`} className="c-link-row">
+                    <MapPin size={20} aria-hidden="true" />
+                    <span><strong>{p(chamberName(c))}</strong><small>{c.days.map((d) => dateOf(WEEK[d], { weekday: 'short' })).join(', ')}, {time(c.start)} {t('to', 'থেকে')} {time(c.end)}</small></span>
+                    <b>{money(c.fee)}</b>
+                  </Link>
+                ))}
+              </section>
+            ) : null}
           </aside>
         </div>
       </div>

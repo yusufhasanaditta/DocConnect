@@ -5,6 +5,7 @@ import Analytics from './Analytics';
 import Doctors from './Doctors';
 import DoctorDetail from './DoctorDetail';
 import Hospitals from './Hospitals';
+import Tenants from './Tenants';
 import HospitalDetail from './HospitalDetail';
 import Jobs from './Jobs';
 import JobDetail from './JobDetail';
@@ -35,6 +36,7 @@ const AdminApp = () => (
       <Route path="doctors" element={<Doctors />} />
       <Route path="doctors/:id" element={<DoctorDetail />} />
       <Route path="hospitals" element={<Hospitals />} />
+      <Route path="tenants" element={<Tenants />} />
       <Route path="hospitals/:id" element={<HospitalDetail />} />
       <Route path="jobs" element={<Jobs />} />
       <Route path="jobs/:id" element={<JobDetail />} />

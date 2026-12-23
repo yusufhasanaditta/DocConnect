@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, HeartPulse, Stethoscope } from 'lucide-react';
+import { Building2, ClipboardList, HeartPulse, Stethoscope } from 'lucide-react';
 
-type Account = 'patient' | 'doctor' | 'hospital';
+type Account = 'patient' | 'doctor' | 'hospital' | 'clinic' | 'staff';
+
+/** Kinds with their own front door; doctors and recruiters go on to a phone check. */
+const DOORS: Partial<Record<Account, string>> = { patient: '/care', clinic: '/desk/start?new=1', staff: '/desk/start' };
 
 const OPTIONS: { type: Account; Icon: typeof Stethoscope; title: string; blurb: string }[] = [
   {
@@ -20,8 +23,20 @@ const OPTIONS: { type: Account; Icon: typeof Stethoscope; title: string; blurb: 
   {
     type: 'hospital',
     Icon: Building2,
-    title: 'I am a Hospital / Clinic',
-    blurb: 'Create an institution account to recruit professionals',
+    title: 'I hire for a hospital',
+    blurb: 'Post jobs and locum shifts, and find doctors',
+  },
+  {
+    type: 'clinic',
+    Icon: Building2,
+    title: 'I run a clinic or hospital',
+    blurb: 'Front desk, billing, lab, pharmacy and staff. You become the main admin',
+  },
+  {
+    type: 'staff',
+    Icon: ClipboardList,
+    title: 'I work at a clinic',
+    blurb: 'Reception, lab, pharmacy, nursing or ambulance. Sign in with your mobile number',
   },
 ];
 
@@ -32,7 +47,7 @@ const AccountType = () => {
   const handleSelect = (type: Account) => {
     setSelected(type);
     // Brief pause so the selected state is visible before the route changes.
-    setTimeout(() => (type === 'patient' ? navigate('/care') : navigate('/auth/identify', { state: { accountType: type } })), 250);
+    setTimeout(() => (DOORS[type] ? navigate(DOORS[type]) : navigate('/auth/identify', { state: { accountType: type } })), 250);
   };
 
   return (

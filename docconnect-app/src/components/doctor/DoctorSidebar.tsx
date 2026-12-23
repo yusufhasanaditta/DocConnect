@@ -10,12 +10,12 @@ const DoctorSidebar = ({ onSearch }: { onSearch: () => void }) => {
   const navigate = useNavigate();
   const me = useMe();
   const { unreadConversations, unreadNotifications } = useInbox('doctor');
-  const { waiting, newReferrals } = useCareWork();
+  const { waiting, newReferrals, newReports } = useCareWork();
 
   return (
     <Sidebar
       groups={DOCTOR_NAV}
-      badges={{ '/app/messages': unreadConversations, '/app/notifications': unreadNotifications, '/app/patients': waiting.length, '/app/referrals': newReferrals }}
+      badges={{ '/app/messages': unreadConversations, '/app/notifications': unreadNotifications, '/app/patients': waiting.length, '/app/labs': newReports, '/app/referrals': newReferrals }}
       onSearch={onSearch}
       action={
         <button type="button" className="btn-primary side-action" title="Create a post" onClick={() => navigate('/app/create')}>

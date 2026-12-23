@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, ChevronRight, LogOut, Stethoscope, Ticket } from 'lucide-react';
+import { Bell, Building2, ChevronRight, ClipboardList, HeartPulse, LogOut, Stethoscope, Ticket, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AccountForm from '../../components/care/AccountForm';
 import { careDoctor, careHospital } from '../../data/careData';
@@ -48,6 +48,13 @@ const CareAccount = () => {
         </section>
 
         <section className="c-card">
+          <h2 className="c-h2">{t('My things', 'আমার সব')}</h2>
+          <Link to="/care/health" className="c-link-row"><HeartPulse size={18} aria-hidden="true" /><span><strong>{t('My health', 'আমার স্বাস্থ্য')}</strong><small>{t('Medicine times, prescriptions and reports', 'ওষুধের সময়, প্রেসক্রিপশন ও রিপোর্ট')}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+          <Link to="/care/family" className="c-link-row"><UsersRound size={18} aria-hidden="true" /><span><strong>{t('Family and emergency card', 'পরিবার ও জরুরি কার্ড')}</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>
+          <Link to="/care/notifications" className="c-link-row"><Bell size={18} aria-hidden="true" /><span><strong>{t('Notifications', 'নোটিফিকেশন')}</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>
+        </section>
+
+        <section className="c-card">
           <h2 className="c-h2">{t('Referral from a doctor', 'ডাক্তারের রেফারেল')}</h2>
           <form className="claim" onSubmit={claim}>
             <label className="c-field"><span>{t('Code on the slip', 'স্লিপের কোড')}</span><input className="form-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="DC-XXXXXX" maxLength={20} required autoComplete="off" /></label>
@@ -86,6 +93,7 @@ const CareAccount = () => {
         <section className="c-card">
           <h2 className="c-h2">{t('Work in health care?', 'স্বাস্থ্যসেবায় কাজ করেন?')}</h2>
           <Link to="/app" className="c-link-row"><Stethoscope size={18} aria-hidden="true" /><span><strong>{t('Doctor app', 'ডাক্তার অ্যাপ')}</strong><small>{t('Queue, referrals, network and jobs', 'রোগীর লাইন, রেফারেল, নেটওয়ার্ক ও চাকরি')}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+          <Link to="/desk" className="c-link-row"><ClipboardList size={18} aria-hidden="true" /><span><strong>{t('Clinic staff', 'ক্লিনিকের কর্মী')}</strong><small>{t('Front desk, lab, pharmacy and ambulance', 'ফ্রন্ট ডেস্ক, ল্যাব, ফার্মেসি ও অ্যাম্বুলেন্স')}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
           <Link to="/hospital" className="c-link-row"><Building2 size={18} aria-hidden="true" /><span><strong>{t('Hospital app', 'হাসপাতাল অ্যাপ')}</strong><small>{t('Live beds, safety desk and hiring', 'লাইভ বেড, নিরাপত্তা ডেস্ক ও নিয়োগ')}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
         </section>
         <p className="c-hint">{mode === 'server' ? t('Connected to the live server. Doctors and hospitals are invented.', 'লাইভ সার্ভারে যুক্ত। ডাক্তার ও হাসপাতাল কাল্পনিক।') : t('No server found. Showing sample data from this browser.', 'সার্ভার পাওয়া যায়নি। এই ব্রাউজারের নমুনা তথ্য দেখানো হচ্ছে।')}</p>

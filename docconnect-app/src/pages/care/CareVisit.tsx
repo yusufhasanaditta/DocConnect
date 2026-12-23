@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { CalendarPlus, Car, Check, MessageCircle, Navigation, Star, Video } from 'lucide-react';
+import { CalendarPlus, Car, Check, MessageCircle, ScrollText, Star, Video } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Bmdc, Chip, DoctorPhoto } from '../../components/care/CareBits';
-import CareMap from '../../components/care/CareMap';
+import VisitMap from '../../components/care/VisitMap';
 import CareTop from '../../components/care/CareTop';
 import ReviewSheet from '../../components/care/ReviewSheet';
 import Sheet from '../../components/doctor/Sheet';
 import { careDoctor } from '../../data/careData';
-import { useCare, useTaken } from '../../context/careContext';
+import { useCare } from '../../context/careContext';
+import { chamberName } from '../../hooks/useChambers';
 import { useHere } from '../../hooks/useHere';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
-import { slotTime } from '../../lib/careSlots';
+import { queueKey, slotTime } from '../../lib/careSlots';
 import { VISIT_STATUS, trackVisit } from '../../lib/careStatus';
-import { directionsUrl } from '../../lib/geo';
 import { downloadVisit } from '../../lib/visitCalendar';
 import NotFound from '../NotFound';
 
@@ -25,7 +25,6 @@ const CareVisit = () => {
   const [params] = useSearchParams();
   const { t, p, n, day, time, money } = useLang();
   const { view, act } = useCare();
-  const taken = useTaken();
   const here = useHere();
   const now = useNow();
   const [cancelling, setCancelling] = useState(false);
@@ -33,15 +32,18 @@ const CareVisit = () => {
 
   const visit = view.visits.find((v) => v.id === id);
   const doctor = careDoctor(visit?.doctorId);
+  const chamber = view.chambers.find((c) => c.id === visit?.chamberId);
   if (!visit || !doctor) return <NotFound home="/care/visits" />;
 
   const presence = view.presence[doctor.id];
-  const track = trackVisit(visit, doctor, presence, taken, here, now);
+  const track = trackVisit(visit, chamber ?? doctor, presence, view.queues[queueKey(visit)] ?? [], here, now);
   const at = (ms: number) => time(new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' }));
   const isBooked = visit.status === 'booked';
   const isTurn = visit.status === 'serving';
   const isVideo = visit.mode === 'video';
   const isSoon = slotTime(visit.date, visit.time) - now < DAY_MS;
+  const placeName = p(chamber ? chamberName(chamber) : doctor.chamber);
+  const rx = view.rxs.find((r) => r.visitId === visit.id);
   const canRate = visit.status === 'done' && !view.reviews.some((r) => r.visitId === visit.id);
 
   const headline = isTurn ? t('It is your turn', 'এখন আপনার পালা')
@@ -80,19 +82,21 @@ const CareVisit = () => {
           </section>
 
           {isVideo && (isBooked || isTurn) ? <Link to={`/care/call/${visit.id}`} className="c-btn c-btn--primary c-btn--block"><Video size={18} aria-hidden="true" /> {t('Open the video room', 'ভিডিও রুম খুলুন')}</Link> : null}
-          {canRate ? <button type="button" className="c-btn c-btn--primary c-btn--block" onClick={() => setRating(true)}><Star size={18} aria-hidden="true" /> {t('Rate this visit', 'এই ভিজিটের রেটিং দিন')}</button> : null}
+          {rx ? <Link to={`/care/rx/${rx.id}`} className="c-btn c-btn--primary c-btn--block"><ScrollText size={18} aria-hidden="true" /> {t('Open the prescription', 'প্রেসক্রিপশন খুলুন')}</Link> : null}
+          {canRate ? <button type="button" className={`c-btn c-btn--block ${rx ? 'c-btn--soft' : 'c-btn--primary'}`} onClick={() => setRating(true)}><Star size={18} aria-hidden="true" /> {t('Rate this visit', 'এই ভিজিটের রেটিং দিন')}</button> : null}
 
           <section className="c-card visit-info">
             <Link to={`/care/doctor/${doctor.id}`} className="visit-doc"><DoctorPhoto doctor={doctor} size={48} /><span><strong>{p(doctor.name)} <Bmdc size={15} /></strong><small>{p(doctor.title)}</small></span></Link>
             <dl>
-              <div><dt>{t('When', 'কখন')}</dt><dd>{day(visit.date)}, {time(visit.time)}</dd></div>
-              <div><dt>{t('Where', 'কোথায়')}</dt><dd>{isVideo ? t('Video visit', 'ভিডিও ভিজিট') : p(doctor.chamber)}</dd></div>
+              <div><dt>{t('When', 'কখন')}</dt><dd>{day(visit.date)}{visit.walkIn ? null : <>, {time(visit.time)}</>}</dd></div>
+              <div><dt>{t('For', 'কার জন্য')}</dt><dd>{visit.patientName}</dd></div>
+              <div><dt>{t('Where', 'কোথায়')}</dt><dd>{isVideo ? t('Video visit', 'ভিডিও ভিজিট') : placeName}</dd></div>
               <div><dt>{t('Fee', 'ফি')}</dt><dd>{money(visit.fee)}</dd></div>
               {visit.referral ? <div><dt>{t('Referral', 'রেফারেল')}</dt><dd>{visit.referral}</dd></div> : null}
             </dl>
           </section>
           <div className="visit-actions">
-            {isBooked ? <button type="button" className="c-btn c-btn--soft" onClick={() => downloadVisit(visit, doctor)}><CalendarPlus size={17} aria-hidden="true" /> {t('Add to calendar', 'ক্যালেন্ডারে রাখুন')}</button> : null}
+            {isBooked ? <button type="button" className="c-btn c-btn--soft" onClick={() => downloadVisit(visit, doctor, chamber?.name)}><CalendarPlus size={17} aria-hidden="true" /> {t('Add to calendar', 'ক্যালেন্ডারে রাখুন')}</button> : null}
             <Link to={`/care/chat/${doctor.id}`} className="c-btn c-btn--soft"><MessageCircle size={17} aria-hidden="true" /> {t('Message', 'বার্তা')}</Link>
             {isBooked ? <button type="button" className="c-btn c-btn--quiet c-danger" onClick={() => setCancelling(true)}>{t('Cancel visit', 'ভিজিট বাতিল')}</button>
               : isTurn ? null : <Link to={`/care/book/${doctor.id}`} className="c-btn c-btn--soft">{t('Book again', 'আবার বুক করুন')}</Link>}
@@ -100,8 +104,7 @@ const CareVisit = () => {
         </div>
         {isVideo ? null : (
           <aside className="visit-map">
-            <CareMap doctors={[doctor]} routeTo={doctor.id} />
-            <a className="c-btn c-btn--primary" href={directionsUrl(doctor)} target="_blank" rel="noreferrer"><Navigation size={16} aria-hidden="true" /> {t('Directions', 'পথ দেখুন')}</a>
+            <VisitMap doctor={doctor} lat={(chamber ?? doctor).lat} lng={(chamber ?? doctor).lng} />
           </aside>
         )}
       </div>

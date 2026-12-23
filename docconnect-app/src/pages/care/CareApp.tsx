@@ -13,21 +13,27 @@ import { useLang } from '../../hooks/usePrefs';
 import { areaName } from '../../lib/careStatus';
 import NotFound from '../NotFound';
 import CareAccount from './CareAccount';
+import MedicineBell from '../../components/health/MedicineBell';
+import CareAmbulance from './CareAmbulance';
+import CareBlood from './CareBlood';
 import CareBook from './CareBook';
 import CareCall from './CareCall';
 import CareChat from './CareChat';
 import CareDoctorPage from './CareDoctorPage';
 import CareEmergency from './CareEmergency';
+import CareFamily from './CareFamily';
 import CareFeed from './CareFeed';
+import CareHealth from './CareHealth';
 import CareHome from './CareHome';
 import CareHospitalPage from './CareHospitalPage';
 import CareMessages from './CareMessages';
+import CareNotices from './CareNotices';
+import CareReport from './CareReport';
+import CareRx from './CareRx';
 import CareSearch from './CareSearch';
 import CareSymptoms from './CareSymptoms';
 import CareVisit from './CareVisit';
 import CareVisits from './CareVisits';
-import '../doctor/Doctor.css';
-import './Care.css';
 
 const OWN_BOTTOM_BAR = [/^\/care\/(book|chat|call)\/[^/]+$/, /^\/care\/doctor\/[^/]+$/];
 
@@ -73,6 +79,13 @@ const CareShell = () => {
         <Route path="visits" element={<CareVisits />} />
         <Route path="visits/:id" element={<CareVisit />} />
         <Route path="call/:id" element={<CareCall />} />
+        <Route path="health" element={<CareHealth />} />
+        <Route path="rx/:id" element={<CareRx />} />
+        <Route path="report/:id" element={<CareReport />} />
+        <Route path="family" element={<CareFamily />} />
+        <Route path="blood" element={<CareBlood />} />
+        <Route path="ambulance" element={<CareAmbulance />} />
+        <Route path="notifications" element={<CareNotices />} />
         <Route path="feed" element={<CareFeed />} />
         <Route path="messages" element={<CareMessages />} />
         <Route path="chat/:id" element={<CareChat />} />
@@ -83,6 +96,6 @@ const CareShell = () => {
   );
 };
 
-const CareApp = () => <CareProvider side="patient"><CareShell /></CareProvider>;
+const CareApp = () => <CareProvider side="patient"><MedicineBell /><CareShell /></CareProvider>;
 
 export default CareApp;

@@ -37,12 +37,11 @@ import Departments from './Departments';
 import Settings from './Settings';
 import Billing from './Billing';
 import LiveStatus from './LiveStatus';
+import OpsRoutes from '../ops/OpsRoutes';
 import CareProvider from '../../context/CareProvider';
 import AlertBanner from '../../components/care/AlertBanner';
 import NotFound from '../NotFound';
 import { DOCTORS } from '../../data/doctorData';
-import '../doctor/Doctor.css';
-import '../doctor/Features.css';
 import './Hospital.css';
 import './HospitalDesktop.css';
 
@@ -131,6 +130,7 @@ const HospitalApp = () => (
       <Route path="settings/password" element={<ChangePassword />} />
       <Route path="billing" element={<Billing />} />
       <Route path="help" element={<HelpCenter />} />
+      <Route path="clinic/*" element={<OpsRoutes />} />
       <Route path="live" element={<LiveStatus />} />
       <Route path="*" element={<NotFound home="/hospital" />} />
     </Routes>

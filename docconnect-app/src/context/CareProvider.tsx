@@ -42,9 +42,11 @@ const CareProvider = ({ side, children }: { side: Role; children: ReactNode }) =
   }, [connection, toast, p]);
   const auth = useCallback<CareConnection['auth']>(async (path, body) => connection?.auth(path, body) ?? null, [connection]);
 
+  const addStaff = useCallback<CareConnection['addStaff']>(async (body) => connection?.addStaff(body) ?? '', [connection]);
+
   const value = useMemo(
-    () => connection && { view: view ?? signedOutView(side), mode: connection.mode, signedIn: view !== null, act, auth },
-    [connection, view, side, act, auth]
+    () => connection && { view: view ?? signedOutView(side), mode: connection.mode, signedIn: view !== null, act, auth, addStaff },
+    [connection, view, side, act, auth, addStaff]
   );
   return value ? <CareContext value={value}>{children}</CareContext> : <RouteSkeleton />;
 };

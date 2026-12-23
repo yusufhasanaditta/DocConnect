@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Award, BriefcaseBusiness, CalendarCheck, Check, ChevronRight, FilePlus2,
+  Award, BriefcaseBusiness, CalendarCheck, Check, ChevronRight, ClipboardList, FilePlus2,
   Menu, PenLine, Search, Stethoscope, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +24,7 @@ const RANGES: { id: string; label: string; factor: number }[] = [
 ];
 
 const QUICK = [
+  { label: 'Clinic workspace', Icon: ClipboardList, to: '/hospital/clinic' },
   { label: 'Post a Job', Icon: FilePlus2, to: '/hospital/jobs/new' },
   { label: 'Find Doctors', Icon: Search, to: '/hospital/doctors' },
   { label: 'Directory', Icon: Stethoscope, to: '/hospital/directory' },

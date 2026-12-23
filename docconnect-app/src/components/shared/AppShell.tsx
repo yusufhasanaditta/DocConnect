@@ -7,7 +7,7 @@ import type { Command } from './commands';
 import { useHasSidebar, useIsDesktop } from '../../hooks/useMediaQuery';
 import { useLang } from '../../hooks/usePrefs';
 import type { NavGroup } from './Sidebar';
-import './Workspace.css';
+import '../../styles/app.css';
 
 interface AppShellProps {
   className?: string;

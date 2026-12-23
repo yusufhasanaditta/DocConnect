@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Building2, Search, Siren, Stethoscope, UserRound, Video } from 'lucide-react';
+import { Ambulance, Bell, Building2, Droplet, FlaskConical, Pill, Search, Siren, Stethoscope, UserRound, Video } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import AreaPicker from '../../components/care/AreaPicker';
 import { DoctorCard, HospitalCard } from '../../components/care/CareCards';
@@ -10,6 +10,7 @@ import { CARE_DOCTORS, CARE_HOSPITALS } from '../../data/careData';
 import { useCare } from '../../context/careContext';
 import { useHere } from '../../hooks/useHere';
 import { useHasSidebar } from '../../hooks/useMediaQuery';
+import { useNotices } from '../../hooks/useNotices';
 import { useLang } from '../../hooks/usePrefs';
 import { byAvailability } from '../../lib/careStatus';
 import { roadKm } from '../../lib/geo';
@@ -24,6 +25,7 @@ const CareHome = () => {
   const here = useHere();
   const hasSidebar = useHasSidebar();
   const [active, setActive] = useState<string | null>(null);
+  const notices = useNotices().filter((x) => x.kind === 'turn' || x.kind === 'medicine').length;
 
   const doctors = useMemo(() => [...CARE_DOCTORS].sort(byAvailability(view.presence, here)), [view.presence, here]);
   const hospitals = useMemo(() => [...CARE_HOSPITALS].sort((a, b) => roadKm(here, a) - roadKm(here, b)), [here]);
@@ -34,6 +36,10 @@ const CareHome = () => {
     { to: '/care/search?video=1', Icon: Video, label: t('Video visit', 'ভিডিও ভিজিট') },
     { to: '/care/symptoms', Icon: UserRound, label: t('Which doctor?', 'কোন ডাক্তার?') },
     { to: '/care/search?tab=hospitals', Icon: Building2, label: t('Hospitals', 'হাসপাতাল') },
+    { to: '/care/health', Icon: Pill, label: t('Medicine', 'ওষুধ') },
+    { to: '/care/health?tab=reports', Icon: FlaskConical, label: t('Reports', 'রিপোর্ট') },
+    { to: '/care/ambulance', Icon: Ambulance, label: t('Ambulance', 'অ্যাম্বুলেন্স') },
+    { to: '/care/blood', Icon: Droplet, label: t('Blood', 'রক্ত') },
   ];
 
   return (
@@ -47,6 +53,7 @@ const CareHome = () => {
             <Search size={20} aria-hidden="true" />
             <span>{t('Search doctor, specialty, hospital', 'ডাক্তার, বিভাগ, হাসপাতাল খুঁজুন')}</span>
           </button>
+          {hasSidebar ? null : <Link to="/care/notifications" className="care-top-me" aria-label={t('Notifications', 'নোটিফিকেশন')}><Bell size={20} aria-hidden="true" />{notices ? <span className="dot-count">{n(notices)}</span> : null}</Link>}
           {hasSidebar ? null : <Link to="/care/me" className="care-top-me" aria-label={t('Account', 'অ্যাকাউন্ট')}><UserRound size={20} aria-hidden="true" /></Link>}
         </div>
         <div className="care-top-row">

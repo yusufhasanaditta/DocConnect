@@ -48,6 +48,9 @@
 .service-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .service { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; text-align: center; }
 .service span { display: grid; place-items: center; width: 100%; height: 60px; border-radius: 16px; background: var(--care-soft); color: var(--care-text); transition: transform 0.15s var(--ease-out); }
+.care-top-me { position: relative; }
+.dot-count { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--sos); color: #fff; font-size: 12px; font-weight: 700; }
+.pin--car { background: #c62828; color: #fff; border-color: #fff; border-radius: 12px; }
 .service:active span { transform: scale(0.95); }
 .live-line, .queue-now { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--now-fg); }
 .live-line i, .queue-now i { position: relative; flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--now-dot); }
@@ -203,12 +206,12 @@
 .ride-text small { font-size: 13px; color: var(--text-secondary); }
 .ride > b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .book-page > section { min-width: 0; }
-.day-strip button { flex: 0 0 68px; display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--bg-card); font-size: 13px; transition: background-color 0.15s ease, color 0.15s ease; }
-.day-strip b { font-size: 20px; line-height: 1.2; }
-.day-strip small { font-size: 12px; color: var(--text-secondary); }
-.day-strip button:disabled { opacity: 0.5; cursor: not-allowed; }
-.day-strip .is-on { background: var(--care); border-color: var(--care); color: var(--on-care); }
-.day-strip .is-on small { color: inherit; }
+.date-strip button { flex: 0 0 68px; display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--bg-card); font-size: 13px; transition: background-color 0.15s ease, color 0.15s ease; }
+.date-strip b { font-size: 20px; line-height: 1.2; }
+.date-strip small { font-size: 12px; color: var(--text-secondary); }
+.date-strip button:disabled { opacity: 0.5; cursor: not-allowed; }
+.date-strip .is-on { background: var(--care); border-color: var(--care); color: var(--on-care); }
+.date-strip .is-on small { color: inherit; }
 .slot-part h3 { margin: 10px 0 8px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .slots button { min-height: 44px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; transition: transform 0.12s var(--ease-out); }

@@ -1,0 +1,10 @@
+/* Every sheet the signed-in apps share, in the order they must win. They sit
+   in one file because the build may split and load separate files in any order,
+   and rules of equal strength would then change places. */
+@import '../pages/doctor/Doctor.css';
+@import '../components/shared/Workspace.css';
+@import '../pages/doctor/Features.css';
+@import '../pages/care/Care.css';
+@import '../components/health/Health.css';
+@import '../components/practice/Practice.css';
+@import '../components/ops/Ops.css';

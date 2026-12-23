@@ -40,14 +40,18 @@ import HelpCenter from './HelpCenter';
 import PostInsights from './PostInsights';
 import Patients from './Patients';
 import PatientChat from './PatientChat';
+import Chambers from './Chambers';
+import Consult from './Consult';
+import LabInbox from './LabInbox';
+import Practice from './Practice';
+import RecordPaper from './RecordPaper';
+import OpsRoutes from '../ops/OpsRoutes';
 import Referrals from './Referrals';
 import Safety from './Safety';
 import CareProvider from '../../context/CareProvider';
 import PresenceSync from '../../components/care/PresenceSync';
 import NotFound from '../NotFound';
 import { DOCTORS, JOBS } from '../../data/doctorData';
-import './Doctor.css';
-import './Features.css';
 
 /** Screens that pin their own bar to the bottom edge — a chat composer, a
  *  wizard footer, or an action bar like Connect / Follow / Apply. Stacking the
@@ -130,6 +134,12 @@ const DoctorApp = () => (
       <Route path="posts/:id/insights" element={<PostInsights />} />
       <Route path="patients" element={<Patients />} />
       <Route path="patients/:id" element={<PatientChat />} />
+      <Route path="consult/:id" element={<Consult />} />
+      <Route path="record/:kind/:id" element={<RecordPaper />} />
+      <Route path="labs" element={<LabInbox />} />
+      <Route path="chambers" element={<Chambers />} />
+      <Route path="practice" element={<Practice />} />
+      <Route path="clinic/*" element={<OpsRoutes />} />
       <Route path="referrals" element={<Referrals />} />
       <Route path="safety" element={<Safety />} />
       <Route path="*" element={<NotFound home="/app" />} />

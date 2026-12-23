@@ -8,7 +8,7 @@ const f = (name: string, unit: string, low?: number, high?: number): LabField =>
 
 /** Ranges are common adult figures. A real lab sets its own by age and sex. */
 export const LAB_TESTS: LabTest[] = [
-  { id: 'cbc', name: ['Complete blood count', 'সিবিসি'], sample: BLOOD, price: 400, hours: 4, fields: [f('Haemoglobin', 'g/dL', 12, 17), f('White cells', '10^9/L', 4, 11), f('Platelets', '10^9/L', 150, 450), f('ESR', 'mm/h', 0, 20)] },
+  { id: 'cbc', name: ['Complete blood count', 'সিবিসি'], sample: BLOOD, price: 400, hours: 4, fields: [f('Haemoglobin', 'g/dL', 12, 17), f('White cells', '10⁹/L', 4, 11), f('Platelets', '10⁹/L', 150, 450), f('ESR', 'mm/h', 0, 20)] },
   { id: 'fbs', name: ['Fasting blood sugar', 'খালি পেটে সুগার'], sample: BLOOD, price: 150, hours: 2, fields: [f('Glucose, fasting', 'mmol/L', 3.9, 6)] },
   { id: 'hba1c', name: ['HbA1c', 'এইচবিএ১সি'], sample: BLOOD, price: 900, hours: 6, fields: [f('HbA1c', '%', 4, 5.6)] },
   { id: 'creat', name: ['Serum creatinine', 'ক্রিয়েটিনিন'], sample: BLOOD, price: 350, hours: 4, fields: [f('Creatinine', 'mg/dL', 0.6, 1.3)] },

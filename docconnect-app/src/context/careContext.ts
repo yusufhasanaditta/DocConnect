@@ -10,6 +10,7 @@ export interface CareContextValue {
   /** Runs an action and says in a toast why it failed. */
   act: (action: CareAction) => Promise<CareView | undefined>;
   auth: CareConnection['auth'];
+  addStaff: CareConnection['addStaff'];
 }
 
 export const CareContext = createContext<CareContextValue | null>(null);

@@ -110,8 +110,11 @@
   background: var(--ad-bg);
   color: var(--ad-muted);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
 }
+@media (max-width: 640px) { .ad-omnibar { flex: 1; min-width: 0; } .ad-omnibar kbd { display: none; } }
 .ad-omnibar kbd, .ad-palette-search kbd, .ad-omnibar span { font-size: 11px; }
 .ad-omnibar kbd {
   margin-left: auto;

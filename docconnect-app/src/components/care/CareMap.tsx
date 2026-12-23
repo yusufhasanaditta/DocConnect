@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +17,10 @@ interface CareMapProps {
   active?: string | null;
   /** Draws a line from the person to this place. */
   routeTo?: string;
+  /** Where the line starts, when that is not where the person is now. */
+  from?: { lat: number; lng: number };
+  /** An ambulance on its way. */
+  car?: { lat: number; lng: number };
   zoom?: number;
 }
 
@@ -28,6 +32,17 @@ const pin = (className: string, content: Node | string) => {
   el.className = `pin ${className}`;
   el.append(content);
   return L.divIcon({ html: el, className: 'pin-box', iconSize: [44, 44], iconAnchor: [22, 22] });
+};
+/** A cross, as on the side of the vehicle. */
+const ambulance = () => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '24');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z');
+  path.setAttribute('fill', 'currentColor');
+  svg.append(path);
+  return svg;
 };
 const doctorFace = (d: CareDoctor): Node | string => {
   const src = d.avatar && AVATARS[d.avatar as keyof typeof AVATARS];
@@ -42,7 +57,7 @@ const doctorFace = (d: CareDoctor): Node | string => {
 
 /** Doctors and hospitals on a street map. Everything on it is also in a list
  *  beside it, so nothing depends on being able to use the map. */
-const CareMap = ({ doctors = [], hospitals = [], active, routeTo, zoom = 14 }: CareMapProps) => {
+const CareMap = ({ doctors = [], hospitals = [], active, routeTo, from, car, zoom = 14 }: CareMapProps) => {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(undefined);
   const pins = useRef(new Map<string, { marker: L.Marker; look: string }>());
@@ -50,7 +65,9 @@ const CareMap = ({ doctors = [], hospitals = [], active, routeTo, zoom = 14 }: C
   const navigate = useNavigate();
   const { view } = useCare();
   const { t, p, n } = useLang();
-  const here = useHere();
+  const exact = useHere();
+  const [lat, lng] = [from?.lat ?? exact.lat, from?.lng ?? exact.lng];
+  const here = useMemo(() => ({ lat, lng }), [lat, lng]);
   const calm = useReducedMotion();
   const start = useRef({ here, zoom, calm });
 
@@ -69,6 +86,7 @@ const CareMap = ({ doctors = [], hospitals = [], active, routeTo, zoom = 14 }: C
 
   useEffect(() => { map.current?.setView([here.lat, here.lng], undefined, { animate: !calm }); }, [here.lat, here.lng, calm]);
 
+  const [carLat, carLng] = [car?.lat, car?.lng];
   // Only a pin whose look changed is redrawn, so live updates do not flicker.
   useEffect(() => {
     const m = map.current;
@@ -89,6 +107,7 @@ const CareMap = ({ doctors = [], hospitals = [], active, routeTo, zoom = 14 }: C
     };
 
     place('me', here, 'pin--me', () => '', '', t('You', 'আপনি'));
+    if (carLat !== undefined && carLng !== undefined) place('car', { lat: carLat, lng: carLng }, 'pin--car is-active', () => ambulance(), '', t('Ambulance, estimated position', 'অ্যাম্বুলেন্স, আনুমানিক অবস্থান'));
     for (const h of hospitals) {
       const beds = view.beds[h.id];
       const free = n(beds.icuFree);
@@ -102,7 +121,7 @@ const CareMap = ({ doctors = [], hospitals = [], active, routeTo, zoom = 14 }: C
     for (const [id, { marker }] of pins.current) {
       if (!kept.has(id)) { marker.remove(); pins.current.delete(id); }
     }
-  }, [doctors, hospitals, active, routeTo, view.presence, view.beds, here, navigate, t, p, n]);
+  }, [doctors, hospitals, active, routeTo, view.presence, view.beds, here, carLat, carLng, navigate, t, p, n]);
 
   const target = [...hospitals, ...doctors].find((x) => x.id === routeTo);
   const [toLat, toLng] = [target?.lat, target?.lng];

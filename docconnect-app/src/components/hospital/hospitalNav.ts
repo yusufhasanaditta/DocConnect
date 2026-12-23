@@ -1,10 +1,13 @@
 import {
-  Activity, Bell, Bookmark, Building2, CalendarCheck, ChartNoAxesCombined, FileText, KanbanSquare, LayoutDashboard,
+  Activity, Bell, ClipboardList, Bookmark, Building2, CalendarCheck, ChartNoAxesCombined, FileText, KanbanSquare, LayoutDashboard,
   MessageCircle, Network, PenLine, Search, Settings, Stethoscope, Users,
 } from 'lucide-react';
 import type { NavGroup } from '../shared/Sidebar';
 
 export const HOSPITAL_NAV: NavGroup[] = [
+  { label: 'Patients', items: [
+    { to: '/hospital/clinic', label: 'Clinic workspace', Icon: ClipboardList },
+  ] },
   { label: 'Hiring', items: [
     { to: '/hospital', label: 'Dashboard', Icon: LayoutDashboard, end: true },
     { to: '/hospital/jobs', label: 'Jobs', Icon: FileText },

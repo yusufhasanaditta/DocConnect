@@ -112,12 +112,12 @@ const seedStock = (now: number): Stock[] => {
 const seedBills = (now: number): Bill[] => {
   const bill = (n: number, orgId: string, daysAgo: number, label: string, amount: number, kind: Bill['kind'], patientName: string): Bill => ({
     id: `seed-b${n}`, no: 1000 + n, orgId, kind, patientId: '', patientName, lines: [{ label, amount }], discount: 0, total: amount, by: n % 3 === 0 ? 'bkash' : n % 5 === 0 ? 'card' : 'cash',
-    trx: n % 3 === 0 ? `DEMO${n}TRX` : '', staff: kind === 'pharmacy' ? 'Jamal Uddin' : 'Rina Begum', at: now - daysAgo * DAY - (n % 5) * 60_000,
+    trx: n % 3 === 0 ? `DEMO${n}TRX` : '', staff: kind === 'pharmacy' ? 'Jamal Uddin' : 'Rina Begum', at: now - daysAgo * DAY - (28 - n) % 4 * 60_000,
   });
   const names = ['Abdul Karim', 'Rokeya Khatun', 'Tanvir Alam', 'Sumaiya Islam', 'Nurul Haque'];
   return Array.from({ length: 28 }, (_, i) => {
     const kind = i % 4 === 3 ? 'pharmacy' : 'desk';
-    return bill(i + 1, NODI, i % 7, kind === 'pharmacy' ? 'Medicines' : ['Doctor fee', 'Blood tests', 'Wound dressing'][i % 3], 400 + ((i * 431) % 2600), kind, names[i % 5]);
+    return bill(i + 1, NODI, 6 - Math.floor(i / 4), kind === 'pharmacy' ? 'Medicines' : ['Doctor fee', 'Blood tests', 'Wound dressing'][i % 3], 400 + ((i * 431) % 2600), kind, names[i % 5]);
   }).concat(Array.from({ length: 7 }, (_, i) => bill(40 + i, OWN_CLINIC, i, 'Doctor fee', 3000 + ((i * 1700) % 6000), 'desk', names[i % 5])));
 };
 

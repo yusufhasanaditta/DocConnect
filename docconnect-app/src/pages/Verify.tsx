@@ -6,8 +6,7 @@ import { useAppState } from '../context/AppStateContext';
 import { ME } from '../data/doctorData';
 import { useProfileSource } from '../hooks/useProfileSource';
 import { toPublicProfile, toQueueBroadcast } from '../services/ecosystemAdapter';
-import './doctor/Doctor.css';
-import './doctor/Features.css';
+import '../styles/app.css';
 
 /** Where a doctor card's QR code leads. Open to anyone, so it shows the public
  *  profile and nothing else. */

@@ -1,15 +1,20 @@
 import { addSampleHistory, demoPerson, demoTick, freshen, seedState, upgrade } from './careDemo.ts';
 import { CareError, applyAction, viewFor } from './careEngine.ts';
+import type { Job } from './clinicTypes.ts';
 import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
 
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
-export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org' | 'staff';
+export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org';
+export interface NewStaff { name: string; job: Job; phone: string }
 export interface CareConnection {
   mode: 'server' | 'local';
   view: CareView | null;
   act: (action: CareAction) => Promise<CareView>;
   auth: (path: AuthPath, body?: object) => Promise<CareView | null>;
+  /** Adds a member of staff and returns their first password. Empty when there
+   *  is no server to sign in to. */
+  addStaff: (body: NewStaff) => Promise<string>;
   close: () => void;
 }
 
@@ -84,6 +89,10 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       else { me = demoPerson(side, 'as' in body ? body.as : undefined); onView(viewFor(state, me)); }
       return viewFor(state, me);
     },
+    addStaff: async ({ name, job }) => {
+      publish(applyAction(state, { type: 'staff.add', name, job }, me, { now: Date.now(), id: newId }));
+      return '';
+    },
     close: () => { done.abort(); channel.close(); },
   };
 };
@@ -130,6 +139,11 @@ const connectServer = (side: Role, first: CareView | null, onView: (v: CareView 
       onView(data.view ?? null);
       if (data.view) listen(); else events?.close();
       return data.view ?? null;
+    },
+    addStaff: async (body) => {
+      const data = (await call(side, 'POST', 'staff', body)) as { password: string; view: CareView };
+      onView(data.view);
+      return data.password;
     },
     close: () => events?.close(),
   };
