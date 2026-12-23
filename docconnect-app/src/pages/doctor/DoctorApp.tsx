@@ -38,6 +38,12 @@ import HospitalProfile from './HospitalProfile';
 import StoryComposer from './StoryComposer';
 import HelpCenter from './HelpCenter';
 import PostInsights from './PostInsights';
+import Patients from './Patients';
+import PatientChat from './PatientChat';
+import Referrals from './Referrals';
+import Safety from './Safety';
+import CareProvider from '../../context/CareProvider';
+import PresenceSync from '../../components/care/PresenceSync';
 import NotFound from '../NotFound';
 import { DOCTORS, JOBS } from '../../data/doctorData';
 import './Doctor.css';
@@ -53,6 +59,7 @@ import './Features.css';
  *  /app/profile/edit. */
 const OWN_BOTTOM_BAR = [
   /^\/app\/chat\/[^/]+$/,
+  /^\/app\/patients\/[^/]+$/,
   /^\/app\/create$/,
   /^\/app\/submitted$/,
   /^\/app\/story\/new$/,
@@ -76,6 +83,8 @@ const COMMANDS = [
 ];
 
 const DoctorApp = () => (
+  <CareProvider side="doctor">
+  <PresenceSync />
   <AppShell
     nav={DOCTOR_NAV}
     commands={COMMANDS}
@@ -119,9 +128,14 @@ const DoctorApp = () => (
       <Route path="story/new" element={<StoryComposer />} />
       <Route path="help" element={<HelpCenter />} />
       <Route path="posts/:id/insights" element={<PostInsights />} />
+      <Route path="patients" element={<Patients />} />
+      <Route path="patients/:id" element={<PatientChat />} />
+      <Route path="referrals" element={<Referrals />} />
+      <Route path="safety" element={<Safety />} />
       <Route path="*" element={<NotFound home="/app" />} />
     </Routes>
   </AppShell>
+  </CareProvider>
 );
 
 export default DoctorApp;

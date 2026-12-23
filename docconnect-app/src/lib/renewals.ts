@@ -28,7 +28,7 @@ export const leftLabel = (r: Renewal) => {
 };
 
 const icsDate = (key: string) => key.replaceAll('-', '');
-const icsText = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+export const icsText = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
 
 /** An all-day calendar event with alerts 90, 30 and 7 days ahead, so the
  *  reminder still arrives if this app is never opened again. */

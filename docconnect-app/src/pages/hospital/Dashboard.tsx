@@ -9,6 +9,7 @@ import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primiti
 import PostCard from '../../components/doctor/PostCard';
 import Sheet from '../../components/doctor/Sheet';
 import { SpotlightDoctor, StatGrid } from '../../components/hospital/HospitalBits';
+import BedsCard from '../../components/care/BedsCard';
 import BellButton from '../../components/shared/BellButton';
 import { useDiscoverableDoctors, useFeed, useHospital, useHospitalJobs, useHospitalLocums } from '../../context/selectors';
 import { greeting } from '../../lib/time';
@@ -78,6 +79,8 @@ const Dashboard = () => {
             <p className="greeting-degrees">{hospital.role}, Hospital ID {hospital.id}</p>
           </div>
         </button>
+
+        <BedsCard />
 
         <button type="button" className="hiring-banner" onClick={() => navigate('/hospital/jobs')}>
           <div className="hiring-body">

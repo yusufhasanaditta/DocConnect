@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Search, type LucideIcon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
+import { useLang } from '../../hooks/usePrefs';
 
 export interface NavGroup {
   label: string;
@@ -23,6 +24,7 @@ const Sidebar = ({ groups, badges, onSearch, action, account }: SidebarProps) =>
   const pill = useRef<HTMLSpanElement>(null);
   const { pathname } = useLocation();
   const isDesktop = useIsDesktop();
+  const { t } = useLang();
 
   useLayoutEffect(() => {
     const active = nav.current?.querySelector<HTMLElement>('.side-link.active');
@@ -37,7 +39,7 @@ const Sidebar = ({ groups, badges, onSearch, action, account }: SidebarProps) =>
       {action}
       <button type="button" className="side-search" onClick={onSearch} title="Search (Ctrl K)">
         <Search size={17} aria-hidden="true" />
-        <span>Search</span>
+        <span>{t('Search', 'খুঁজুন')}</span>
         <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
       <nav ref={nav} aria-label="Primary">

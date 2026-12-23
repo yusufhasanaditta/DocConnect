@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../shared/Sidebar';
 import { Avatar } from './Primitives';
 import { useInbox, useMe } from '../../context/selectors';
+import { useCareWork } from '../../hooks/useCareWork';
 import { DOCTOR_NAV } from './doctorNav';
 
 const DoctorSidebar = ({ onSearch }: { onSearch: () => void }) => {
   const navigate = useNavigate();
   const me = useMe();
   const { unreadConversations, unreadNotifications } = useInbox('doctor');
+  const { waiting, newReferrals } = useCareWork();
 
   return (
     <Sidebar
       groups={DOCTOR_NAV}
-      badges={{ '/app/messages': unreadConversations, '/app/notifications': unreadNotifications }}
+      badges={{ '/app/messages': unreadConversations, '/app/notifications': unreadNotifications, '/app/patients': waiting.length, '/app/referrals': newReferrals }}
       onSearch={onSearch}
       action={
         <button type="button" className="btn-primary side-action" title="Create a post" onClick={() => navigate('/app/create')}>

@@ -124,7 +124,7 @@ const HospitalProfile = () => {
           type="button"
           className="btn-primary"
           style={{ flex: 1 }}
-          onClick={() => navigate(`/app/chat/${param === 'green-life-hospital' ? 'greenlife' : param}`, { state: { name, role: 'HR Department' } })}
+          onClick={() => navigate(`/app/chat/${param === 'nodi-general-hospital' ? 'greenlife' : param}`, { state: { name, role: 'HR Department' } })}
         >
           Message HR
         </button>

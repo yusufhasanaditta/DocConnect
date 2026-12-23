@@ -1,6 +1,6 @@
 import {
-  Award, Banknote, Bell, Bookmark, Briefcase, CalendarDays, FileBadge, Home, MessageCircle, Network, Settings,
-  Stethoscope, ToggleRight, Users,
+  Award, Banknote, Bell, Bookmark, Briefcase, CalendarDays, FileBadge, Home, MessageCircle, Network, Send, Settings,
+  ShieldAlert, Stethoscope, ToggleRight, UserRoundCheck, Users,
 } from 'lucide-react';
 import type { NavGroup } from '../shared/Sidebar';
 
@@ -11,6 +11,11 @@ export const DOCTOR_NAV: NavGroup[] = [
     { to: '/app/directory', label: 'Directory', Icon: Network },
     { to: '/app/messages', label: 'Messages', Icon: MessageCircle },
     { to: '/app/notifications', label: 'Notifications', Icon: Bell },
+  ] },
+  { label: 'Patients', items: [
+    { to: '/app/patients', label: 'Queue', Icon: UserRoundCheck },
+    { to: '/app/referrals', label: 'Referrals', Icon: Send },
+    { to: '/app/safety', label: 'Safety', Icon: ShieldAlert },
   ] },
   { label: 'Work', items: [
     { to: '/app/jobs', label: 'Jobs', Icon: Briefcase },

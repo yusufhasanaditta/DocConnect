@@ -1,5 +1,5 @@
 import {
-  Bell, Bookmark, Building2, CalendarCheck, ChartNoAxesCombined, FileText, KanbanSquare, LayoutDashboard,
+  Activity, Bell, Bookmark, Building2, CalendarCheck, ChartNoAxesCombined, FileText, KanbanSquare, LayoutDashboard,
   MessageCircle, Network, PenLine, Search, Settings, Stethoscope, Users,
 } from 'lucide-react';
 import type { NavGroup } from '../shared/Sidebar';
@@ -20,6 +20,7 @@ export const HOSPITAL_NAV: NavGroup[] = [
     { to: '/hospital/notifications', label: 'Notifications', Icon: Bell },
   ] },
   { label: 'Hospital', items: [
+    { to: '/hospital/live', label: 'Live status', Icon: Activity },
     { to: '/hospital/posts', label: 'Posts', Icon: PenLine },
     { to: '/hospital/analytics', label: 'Analytics', Icon: ChartNoAxesCombined },
     { to: '/hospital/departments', label: 'Departments', Icon: Building2 },

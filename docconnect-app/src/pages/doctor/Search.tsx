@@ -5,7 +5,7 @@ import { DoctorCard, JobCard } from '../../components/doctor/Cards';
 import { DOCTORS, JOBS } from '../../data/doctorData';
 
 const RECENT = ['Cardiologist Dhaka', 'Locum shift', 'FCPS Medicine'];
-const TRENDING = ['Consultant Cardiologist', 'Open to Locum', 'ACLS course', 'Green Life Hospital'];
+const TRENDING = ['Consultant Cardiologist', 'Open to Locum', 'ACLS course', 'Nodi General Hospital'];
 
 const Search = () => {
   const [query, setQuery] = useState('');

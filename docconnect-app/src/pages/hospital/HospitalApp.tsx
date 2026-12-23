@@ -36,6 +36,9 @@ import EditProfile from './EditProfile';
 import Departments from './Departments';
 import Settings from './Settings';
 import Billing from './Billing';
+import LiveStatus from './LiveStatus';
+import CareProvider from '../../context/CareProvider';
+import AlertBanner from '../../components/care/AlertBanner';
 import NotFound from '../NotFound';
 import { DOCTORS } from '../../data/doctorData';
 import '../doctor/Doctor.css';
@@ -68,6 +71,7 @@ const OWN_BOTTOM_BAR = [
   /^\/hospital\/departments$/,
   /^\/hospital\/settings\/password$/,
   /^\/hospital\/billing$/,
+  /^\/hospital\/live$/,
 ];
 
 const COMMANDS = [
@@ -80,6 +84,8 @@ const COMMANDS = [
 ];
 
 const HospitalApp = () => (
+  <CareProvider side="hospital">
+  <AlertBanner />
   <AppShell
     className="hospital-app"
     nav={HOSPITAL_NAV}
@@ -125,9 +131,11 @@ const HospitalApp = () => (
       <Route path="settings/password" element={<ChangePassword />} />
       <Route path="billing" element={<Billing />} />
       <Route path="help" element={<HelpCenter />} />
+      <Route path="live" element={<LiveStatus />} />
       <Route path="*" element={<NotFound home="/hospital" />} />
     </Routes>
   </AppShell>
+  </CareProvider>
 );
 
 export default HospitalApp;

@@ -5,6 +5,7 @@ import { EmptyState } from '../doctor/Primitives';
 import CommandPalette from './CommandPalette';
 import type { Command } from './commands';
 import { useHasSidebar, useIsDesktop } from '../../hooks/useMediaQuery';
+import { useLang } from '../../hooks/usePrefs';
 import type { NavGroup } from './Sidebar';
 import './Workspace.css';
 
@@ -21,7 +22,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const INBOX = /^\/(app|hospital)\/(messages|chat\/[^/]+)$/;
+const INBOX = /^\/(app|hospital|care)\/(messages|chat\/[^/]+)$/;
 
 /** The frame both apps share: bottom tabs on a phone, a sidebar from tablet
  *  width up, and an inbox that splits in two on a desktop. */
@@ -29,6 +30,7 @@ const AppShell = ({ className = '', nav, commands, ownBottomBar, sidebar, tabBar
   const { pathname, key } = useLocation();
   const isBack = useNavigationType() === 'POP' && key !== 'default';
   const path = pathname.replace(/\/$/, '');
+  const { t } = useLang();
   const hasSidebar = useHasSidebar();
   const isDesktop = useIsDesktop();
   const [searching, setSearching] = useState(false);
@@ -55,7 +57,7 @@ const AppShell = ({ className = '', nav, commands, ownBottomBar, sidebar, tabBar
           <div className="inbox-list">{inbox}</div>
           <div className="inbox-chat" key={pathname}>
             {path.endsWith('/messages')
-              ? <EmptyState icon={<MessageCircle size={26} />} title="Choose a conversation" note="Pick someone on the left, or start a new message." />
+              ? <EmptyState icon={<MessageCircle size={26} />} title={t('Choose a conversation', 'একটি কথোপকথন বেছে নিন')} note={t('Pick someone on the left, or start a new message.', 'বাম দিক থেকে কাউকে বেছে নিন।')} />
               : children}
           </div>
         </main>
