@@ -2,14 +2,16 @@
 
 > **Read this file first, then `MUST_READ.md`.** Together they are the whole
 > contract for working on this repository. Everything below is verified against
-> the code as of commit `59140cf`.
+> the code on branch `feat/connected-care`.
 
 ---
 
 ## 1. What this is
 
-**DocConnect** is a verified professional network for licensed doctors and
-hospitals in Bangladesh — "LinkedIn for the medical profession," built around:
+**DocConnect** connects patients, doctors and hospitals in Bangladesh. The
+patient side (`/care`, teal) works like a ride app: a map of who is free, book,
+follow the queue. The professional side (`/app`, `/hospital`, orange) is a
+network for doctors and hospitals, built around:
 
 - **BMDC credential verification** (doctors) and trade/DGHS licence (hospitals)
 - A **live availability signal** — a doctor marks themselves Open to
@@ -35,24 +37,35 @@ the repo root. The client refers to screens by number from these:
 
 ## 2. Current state
 
-Front-end only. **There is no backend and no API.** Screens start from fixture
-modules in `src/data/`; what a person changes is kept in this browser under the
-localStorage key `docconnect.state.v1`. The shape, defaults and a guard for
-every key are in `src/context/appState.ts`; read and write through the hooks in
-`src/context/selectors.ts`. Doctor and hospital share one browser's data, so
-nothing travels between two devices yet.
+Two kinds of data live side by side:
+
+- **Care data** (visits, queue, messages, referrals, beds, safety alerts,
+  reviews) is shared between the three sides. Every rule is in
+  `src/lib/careEngine.ts`. The server in `server/` runs it for real accounts. When
+  no server answers, as on a static host, `src/lib/careClient.ts` runs the same
+  engine in the browser with sample data.
+- **Career data** (jobs, locum, pay, renewals, posts) is still per browser,
+  under `docconnect.state.v1`. Shape and guards: `src/context/appState.ts`;
+  hooks: `src/context/selectors.ts`.
+
+**Every doctor, hospital, bed count and review is invented.** Do not add real
+hospital or doctor names. Never write messages or patient details to
+localStorage; `careClient.ts` leaves them out on purpose.
 
 | Phase | Status |
 |---|---|
 | **1 — Auth & onboarding** | Built. 14 screens. |
 | **2 — Doctor app** | Built. 28 routes under `/app/*`. |
 | **3 — Hospital panel** | Built. 28 routes under `/hospital/*`. |
-| **4 — Backend / API** | **Not started.** |
+| **4 — Backend / API** | Care side built: accounts, sessions, live updates. Career side not started. |
+| **5 — Patient side** | Built. `/care/*`, English and Bangla, light and dark. |
 
 **Demo shortcuts (intentional, replace when a backend exists):**
 
 - Phone `1712345678` is the only number treated as an existing account
 - The OTP is always `1234`
+- `DEMO=1` (set by `npm start`) lets anyone in as the sample doctor or hospital.
+  **Never set it on a server with real people.**
 - Choosing "I am a Hospital / Clinic" at signup routes you to `/hospital`;
   "I am a Doctor" routes to `/app`
 
@@ -102,11 +115,30 @@ it. Do not fork these.
 cd docconnect-app
 npm install
 
-npm run dev       # local dev server
+npm start         # build, then app + API on http://127.0.0.1:5300 (Node 24+)
+npm run serve     # the same without building
+npm run dev       # Vite with hot reload; proxies /api to port 5300 if it is up
+npm test          # server and rule tests
 npm run lint      # oxlint — must be clean before committing
 npm run build     # production build — must succeed before committing
 npm run preview   # serve the built output
 ```
+
+Server settings are environment variables: `PORT`, `HOST`, `DATABASE` (path of
+the SQLite file, default `server/data/docconnect.db`), `DEMO`, `SECURE_COOKIES=1`
+behind HTTPS. Login limits count by IP address, so a reverse proxy needs
+its own limit.
+
+Patients sign up themselves. A doctor or hospital account is opened by hand,
+after someone has looked the number up in the BMDC register, which has a captcha
+and no public API:
+
+```bash
+node server/addUser.ts doctor <id from careData.ts> <01XXXXXXXXX>
+```
+
+Files the server imports run in Node without a build: use `.ts` in import paths,
+`import type`, and no enums.
 
 ---
 
@@ -313,6 +345,21 @@ tracked file. Filter it out of any command output you paste:
 
 ## 9. Route map
 
+### Patient side — `/care/*`
+
+| Route | Screen |
+|---|---|
+| `/care` | Map, who is free, next visit |
+| `/care/search` · `/care/symptoms` | Search and filters · Symptom to specialty |
+| `/care/emergency` | Nearest hospital with a bed, call 999 |
+| `/care/doctor/:id` · `/care/hospital/:id` | Profiles |
+| `/care/book/:id` · `/care/visits` · `/care/visits/:id` | Book · Visits · Live queue |
+| `/care/call/:id` | Video room (own camera only, no call yet) |
+| `/care/feed` · `/care/messages` · `/care/chat/:id` · `/care/me` | Feed · Inbox · Account |
+
+Doctor and hospital screens on the same data: `/app/patients`,
+`/app/referrals`, `/app/safety`, `/hospital/live`.
+
 ### Doctor app — `/app/*`
 
 | Route | Screen |
@@ -358,9 +405,13 @@ tracked file. Filter it out of any command output you paste:
 
 ## 10. What to build next
 
-1. **Backend.** Everything is fixtures. `src/data/` is the seam — swap those
-   modules for API calls and the UI needs almost no change.
-2. **Reminders.** Renewals and late pay show inside the app only. Email or push
-   needs a server.
-3. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
+1. **Career data on the server.** Jobs, locum and posts still stay in one browser.
+2. **Reminders.** Turns, renewals and late pay show inside the app only. SMS or
+   push needs a provider. So does proving that a phone number is real.
+3. **Video.** The room shows your own camera; a call needs WebRTC and a relay.
+4. **Clinical review.** A doctor must check `src/data/symptomData.ts` before real use.
+5. **Map tiles.** OpenStreetMap's own tiles are for light use; pick a provider.
+6. **Safety alerts** reach a hospital only while its desk has the app open.
+7. **Bangla** covers the patient side; doctor and hospital screens are English.
+8. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
    it renders as spaced-out letters, and the Pages link in it is dead (§7).
