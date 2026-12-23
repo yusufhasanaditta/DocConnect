@@ -1,7 +1,9 @@
-import { ArrowRight, ChevronDown, MapPin } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import type { FormEvent } from 'react';
+import { Search } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import WelcomeHero3D from '../components/three/WelcomeHero3D';
 import { LangToggle, ThemeToggle } from '../components/care/PrefToggles';
+import { QueueCard } from '../components/landing/LiveCards';
 import { useLang } from '../hooks/usePrefs';
 import WelcomeSections from '../components/WelcomeSections';
 import './Welcome.css';
@@ -9,45 +11,42 @@ import './Welcome.css';
 const Welcome = () => {
   const navigate = useNavigate();
   const { t } = useLang();
-  const start = () => navigate('/auth/account-type');
-  const showMore = () => document.getElementById('for-patients')?.scrollIntoView({ behavior: 'smooth' });
+  const find = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get('q')).trim();
+    navigate(q ? `/care/search?q=${encodeURIComponent(q)}` : '/care');
+  };
+  const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const links: [string, string][] = [['for-patients', t('Patients', 'রোগী')], ['for-doctors', t('Doctors', 'ডাক্তার')], ['for-clinics', t('Clinics', 'ক্লিনিক')], ['pricing', t('Pricing', 'মূল্য')]];
 
   return (
-    <main className="welcome-page scroll-y page-transition">
-      <section className="welcome-hero">
-        <div className="welcome-prefs"><LangToggle /><ThemeToggle /></div>
-        <div className="welcome-header">
-          <h1 className="brand-logo">Doc<span>Connect</span></h1>
-          <p className="brand-tagline">{t('Patients, doctors and hospitals, connected', 'রোগী, ডাক্তার ও হাসপাতাল এক জায়গায়')}</p>
+    <div className="welcome-page scroll-y">
+      <header className="land-nav">
+        <div className="land-in">
+          <strong className="brand-logo">Doc<span>Connect</span></strong>
+          <nav aria-label={t('On this page', 'এই পাতায়')}>{links.map(([id, label]) => <button key={id} type="button" onClick={jump(id)}>{label}</button>)}</nav>
+          <div className="land-prefs"><LangToggle /><ThemeToggle /><Link to="/auth/identify" className="land-login">{t('Log in', 'লগ ইন')}</Link></div>
         </div>
-
-        <div className="welcome-illustration">
-          <WelcomeHero3D />
-        </div>
-
-        <div className="welcome-content">
-          <h2>{t('See which doctor is free near you, right now', 'কাছে কোন ডাক্তার এখন ফাঁকা আছেন দেখুন')}</h2>
-          <p className="welcome-lead">
-            {t('Book, follow your serial live and leave home on time. Doctors get referrals, shifts and peers in the same network.', 'বুক করুন, লাইভ সিরিয়াল দেখুন, ঠিক সময়ে বের হোন। একই নেটওয়ার্কে ডাক্তাররা পান রেফারেল, শিফট ও সহকর্মী।')}
-          </p>
-
-          <div className="welcome-actions">
-            <button type="button" className="btn-primary welcome-care" onClick={() => navigate('/care')}><MapPin size={18} aria-hidden="true" /> {t('Find care near me', 'কাছে চিকিৎসা খুঁজুন')}</button>
-            <button type="button" className="btn-outline-gray" onClick={start}>{t('I am a doctor or hospital', 'আমি ডাক্তার বা হাসপাতাল')} <ArrowRight size={16} aria-hidden="true" /></button>
-            <p className="login-prompt">
-              {t('Already on DocConnect?', 'আগে থেকেই আছেন?')}{' '}
-              <button type="button" className="text-btn" onClick={() => navigate('/auth/identify')}>
-                {t('Log in', 'লগ ইন')}
-              </button>
-            </p>
+      </header>
+      <main>
+        <section className="hero">
+          <div className="land-in">
+            <div className="hero-text">
+              <h1>{t('Know your doctor is in before you leave home', 'ডাক্তার আছেন জেনে তবেই বের হোন')}</h1>
+              <p>{t('Find who is sitting near you, take a serial and follow it live.', 'কাছে কে বসছেন দেখুন, সিরিয়াল নিন, লাইভ দেখুন।')}</p>
+              <form className="hero-search" role="search" onSubmit={find}>
+                <Search size={22} aria-hidden="true" />
+                <input name="q" type="search" aria-label={t('Doctor, symptom or area', 'ডাক্তার, সমস্যা বা এলাকা')} placeholder={t('Doctor, symptom or area', 'ডাক্তার, সমস্যা বা এলাকা')} autoComplete="off" />
+                <button type="submit" className="c-btn c-btn--primary">{t('Find', 'খুঁজুন')}</button>
+              </form>
+              <div className="hero-links"><Link to="/care">{t('See the map', 'ম্যাপ দেখুন')}</Link><Link to="/auth/account-type">{t('I work in health care', 'আমি স্বাস্থ্যসেবায় কাজ করি')}</Link></div>
+            </div>
+            <div className="hero-art"><WelcomeHero3D /><QueueCard /></div>
           </div>
-        </div>
-        <button type="button" className="welcome-more" onClick={showMore}>
-          {t('See what you can do', 'কী কী করা যায় দেখুন')} <ChevronDown size={16} aria-hidden="true" />
-        </button>
-      </section>
-      <WelcomeSections onStart={start} />
-    </main>
+        </section>
+        <WelcomeSections />
+      </main>
+    </div>
   );
 };
 
