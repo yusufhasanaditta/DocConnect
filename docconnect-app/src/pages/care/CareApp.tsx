@@ -1,0 +1,88 @@
+import { useMemo } from 'react';
+import { Siren } from 'lucide-react';
+import { Route, Routes, useNavigate } from 'react-router-dom';
+import { careNav } from '../../components/care/careNav';
+import CareTabBar from '../../components/care/CareTabBar';
+import { LangToggle, ThemeToggle } from '../../components/care/PrefToggles';
+import AppShell from '../../components/shared/AppShell';
+import Sidebar from '../../components/shared/Sidebar';
+import { commandsFromNav } from '../../components/shared/commands';
+import CareProvider from '../../context/CareProvider';
+import { CARE_DOCTORS, CARE_HOSPITALS, SPECIALTIES } from '../../data/careData';
+import { useLang } from '../../hooks/usePrefs';
+import { areaName } from '../../lib/careStatus';
+import NotFound from '../NotFound';
+import CareAccount from './CareAccount';
+import CareBook from './CareBook';
+import CareCall from './CareCall';
+import CareChat from './CareChat';
+import CareDoctorPage from './CareDoctorPage';
+import CareEmergency from './CareEmergency';
+import CareFeed from './CareFeed';
+import CareHome from './CareHome';
+import CareHospitalPage from './CareHospitalPage';
+import CareMessages from './CareMessages';
+import CareSearch from './CareSearch';
+import CareSymptoms from './CareSymptoms';
+import CareVisit from './CareVisit';
+import CareVisits from './CareVisits';
+import '../doctor/Doctor.css';
+import './Care.css';
+
+const OWN_BOTTOM_BAR = [/^\/care\/(book|chat|call)\/[^/]+$/, /^\/care\/doctor\/[^/]+$/];
+
+const CareShell = () => {
+  const lang = useLang();
+  const { t, p } = lang;
+  const navigate = useNavigate();
+  const nav = useMemo(() => careNav(lang), [lang]);
+  const commands = useMemo(() => [
+    ...commandsFromNav(nav),
+    ...CARE_DOCTORS.map((d) => ({ id: d.id, label: p(d.name), note: p(SPECIALTIES[d.specialty]), to: `/care/doctor/${d.id}` })),
+    ...CARE_HOSPITALS.map((h) => ({ id: h.id, label: p(h.name), note: p(areaName(h)), to: `/care/hospital/${h.id}` })),
+  ], [nav, p]);
+
+  return (
+    <AppShell
+      className="care-app"
+      nav={nav}
+      commands={commands}
+      ownBottomBar={OWN_BOTTOM_BAR}
+      sidebar={(openSearch) => (
+        <Sidebar
+          groups={nav} badges={{}} onSearch={openSearch}
+          action={
+            <button type="button" className="side-action side-sos" title={t('Emergency', 'জরুরি')} onClick={() => navigate('/care/emergency')}>
+              <Siren size={18} aria-hidden="true" /> <span>{t('Emergency', 'জরুরি')}</span>
+            </button>
+          }
+          account={<div className="side-prefs"><LangToggle /><ThemeToggle /></div>}
+        />
+      )}
+      tabBar={<CareTabBar />}
+      inbox={<CareMessages />}
+    >
+      <Routes>
+        <Route index element={<CareHome />} />
+        <Route path="search" element={<CareSearch />} />
+        <Route path="symptoms" element={<CareSymptoms />} />
+        <Route path="emergency" element={<CareEmergency />} />
+        <Route path="doctor/:id" element={<CareDoctorPage />} />
+        <Route path="hospital/:id" element={<CareHospitalPage />} />
+        <Route path="book/:id" element={<CareBook />} />
+        <Route path="visits" element={<CareVisits />} />
+        <Route path="visits/:id" element={<CareVisit />} />
+        <Route path="call/:id" element={<CareCall />} />
+        <Route path="feed" element={<CareFeed />} />
+        <Route path="messages" element={<CareMessages />} />
+        <Route path="chat/:id" element={<CareChat />} />
+        <Route path="me" element={<CareAccount />} />
+        <Route path="*" element={<NotFound home="/care" />} />
+      </Routes>
+    </AppShell>
+  );
+};
+
+const CareApp = () => <CareProvider side="patient"><CareShell /></CareProvider>;
+
+export default CareApp;

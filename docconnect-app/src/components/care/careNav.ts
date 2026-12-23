@@ -1,0 +1,18 @@
+import { CalendarCheck, House, MessageCircle, Newspaper, Search, Siren, Stethoscope, UserRound } from 'lucide-react';
+import type { Lang } from '../../hooks/usePrefs';
+import type { NavGroup } from '../shared/Sidebar';
+
+export const careNav = ({ t }: Lang): NavGroup[] => [
+  { label: t('Find care', 'চিকিৎসা খুঁজুন'), items: [
+    { to: '/care', label: t('Nearby', 'কাছাকাছি'), Icon: House, end: true },
+    { to: '/care/search', label: t('Doctors and hospitals', 'ডাক্তার ও হাসপাতাল'), Icon: Search },
+    { to: '/care/symptoms', label: t('Which doctor?', 'কোন ডাক্তার?'), Icon: Stethoscope },
+    { to: '/care/emergency', label: t('Emergency', 'জরুরি'), Icon: Siren },
+  ] },
+  { label: t('Mine', 'আমার'), items: [
+    { to: '/care/visits', label: t('Visits', 'ভিজিট'), Icon: CalendarCheck },
+    { to: '/care/messages', label: t('Messages', 'বার্তা'), Icon: MessageCircle },
+    { to: '/care/feed', label: t('Health feed', 'স্বাস্থ্য ফিড'), Icon: Newspaper },
+    { to: '/care/me', label: t('Account', 'অ্যাকাউন্ট'), Icon: UserRound },
+  ] },
+];

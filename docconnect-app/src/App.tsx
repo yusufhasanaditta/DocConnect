@@ -5,6 +5,7 @@ import NotFound from './pages/NotFound';
 import RouteSkeleton from './components/shared/RouteSkeleton';
 
 const LoginFlow = lazy(() => import('./pages/LoginFlow'));
+const CareApp = lazy(() => import('./pages/care/CareApp'));
 const DoctorApp = lazy(() => import('./pages/doctor/DoctorApp'));
 const HospitalApp = lazy(() => import('./pages/hospital/HospitalApp'));
 const Verify = lazy(() => import('./pages/Verify'));
@@ -14,7 +15,7 @@ const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
  *  missing page stay a card, because they hold a single short answer. */
 const rootClass = (pathname: string) => {
   if (pathname.startsWith('/admin')) return 'admin-root';
-  if (pathname === '/' || /^\/(app|hospital|auth)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
+  if (pathname === '/' || /^\/(app|hospital|auth|care)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
   return 'app-container';
 };
 
@@ -27,6 +28,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route path="/auth/*" element={<LoginFlow />} />
+          <Route path="/care/*" element={<CareApp />} />
           <Route path="/app/*" element={<DoctorApp />} />
           <Route path="/hospital/*" element={<HospitalApp />} />
           <Route path="/verify/:bmdc" element={<Verify />} />
