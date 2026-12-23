@@ -1,0 +1,28 @@
+import {
+  Award, Banknote, Bell, Bookmark, Briefcase, CalendarDays, FileBadge, Home, MessageCircle, Network, Settings,
+  Stethoscope, ToggleRight, Users,
+} from 'lucide-react';
+import type { NavGroup } from '../shared/Sidebar';
+
+export const DOCTOR_NAV: NavGroup[] = [
+  { label: 'Network', items: [
+    { to: '/app', label: 'Home', Icon: Home, end: true },
+    { to: '/app/network', label: 'My network', Icon: Users },
+    { to: '/app/directory', label: 'Directory', Icon: Network },
+    { to: '/app/messages', label: 'Messages', Icon: MessageCircle },
+    { to: '/app/notifications', label: 'Notifications', Icon: Bell },
+  ] },
+  { label: 'Work', items: [
+    { to: '/app/jobs', label: 'Jobs', Icon: Briefcase },
+    { to: '/app/locum', label: 'Locum board', Icon: Stethoscope },
+    { to: '/app/schedule', label: 'Schedule', Icon: CalendarDays },
+    { to: '/app/pay', label: 'Shift pay', Icon: Banknote },
+  ] },
+  { label: 'My record', items: [
+    { to: '/app/renewals', label: 'Renewals', Icon: FileBadge },
+    { to: '/app/cme', label: 'CME credits', Icon: Award },
+    { to: '/app/availability', label: 'Availability', Icon: ToggleRight },
+    { to: '/app/saved', label: 'Saved', Icon: Bookmark },
+    { to: '/app/settings', label: 'Settings', Icon: Settings },
+  ] },
+];

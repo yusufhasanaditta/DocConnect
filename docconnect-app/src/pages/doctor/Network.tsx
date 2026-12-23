@@ -1,61 +1,44 @@
-import { useState, useMemo } from 'react';
-import { Check, ChevronRight, Clock, Hospital, UserCheck, UserPlus, Users, X, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Clock, Hospital, UserCheck, UserPlus, Users, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
 import { DoctorCard } from '../../components/doctor/Cards';
-import { CONNECTION_REQUESTS, DOCTORS, ME } from '../../data/doctorData';
+import { useInvitations, useMe } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
+import { DOCTORS } from '../../data/doctorData';
 
 /** Each stat carries an icon and its own tint so the row reads as three
  *  distinct things rather than three loose numbers. */
 const STATS = [
   { value: '342', label: 'Connections', Icon: UserCheck, tint: 'orange' },
-  { value: '28', label: 'Invitations', Icon: Clock, tint: 'blue' },
   { value: '15', label: 'Following', Icon: Users, tint: 'green' },
 ];
 
 const Network = () => {
   const navigate = useNavigate();
-  const [handled, setHandled] = useState<string[]>([]);
+  const toast = useToast();
+  const me = useMe();
+  const { pending, answer } = useInvitations();
 
-  const pending = CONNECTION_REQUESTS.filter((r) => !handled.includes(r.id));
-  const resolve = (id: string) => setHandled([...handled, id]);
+  const resolve = (id: string, message: string) => {
+    answer(id);
+    toast(message);
+  };
 
-  const recommendedDoctors = useMemo(() => {
-    return DOCTORS.map(doc => {
-      let score = 0;
-      let reason = '';
-      
-      const isSameLocation = doc.location.includes('Dhaka'); // Assuming ME is based in Dhaka for algorithm demo
-      const isSameAvailability = doc.availability === ME.availability;
-      const isSimilarExperience = Math.abs(doc.years - parseInt(ME.yearsExp)) <= 3;
-      
-      if (isSameLocation) {
-        score += 40;
-        reason = '📍 Matches your location';
-      } else if (isSameAvailability) {
-        score += 30;
-        reason = '🎯 Similar availability';
-      } else if (isSimilarExperience) {
-        score += 20;
-        reason = '⭐ Similar experience level';
-      } else {
-        score += 10;
-        reason = '🤝 Suggested connection';
-      }
-      
-      if (isSameAvailability && isSameLocation) {
-        score += 20;
-      }
-
-      return { doctor: doc, score, reason };
-    }).sort((a, b) => b.score - a.score).slice(0, 4);
-  }, []);
+  const city = me.location.split(',')[0];
+  const myYears = parseInt(me.yearsExp, 10) || 0;
+  const recommended = DOCTORS
+    .map((doctor) => {
+      if (doctor.location.startsWith(city)) return { doctor, rank: 0, reason: `Also in ${city}` };
+      if (Math.abs(doctor.years - myYears) <= 3) return { doctor, rank: 1, reason: 'Similar years of experience' };
+      return { doctor, rank: 2, reason: 'From your wider network' };
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 4);
 
   return (
-    <div className="screen">
+    <div className="screen screen--wide">
       <TopBar
         title="My Network"
-        
         right={
           <button type="button" className="icon-btn" onClick={() => navigate('/app/discover')} aria-label="Find doctors">
             <UserPlus size={20} />
@@ -65,7 +48,7 @@ const Network = () => {
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>
         <div className="stat-rail">
-          {STATS.map((s) => (
+          {[STATS[0], { value: String(pending.length), label: 'Invitations', Icon: Clock, tint: 'blue' }, STATS[1]].map((s) => (
             <div key={s.label} className={`stat-tile tint-${s.tint}`}>
               <span className="stat-tile-icon">
                 <s.Icon size={16} aria-hidden="true" />
@@ -100,14 +83,14 @@ const Network = () => {
                   <button
                     type="button"
                     className="invite-btn invite-btn--ghost"
-                    onClick={() => resolve(r.id)}
+                    onClick={() => resolve(r.id, 'Invitation ignored')}
                   >
                     <X size={15} aria-hidden="true" /> Ignore
                   </button>
                   <button
                     type="button"
                     className="invite-btn invite-btn--solid"
-                    onClick={() => resolve(r.id)}
+                    onClick={() => resolve(r.id, `You are now connected with ${r.name}`)}
                   >
                     <Check size={15} aria-hidden="true" /> Accept
                   </button>
@@ -132,11 +115,9 @@ const Network = () => {
 
         <SectionHeader title="Recommended for you" action="See all" onAction={() => navigate('/app/connections')} />
         <div className="card-list">
-          {recommendedDoctors.map(({ doctor, score, reason }) => (
-            <div key={doctor.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, backgroundColor: 'var(--surface-color)', padding: 12, borderRadius: 12, border: '1px solid var(--border-color)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--primary-color)' }}>
-                <Sparkles size={12} /> {score}% Match • <span style={{ color: 'var(--text-secondary)' }}>{reason}</span>
-              </div>
+          {recommended.map(({ doctor, reason }) => (
+            <div key={doctor.id}>
+              <p className="rec-reason">{reason}</p>
               <DoctorCard doctor={doctor} />
             </div>
           ))}
@@ -147,8 +128,8 @@ const Network = () => {
             <Users size={22} aria-hidden="true" />
           </span>
           <div style={{ flex: 1 }}>
-            <p className="promo-title">Grow your reach</p>
-            <p className="promo-note">Doctors with 300+ connections get 3x more hospital views.</p>
+            <p className="promo-title">Know someone who should be here?</p>
+            <p className="promo-note">Browse the directory and connect with colleagues by department.</p>
           </div>
         </div>
       </div>

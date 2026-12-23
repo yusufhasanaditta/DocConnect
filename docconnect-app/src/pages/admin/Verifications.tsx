@@ -3,7 +3,8 @@ import { Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_VERIFICATIONS, type AdminVerification, type VerificationStatus } from '../../data/adminData';
 
 const SCOPES = ['Pending', 'Approved', 'Rejected', 'All', 'Doctor', 'Hospital'] as const;

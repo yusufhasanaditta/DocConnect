@@ -1,15 +1,16 @@
-import { useState } from 'react';
 import {
-  Bell, Bookmark, ChevronRight, CircleHelp, FileText, Lock, LogOut, Mail, ShieldCheck, User,
+  Banknote, Bell, Bookmark, CalendarDays, ChevronRight, CircleHelp, FileBadge, FileText, Lock, LogOut, Mail, ShieldCheck, User,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, TopBar, Verified } from '../../components/doctor/Primitives';
-import { ME } from '../../data/doctorData';
+import StatusCards from '../../components/doctor/StatusCards';
+import { useMe, useSwitch } from '../../context/selectors';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const [pushOn, setPushOn] = useState(true);
-  const [emailOn, setEmailOn] = useState(false);
+  const me = useMe();
+  const [pushOn, togglePush] = useSwitch('doctor.push');
+  const [emailOn, toggleEmail] = useSwitch('doctor.email');
 
   return (
     <div className="screen">
@@ -22,18 +23,21 @@ const Settings = () => {
           onClick={() => navigate('/app/profile')}
           style={{ padding: 14, gap: 14 }}
         >
-          <Avatar src={ME.avatar} name={ME.name} size={50} />
+          <Avatar src={me.avatar} name={me.name} size={50} />
           <span style={{ flex: 1, textAlign: 'left' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 15, fontWeight: 700 }}>
-              {ME.name}
+              {me.name}
               <Verified size={15} />
             </span>
             <span style={{ display: 'block', fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 400 }}>
-              {ME.title} &middot; BMDC {ME.bmdc}
+              {me.title} &middot; BMDC {me.bmdc}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
+
+        <p className="settings-label">Status</p>
+        <StatusCards />
 
         <p className="settings-label">Account</p>
         <button type="button" className="settings-row" onClick={() => navigate('/app/profile/edit')}>
@@ -44,6 +48,21 @@ const Settings = () => {
         <button type="button" className="settings-row" onClick={() => navigate('/app/availability')}>
           <ShieldCheck size={18} aria-hidden="true" />
           <span>Availability &amp; Privacy</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+        <button type="button" className="settings-row" onClick={() => navigate('/app/schedule')}>
+          <CalendarDays size={18} aria-hidden="true" />
+          <span>Shifts &amp; Chambers</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+        <button type="button" className="settings-row" onClick={() => navigate('/app/pay')}>
+          <Banknote size={18} aria-hidden="true" />
+          <span>Shift Pay</span>
+          <ChevronRight size={17} aria-hidden="true" />
+        </button>
+        <button type="button" className="settings-row" onClick={() => navigate('/app/renewals')}>
+          <FileBadge size={18} aria-hidden="true" />
+          <span>Renewals</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
         <button type="button" className="settings-row" onClick={() => navigate('/app/applications')}>
@@ -70,12 +89,12 @@ const Settings = () => {
         </button>
 
         <p className="settings-label">Preferences</p>
-        <button type="button" className="settings-row" onClick={() => setPushOn(!pushOn)} aria-pressed={pushOn}>
+        <button type="button" className="settings-row" onClick={togglePush} aria-pressed={pushOn}>
           <Bell size={18} aria-hidden="true" />
           <span>Push Notifications</span>
           <span className={`toggle${pushOn ? ' is-on' : ''}`} aria-hidden="true" />
         </button>
-        <button type="button" className="settings-row" onClick={() => setEmailOn(!emailOn)} aria-pressed={emailOn}>
+        <button type="button" className="settings-row" onClick={toggleEmail} aria-pressed={emailOn}>
           <Mail size={18} aria-hidden="true" />
           <span>Email Digest</span>
           <span className={`toggle${emailOn ? ' is-on' : ''}`} aria-hidden="true" />

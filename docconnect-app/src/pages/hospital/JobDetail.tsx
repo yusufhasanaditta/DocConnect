@@ -1,21 +1,23 @@
-import { useState } from 'react';
 import {
-  Building2, Check, CircleDollarSign, GraduationCap, MapPin, Pencil, Share2, TrendingUp, Users,
+  Building2, CircleDollarSign, GraduationCap, MapPin, Pencil, Share2, TrendingUp, Users,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar, Verified } from '../../components/doctor/Primitives';
-import { HOSPITAL, HOSPITAL_JOBS, applicantsFor } from '../../data/hospitalData';
+import { useHospital, useHospitalJobs } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
+import { shareLink } from '../../lib/share';
+import { applicantsFor } from '../../data/hospitalData';
 
 const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const job = HOSPITAL_JOBS.find((j) => j.id === id);
-  const [shared, setShared] = useState(false);
+  const toast = useToast();
+  const hospital = useHospital();
+  const job = useHospitalJobs().find((j) => j.id === id);
 
-  const share = () => {
-    navigator.clipboard?.writeText(`${window.location.origin}/hospital/jobs/${id}`).catch(() => {});
-    setShared(true);
-    window.setTimeout(() => setShared(false), 1800);
+  const share = async () => {
+    const message = await shareLink(job?.title ?? 'Job', `/hospital/jobs/${id}`);
+    if (message) toast(message);
   };
 
   if (!job) {
@@ -54,14 +56,14 @@ const JobDetail = () => {
                 <Pencil size={18} />
               </button>
               <button type="button" className="icon-btn" aria-label="Share job" onClick={share}>
-                {shared ? <Check size={18} /> : <Share2 size={18} />}
+                <Share2 size={18} />
               </button>
             </>
           }
         />
 
         <div className="detail-hero">
-          <Avatar src={HOSPITAL.logo} name={HOSPITAL.name} size={52} hospital />
+          <Avatar src={hospital.logo} name={hospital.name} size={52} hospital />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 className="detail-title">{job.title}</h2>
             <p className="detail-sub">
@@ -141,13 +143,12 @@ const JobDetail = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate('/hospital/doctors')}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate('/hospital/doctors')}>
           Invite Doctors
         </button>
         <button
           type="button"
           className="btn-primary"
-          style={{ flex: 2 }}
           onClick={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}
         >
           View Applicants

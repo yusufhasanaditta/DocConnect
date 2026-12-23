@@ -8,7 +8,7 @@
   --ad-panel: #ffffff;
   --ad-border: #e5e8ee;
   --ad-ink: #0f172a;
-  --ad-muted: #64748b;
+  --ad-muted: #566377;
   --ad-side: #0f172a;
   --ad-side-ink: #cbd5e1;
   --ad-side-active: #1e293b;
@@ -48,19 +48,19 @@
   width: 30px; height: 30px;
   border-radius: 9px;
   background: var(--primary-color);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 800;
   display: flex; align-items: center; justify-content: center;
 }
 .ad-brand-text { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
 .ad-brand-text b { font-weight: 700; }
-.ad-brand-text em { display: block; font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; color: #64748b; text-transform: uppercase; }
+.ad-brand-text em { display: block; font-style: normal; font-size: 12px; font-weight: 500; color: #94a3b8; }
 
 .ad-nav { padding: 4px 10px 20px; }
 .ad-nav-group { margin-bottom: 14px; }
 .ad-nav-label {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: #475569; padding: 6px 10px 4px;
+  font-size: 12px; font-weight: 700;
+  color: #94a3b8; padding: 6px 10px 4px;
 }
 .ad-nav-item {
   display: flex; align-items: center; gap: 10px;
@@ -152,7 +152,7 @@
   box-shadow: var(--shadow-md);
   padding: 8px;
 }
-.ad-notif-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ad-muted); padding: 6px 8px; }
+.ad-notif-head { font-size: 12px; font-weight: 700; color: var(--ad-muted); padding: 6px 8px; }
 .ad-notif button {
   display: flex; align-items: flex-start; gap: 8px;
   width: 100%; padding: 8px; border-radius: 8px;
@@ -277,7 +277,7 @@
 }
 .ad-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .ad-panel-title { font-size: 14px; font-weight: 700; }
-.ad-link { font-size: 12px; font-weight: 600; color: var(--primary-color); }
+.ad-link { font-size: 12px; font-weight: 600; color: var(--primary-text); }
 .ad-link:hover { text-decoration: underline; }
 
 /* ── Pills ───────────────────────────────────────────────────────────── */
@@ -307,7 +307,7 @@
 }
 .ad-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .ad-btn--ghost:hover:not(:disabled) { background: var(--ad-bg); }
-.ad-btn--primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.ad-btn--primary { background: var(--primary-color); border-color: var(--primary-color); color: var(--on-primary); }
 .ad-btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
 .ad-btn--danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 .ad-btn--danger:hover:not(:disabled) { background: #fee2e2; }
@@ -429,7 +429,7 @@
 .dt-scroll { overflow-x: auto; scrollbar-width: thin; border: 1px solid var(--ad-border); border-radius: 12px; }
 .dt-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .dt-table thead th {
-  text-align: left; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+  text-align: left; font-weight: 700; font-size: 12px;
   color: var(--ad-muted); padding: 10px 12px;
   background: var(--ad-bg); border-bottom: 1px solid var(--ad-border);
   white-space: nowrap; position: sticky; top: 0;

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarsH } from '../../components/admin/Charts';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_REPORTS, type AdminReport, type ReportStatus } from '../../data/adminData';
 
 const SCOPES = ['Open', 'Resolved', 'Dismissed', 'All'] as const;

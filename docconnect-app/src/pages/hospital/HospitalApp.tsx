@@ -1,4 +1,8 @@
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import AppShell from '../../components/shared/AppShell';
+import { commandsFromNav } from '../../components/shared/commands';
+import { HOSPITAL_NAV } from '../../components/hospital/hospitalNav';
+import HospitalSidebar from '../../components/hospital/HospitalSidebar';
 import HospitalTabBar from '../../components/hospital/HospitalTabBar';
 import HelpCenter from '../doctor/HelpCenter';
 import ChangePassword from '../doctor/ChangePassword';
@@ -32,8 +36,12 @@ import EditProfile from './EditProfile';
 import Departments from './Departments';
 import Settings from './Settings';
 import Billing from './Billing';
+import NotFound from '../NotFound';
+import { DOCTORS } from '../../data/doctorData';
 import '../doctor/Doctor.css';
+import '../doctor/Features.css';
 import './Hospital.css';
+import './HospitalDesktop.css';
 
 /** Screens that pin their own bar to the bottom edge. Stacking the tab bar
  *  under those would give two fixed rows, so the header back button is the
@@ -62,57 +70,64 @@ const OWN_BOTTOM_BAR = [
   /^\/hospital\/billing$/,
 ];
 
-const HospitalApp = () => {
-  const { pathname } = useLocation();
-  const path = pathname.replace(/\/$/, '') || '/hospital';
-  const showTabs = !OWN_BOTTOM_BAR.some((r) => r.test(path));
+const COMMANDS = [
+  ...commandsFromNav(HOSPITAL_NAV),
+  { id: 'new-job', label: 'Post a job', note: 'Action', to: '/hospital/jobs/new' },
+  { id: 'new-locum', label: 'Post a locum shift', note: 'Action', to: '/hospital/locum/new' },
+  { id: 'profile', label: 'Hospital profile', note: 'Page', to: '/hospital/profile' },
+  { id: 'help', label: 'Help center', note: 'Page', to: '/hospital/help' },
+  ...DOCTORS.map((d) => ({ id: d.id, label: d.name, note: d.specialty, to: `/hospital/doctors/${d.id}` })),
+];
 
-  return (
-    <div className="doctor-app hospital-app">
-      {/* Keyed on the path so every navigation remounts and replays the
-          entrance animation instead of swapping content instantly. */}
-      <div className="route-view" key={pathname}>
-        <Routes>
-          <Route index element={<Dashboard />} />
-          <Route path="jobs" element={<Jobs />} />
-          <Route path="jobs/new" element={<PostJob />} />
-          <Route path="jobs/:id" element={<JobDetail />} />
-          <Route path="jobs/:id/edit" element={<PostJob />} />
-          <Route path="jobs/:id/pipeline" element={<Pipeline />} />
-          <Route path="applicants/:id" element={<ApplicantProfile />} />
-          <Route path="applicants/:id/status" element={<UpdateStatus />} />
-          <Route path="interviews" element={<Interviews />} />
-          <Route path="interviews/new" element={<ScheduleInterview />} />
-          <Route path="interviews/:id" element={<InterviewDetail />} />
-          <Route path="interviews/:id/edit" element={<ScheduleInterview />} />
-          <Route path="doctors" element={<FindDoctors />} />
-          <Route path="doctors/:id" element={<DoctorProfile />} />
-          <Route path="directory" element={<Directory />} />
-          <Route path="talent-pool" element={<TalentPool />} />
-          <Route path="invite" element={<InviteDoctor />} />
-          <Route path="messages" element={<Messages />} />
-          <Route path="chat/:id" element={<Chat />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="locum" element={<LocumBoard />} />
-          <Route path="locum/new" element={<PostLocum />} />
-          <Route path="locum/:id" element={<LocumResponses />} />
-          <Route path="posts" element={<Posts />} />
-          <Route path="posts/new" element={<CreatePost />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="team" element={<Team />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="profile/edit" element={<EditProfile />} />
-          <Route path="departments" element={<Departments />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="settings/password" element={<ChangePassword />} />
-          <Route path="billing" element={<Billing />} />
-          <Route path="help" element={<HelpCenter />} />
-        </Routes>
-      </div>
-
-      {showTabs && <HospitalTabBar />}
-    </div>
-  );
-};
+const HospitalApp = () => (
+  <AppShell
+    className="hospital-app"
+    nav={HOSPITAL_NAV}
+    commands={COMMANDS}
+    ownBottomBar={OWN_BOTTOM_BAR}
+    sidebar={(openSearch) => <HospitalSidebar onSearch={openSearch} />}
+    tabBar={<HospitalTabBar />}
+    inbox={<Messages />}
+  >
+    <Routes>
+      <Route index element={<Dashboard />} />
+      <Route path="jobs" element={<Jobs />} />
+      <Route path="jobs/new" element={<PostJob />} />
+      <Route path="jobs/:id" element={<JobDetail />} />
+      <Route path="jobs/:id/edit" element={<PostJob />} />
+      <Route path="jobs/:id/pipeline" element={<Pipeline />} />
+      <Route path="pipeline" element={<Pipeline />} />
+      <Route path="applicants/:id" element={<ApplicantProfile />} />
+      <Route path="applicants/:id/status" element={<UpdateStatus />} />
+      <Route path="interviews" element={<Interviews />} />
+      <Route path="interviews/new" element={<ScheduleInterview />} />
+      <Route path="interviews/:id" element={<InterviewDetail />} />
+      <Route path="interviews/:id/edit" element={<ScheduleInterview />} />
+      <Route path="doctors" element={<FindDoctors />} />
+      <Route path="doctors/:id" element={<DoctorProfile />} />
+      <Route path="directory" element={<Directory />} />
+      <Route path="talent-pool" element={<TalentPool />} />
+      <Route path="invite" element={<InviteDoctor />} />
+      <Route path="messages" element={<Messages />} />
+      <Route path="chat/:id" element={<Chat />} />
+      <Route path="notifications" element={<Notifications />} />
+      <Route path="locum" element={<LocumBoard />} />
+      <Route path="locum/new" element={<PostLocum />} />
+      <Route path="locum/:id" element={<LocumResponses />} />
+      <Route path="posts" element={<Posts />} />
+      <Route path="posts/new" element={<CreatePost />} />
+      <Route path="analytics" element={<Analytics />} />
+      <Route path="team" element={<Team />} />
+      <Route path="profile" element={<Profile />} />
+      <Route path="profile/edit" element={<EditProfile />} />
+      <Route path="departments" element={<Departments />} />
+      <Route path="settings" element={<Settings />} />
+      <Route path="settings/password" element={<ChangePassword />} />
+      <Route path="billing" element={<Billing />} />
+      <Route path="help" element={<HelpCenter />} />
+      <Route path="*" element={<NotFound home="/hospital" />} />
+    </Routes>
+  </AppShell>
+);
 
 export default HospitalApp;

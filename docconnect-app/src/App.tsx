@@ -1,23 +1,39 @@
+import { Suspense, lazy } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
-import LoginFlow from './pages/LoginFlow';
-import DoctorApp from './pages/doctor/DoctorApp';
-import HospitalApp from './pages/hospital/HospitalApp';
-import AdminApp from './pages/admin/AdminApp';
+import NotFound from './pages/NotFound';
+import RouteSkeleton from './components/shared/RouteSkeleton';
+
+const LoginFlow = lazy(() => import('./pages/LoginFlow'));
+const DoctorApp = lazy(() => import('./pages/doctor/DoctorApp'));
+const HospitalApp = lazy(() => import('./pages/hospital/HospitalApp'));
+const Verify = lazy(() => import('./pages/Verify'));
+const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
+
+/** Everything uses the whole window. Only a scanned verification page and a
+ *  missing page stay a card, because they hold a single short answer. */
+const rootClass = (pathname: string) => {
+  if (pathname.startsWith('/admin')) return 'admin-root';
+  if (pathname === '/' || /^\/(app|hospital|auth)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
+  return 'app-container';
+};
 
 function App() {
   const { pathname } = useLocation();
-  const isAdmin = pathname.startsWith('/admin');
 
   return (
-    <div className={isAdmin ? 'admin-root' : 'app-container'}>
-      <Routes>
-        <Route path="/" element={<Welcome />} />
-        <Route path="/auth/*" element={<LoginFlow />} />
-        <Route path="/app/*" element={<DoctorApp />} />
-        <Route path="/hospital/*" element={<HospitalApp />} />
-        <Route path="/admin/*" element={<AdminApp />} />
-      </Routes>
+    <div className={rootClass(pathname)}>
+      <Suspense fallback={<RouteSkeleton />}>
+        <Routes>
+          <Route path="/" element={<Welcome />} />
+          <Route path="/auth/*" element={<LoginFlow />} />
+          <Route path="/app/*" element={<DoctorApp />} />
+          <Route path="/hospital/*" element={<HospitalApp />} />
+          <Route path="/verify/:bmdc" element={<Verify />} />
+          <Route path="/admin/*" element={<AdminApp />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </div>
   );
 }

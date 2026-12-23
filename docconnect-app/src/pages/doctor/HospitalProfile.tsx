@@ -1,11 +1,11 @@
-import { Bed, Building2, ChevronLeft, Clock, MapPin, Stethoscope, Users } from 'lucide-react';
+import { Bed, Building2, Check, ChevronLeft, Clock, MapPin, Stethoscope, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
 import { JobCard } from '../../components/doctor/Cards';
-import { DOCTORS, JOBS } from '../../data/doctorData';
+import { DOCTORS, JOBS, hospitalSlug, resolveHospitalId } from '../../data/doctorData';
+import { useAppState } from '../../context/AppStateContext';
+import { toggleId } from '../../context/appState';
 import { IMG } from '../../data/spotlightData';
-
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const FACTS = [
   { value: '250+', label: 'Doctors', Icon: Stethoscope },
@@ -19,10 +19,13 @@ const DEPARTMENTS = ['Cardiology', 'Medicine', 'Paediatrics', 'Orthopaedics', 'N
 /** Every job posted by one hospital, plus who works there — the page a job
  *  card's hospital name should open. */
 const HospitalProfile = () => {
-  const { id } = useParams();
+  const { id: param } = useParams();
+  const id = resolveHospitalId(param);
   const navigate = useNavigate();
+  const { state, update } = useAppState();
+  const following = state.followedHospitals.includes(id);
 
-  const jobs = JOBS.filter((j) => slug(j.hospital) === id);
+  const jobs = JOBS.filter((j) => hospitalSlug(j.hospital) === id);
   const name = jobs[0]?.hospital ?? 'Hospital';
   const location = jobs[0]?.location ?? 'Bangladesh';
 
@@ -107,14 +110,21 @@ const HospitalProfile = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }}>
-          <Users size={17} aria-hidden="true" /> Follow
+        <button
+          type="button"
+          className={`btn-outline-gray${following ? ' is-active' : ''}`}
+          style={{ flex: 1 }}
+          aria-pressed={following}
+          onClick={() => update((s) => ({ followedHospitals: toggleId(s.followedHospitals, id) }))}
+        >
+          {following ? <Check size={17} aria-hidden="true" /> : <Users size={17} aria-hidden="true" />}
+          {following ? 'Following' : 'Follow'}
         </button>
         <button
           type="button"
           className="btn-primary"
           style={{ flex: 1 }}
-          onClick={() => navigate(`/app/chat/${id}`)}
+          onClick={() => navigate(`/app/chat/${param === 'green-life-hospital' ? 'greenlife' : param}`, { state: { name, role: 'HR Department' } })}
         >
           Message HR
         </button>

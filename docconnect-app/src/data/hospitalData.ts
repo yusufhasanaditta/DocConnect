@@ -1,4 +1,5 @@
 import { AVATARS, type Doctor } from './doctorData';
+import { addDays, toDateKey } from '../lib/schedule';
 import { IMG } from './spotlightData';
 
 /** Demo content for the hospital panel. Mirrors doctorData: one module, so no
@@ -26,7 +27,7 @@ export const OVERVIEW = [
   { value: '23', label: 'Active Jobs', tint: 'orange', to: '/hospital/jobs' },
   { value: '156', label: 'Applications', tint: 'blue', to: '/hospital/jobs' },
   { value: '28', label: 'Shortlisted', tint: 'green', to: '/hospital/jobs' },
-  { value: '9', label: 'Hired', tint: 'violet', to: '/hospital/analytics' },
+  { value: '9', label: 'Hired', tint: 'green', to: '/hospital/analytics' },
 ];
 
 export type JobState = 'Active' | 'Draft' | 'Closed';
@@ -43,6 +44,8 @@ export interface HospitalJob {
   shortlisted: number;
   interview: number;
   hired: number;
+  /** yyyy-mm-dd, for jobs posted in the app. */
+  deadline?: string;
   experience: string;
   qualification: string;
   vacancies: number;
@@ -84,7 +87,7 @@ export const HOSPITAL_JOBS: HospitalJob[] = [
     id: 'h4', title: 'Specialist – Paediatrics', department: 'Paediatrics', type: 'Part-time',
     location: 'Dhaka', state: 'Closed', posted: '02 Mar 2026',
     applications: 31, shortlisted: 9, interview: 4, hired: 2,
-    experience: '4+ Years', qualification: 'FCPS (Paediatrics)', vacancies: 1, salary: 'Negotiable',
+    experience: '4+ Years', qualification: 'FCPS (Paediatrics)', vacancies: 2, salary: 'Negotiable',
     overview: 'Paediatric specialist for outpatient clinics three days a week.',
     requirements: ['FCPS or equivalent in Paediatrics', 'Neonatal experience preferred'],
     responsibilities: ['Run paediatric OPD clinics', 'Support the neonatal unit'],
@@ -100,9 +103,9 @@ export const HOSPITAL_JOBS: HospitalJob[] = [
   },
 ];
 
-export type Stage = 'Applied' | 'Shortlisted' | 'Interview' | 'Hired' | 'Rejected';
+export type Stage = 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected';
 
-export const PIPELINE_STAGES: Stage[] = ['Applied', 'Shortlisted', 'Interview', 'Hired'];
+export const PIPELINE_STAGES: Stage[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired'];
 
 export interface Applicant {
   id: string;
@@ -123,10 +126,10 @@ export const APPLICANTS: Applicant[] = [
   { id: 'ap1', jobId: 'h1', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Consultant Cardiologist', years: 8, location: 'Dhaka', appliedOn: '20 Apr 2026', stage: 'Shortlisted', bmdc: 'A-224551', about: 'Interventional cardiologist with a focus on primary PCI and structural heart disease.', resume: 'Tania_Rahman_CV.pdf' },
   { id: 'ap2', jobId: 'h1', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Cardiologist', years: 12, location: 'Sylhet', appliedOn: '19 Apr 2026', stage: 'Interview', bmdc: 'A-118902', about: 'Leads the interventional cardiology unit at City Care Hospital, Sylhet.', resume: 'Tahmid_Islam_CV.pdf' },
   { id: 'ap3', jobId: 'h1', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Chattogram', appliedOn: '19 Apr 2026', stage: 'Applied', bmdc: 'A-093117', about: 'Fifteen years in orthopaedic and arthroscopic surgery.', resume: 'Adnan_Ahmed_CV.pdf' },
-  { id: 'ap4', jobId: 'h1', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka', appliedOn: '18 Apr 2026', stage: 'Applied', bmdc: 'A-123456', about: 'Clinical dermatology, cosmetic procedures and laser therapy.', resume: 'Sadia_Anwar_CV.pdf' },
+  { id: 'ap4', jobId: 'h1', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka', appliedOn: '18 Apr 2026', stage: 'Applied', bmdc: 'A-160284', about: 'Clinical dermatology, cosmetic procedures and laser therapy.', resume: 'Sadia_Anwar_CV.pdf' },
   { id: 'ap5', jobId: 'h1', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', appliedOn: '18 Apr 2026', stage: 'Hired', bmdc: 'A-201338', about: 'Paediatric respiratory research and general paediatrics.', resume: 'Nusrat_Jahan_CV.pdf' },
   { id: 'ap6', jobId: 'h2', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, specialty: 'Anaesthesiologist', years: 7, location: 'Sylhet', appliedOn: '17 Apr 2026', stage: 'Shortlisted', bmdc: 'A-176420', about: 'Theatre and ICU anaesthesia across elective and emergency lists.', resume: 'Rezaul_Karim_CV.pdf' },
-  { id: 'ap7', jobId: 'h2', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Medical Officer', years: 3, location: 'Dhaka', appliedOn: '16 Apr 2026', stage: 'Rejected', bmdc: 'A-255019', about: 'Emergency medicine with ACLS and ATLS certification.', resume: 'Mashrur_Rahman_CV.pdf' },
+  { id: 'ap7', jobId: 'h2', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', years: 5, location: 'Dhaka', appliedOn: '16 Apr 2026', stage: 'Rejected', bmdc: 'A-255019', about: 'Emergency medicine with ACLS and ATLS certification.', resume: 'Mashrur_Rahman_CV.pdf' },
 ];
 
 export interface Interview {
@@ -135,6 +138,7 @@ export interface Interview {
   name: string;
   avatar: string;
   role: string;
+  /** YYYY-MM-DD and HH:mm. */
   date: string;
   time: string;
   duration: string;
@@ -142,25 +146,27 @@ export interface Interview {
   link: string;
   reminder: string;
   notes: string;
+  /** Doctor ids on the panel. */
+  interviewers: string[];
   status: 'Scheduled' | 'Completed';
 }
 
 export const INTERVIEWS: Interview[] = [
   {
     id: 'iv1', applicantId: 'ap2', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid,
-    role: 'Consultant Cardiologist · 12 yrs · Sylhet', date: '22 May 2026', time: '11:00 AM',
+    role: 'Consultant Cardiologist · 12 yrs · Sylhet', date: toDateKey(addDays(new Date(), 3)), time: '11:00',
     duration: '45 mins', mode: 'Online', link: 'https://meet.docconnect.com/abc-def-ghj',
     reminder: '1 hour before',
     notes: 'Please discuss experience in cardiac ICU and interventional cases.',
-    status: 'Scheduled',
+    interviewers: ['sadia', 'tahmid', 'adnan'], status: 'Scheduled',
   },
   {
     id: 'iv2', applicantId: 'ap6', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul,
-    role: 'Anaesthesiologist · 7 yrs · Sylhet', date: '24 May 2026', time: '3:30 PM',
+    role: 'Anaesthesiologist · 7 yrs · Sylhet', date: toDateKey(addDays(new Date(), 5)), time: '15:30',
     duration: '30 mins', mode: 'In person', link: 'Board Room, Level 4',
     reminder: '1 day before',
     notes: 'Bring the theatre rota to discuss shift preferences.',
-    status: 'Scheduled',
+    interviewers: ['sadia', 'tahmid', 'adnan'], status: 'Scheduled',
   },
 ];
 
@@ -304,7 +310,7 @@ export const LOCUM_RESPONSES: Record<string, LocumResponse[]> = {
     { id: 'lr5', doctorId: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', respondedAt: '3 hrs ago', note: 'Flexible on timing this week.', status: 'Pending' },
   ],
   l2: [
-    { id: 'lr6', doctorId: 'mashrur', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Medical Officer', years: 3, location: 'Dhaka', respondedAt: '15 min ago', note: 'Available all day tomorrow. ATLS + ACLS.', status: 'Pending' },
+    { id: 'lr6', doctorId: 'mashrur', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', years: 5, location: 'Dhaka', respondedAt: '15 min ago', note: 'Available all day tomorrow. ATLS + ACLS.', status: 'Pending' },
     { id: 'lr7', doctorId: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka', respondedAt: '1 hr ago', note: 'Can do the morning half.', status: 'Pending' },
     { id: 'lr8', doctorId: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Paediatrician', years: 6, location: 'Dhaka', respondedAt: '2 hrs ago', note: 'Happy to help in Emergency.', status: 'Pending' },
   ],
@@ -342,6 +348,7 @@ export const stageTone: Record<Stage, string> = {
   Applied: 'info',
   Shortlisted: 'warning',
   Interview: 'accent',
+  Offered: 'info',
   Hired: 'success',
   Rejected: 'danger',
 };
@@ -357,8 +364,8 @@ export const DEPARTMENT_ACCENT: Record<string, { tint: string; glyph: string }> 
   Cardiology: { tint: 'rose', glyph: 'heart' },
   Medicine: { tint: 'blue', glyph: 'stethoscope' },
   Paediatrics: { tint: 'amber', glyph: 'baby' },
-  Orthopaedics: { tint: 'violet', glyph: 'bone' },
-  Neurology: { tint: 'indigo', glyph: 'brain' },
+  Orthopaedics: { tint: 'teal', glyph: 'bone' },
+  Neurology: { tint: 'slate', glyph: 'brain' },
   Emergency: { tint: 'red', glyph: 'siren' },
   Anaesthesia: { tint: 'teal', glyph: 'syringe' },
   Radiology: { tint: 'slate', glyph: 'scan' },

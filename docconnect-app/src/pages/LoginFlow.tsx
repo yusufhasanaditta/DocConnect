@@ -12,11 +12,14 @@ import CheckAccount from './auth/CheckAccount';
 import ForgotPassword from './auth/ForgotPassword';
 import ForgotPasswordVerify from './auth/ForgotPasswordVerify';
 import ForgotPasswordNew from './auth/ForgotPasswordNew';
+import WelcomeHero3D from '../components/three/WelcomeHero3D';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import './auth/Auth.css';
 
 const LoginFlow = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const hasAside = useMediaQuery('(min-width: 900px)');
 
   // The success screen is terminal; going back into a completed flow is not
   // meaningful, and the account-check screen redirects on its own.
@@ -25,31 +28,40 @@ const LoginFlow = () => {
 
   return (
     <div className="auth-flow-container">
-      <div className="auth-content scroll-y">
-        <Routes>
-          <Route path="identify" element={<Identify />} />
-          <Route path="check" element={<CheckAccount />} />
-          <Route path="password" element={<EnterPassword />} />
-          <Route path="verify" element={<VerifyOTP />} />
-          <Route path="create-password" element={<CreatePassword />} />
-          <Route path="account-type" element={<AccountType />} />
-          <Route path="doctor-setup/*" element={<DoctorSetup />} />
-          <Route path="hospital-setup/*" element={<HospitalSetup />} />
-          <Route path="success" element={<Success />} />
-          <Route path="forgot-password" element={<ForgotPassword />} />
-          <Route path="forgot-password/verify" element={<ForgotPasswordVerify />} />
-          <Route path="forgot-password/new" element={<ForgotPasswordNew />} />
-        </Routes>
-      </div>
-
-      {showBack && (
-        <div className="auth-footer">
-          <button type="button" className="back-pill" onClick={() => navigate(-1)}>
-            <ChevronLeft size={16} aria-hidden="true" />
-            Go Back
-          </button>
-        </div>
+      {hasAside && (
+        <aside className="auth-aside">
+          <button type="button" className="brand-logo" onClick={() => navigate('/')}>Doc<span>Connect</span></button>
+          <WelcomeHero3D />
+          <p>Shifts, pay, renewals and peers for verified doctors, and the hospitals that hire them.</p>
+        </aside>
       )}
+      <main className="auth-main">
+        <div className="auth-content scroll-y">
+          <Routes>
+            <Route path="identify" element={<Identify />} />
+            <Route path="check" element={<CheckAccount />} />
+            <Route path="password" element={<EnterPassword />} />
+            <Route path="verify" element={<VerifyOTP />} />
+            <Route path="create-password" element={<CreatePassword />} />
+            <Route path="account-type" element={<AccountType />} />
+            <Route path="doctor-setup/*" element={<DoctorSetup />} />
+            <Route path="hospital-setup/*" element={<HospitalSetup />} />
+            <Route path="success" element={<Success />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="forgot-password/verify" element={<ForgotPasswordVerify />} />
+            <Route path="forgot-password/new" element={<ForgotPasswordNew />} />
+          </Routes>
+        </div>
+
+        {showBack && (
+          <div className="auth-footer">
+            <button type="button" className="back-pill" onClick={() => navigate(-1)}>
+              <ChevronLeft size={16} aria-hidden="true" />
+              Go Back
+            </button>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Check, FileText, Plus, Upload, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, TopBar } from '../../components/doctor/Primitives';
-import { JOBS, ME } from '../../data/doctorData';
+import { useMe } from '../../context/selectors';
+import { JOBS } from '../../data/doctorData';
 
 const STEPS = ['Basic Info', 'Resume', 'Review'] as const;
 
@@ -32,6 +33,7 @@ const Stepper = ({ current }: { current: number }) => (
 const ApplyJob = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const me = useMe();
   const job = JOBS.find((j) => j.id === id);
 
   const [step, setStep] = useState(0);
@@ -58,12 +60,12 @@ const ApplyJob = () => {
     ]);
   };
   const [form, setForm] = useState({
-    name: ME.name,
+    name: me.name,
     email: 'farhana.islam@gmail.com',
     phone: '+880 1712 345678',
     location: 'Dhaka, Bangladesh',
     experience: '6 Years',
-    position: ME.title,
+    position: me.title,
     notice: '30 Days',
   });
 

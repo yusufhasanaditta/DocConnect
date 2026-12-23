@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
+import { useAppState } from '../../context/AppStateContext';
+import { useToast } from '../../hooks/useToast';
+import { formatShift, toDateKey } from '../../lib/schedule';
 import { DEPARTMENTS } from '../../data/hospitalData';
 
 const PostLocum = () => {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { update } = useAppState();
   const [form, setForm] = useState({
     role: '',
     department: '',
@@ -18,7 +23,18 @@ const PostLocum = () => {
   const [urgent, setUrgent] = useState(false);
 
   const set = <K extends keyof typeof form>(k: K, v: string) => setForm({ ...form, [k]: v });
-  const ready = form.role.trim() !== '' && form.department !== '' && form.date !== '';
+  const ready = form.role.trim() !== '' && form.department !== '' && form.date !== '' && form.start !== '' && form.end !== '' && form.start !== form.end;
+  const post = () => {
+    update((s) => ({
+      hospitalLocums: [{
+        id: crypto.randomUUID(), role: form.role.trim(), department: form.department,
+        when: formatShift({ date: form.date, start: form.start, end: form.end }), rate: form.rate.trim() || 'Rate to be agreed',
+        responses: 0, urgent, state: 'Active',
+      }, ...s.hospitalLocums],
+    }));
+    toast('Locum request posted');
+    navigate('/hospital/locum');
+  };
 
   return (
     <>
@@ -51,7 +67,7 @@ const PostLocum = () => {
 
           <div className="form-group">
             <label className="form-label" htmlFor="pl-date">Date</label>
-            <input id="pl-date" type="date" className="form-input" value={form.date} onChange={(e) => set('date', e.target.value)} />
+            <input id="pl-date" type="date" min={toDateKey(new Date())} className="form-input" value={form.date} onChange={(e) => set('date', e.target.value)} />
           </div>
 
           <div className="two-col">
@@ -108,15 +124,14 @@ const PostLocum = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate(-1)}>
           Cancel
         </button>
         <button
           type="button"
           className="btn-primary"
-          style={{ flex: 2 }}
           disabled={!ready}
-          onClick={() => navigate('/hospital/locum')}
+          onClick={post}
         >
           Post Request
         </button>

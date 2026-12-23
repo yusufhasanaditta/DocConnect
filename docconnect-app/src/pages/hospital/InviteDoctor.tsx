@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Check, MailOpen, Search } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Avatar, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
-import { DOCTORS } from '../../data/doctorData';
-import { HOSPITAL, HOSPITAL_JOBS } from '../../data/hospitalData';
+import { useDiscoverableDoctors, useHospital, useHospitalJobs } from '../../context/selectors';
+import { findDoctor } from '../../data/directoryData';
+import { useToast } from '../../hooks/useToast';
 
 const MAX = 200;
 
@@ -14,16 +15,19 @@ const InviteDoctor = () => {
   const [params] = useSearchParams();
   const preset = params.get('doctor');
 
-  const openJobs = HOSPITAL_JOBS.filter((j) => j.state === 'Active');
+  const toast = useToast();
+  const hospital = useHospital();
+  const doctors = useDiscoverableDoctors();
+  const openJobs = useHospitalJobs().filter((j) => j.state === 'Active');
   const [doctorId, setDoctorId] = useState(preset ?? '');
   const [jobId, setJobId] = useState(openJobs[0]?.id ?? '');
   const [note, setNote] = useState('');
   const [query, setQuery] = useState('');
 
-  const doctor = DOCTORS.find((d) => d.id === doctorId);
+  const doctor = doctors.find((d) => d.id === doctorId) ?? findDoctor(doctorId);
   const job = openJobs.find((j) => j.id === jobId);
   const matches = query
-    ? DOCTORS.filter((d) => d.name.toLowerCase().includes(query.toLowerCase())).slice(0, 4)
+    ? doctors.filter((d) => d.name.toLowerCase().includes(query.toLowerCase())).slice(0, 4)
     : [];
 
   return (
@@ -52,10 +56,10 @@ const InviteDoctor = () => {
               onClick={() => setJobId(j.id)}
               aria-pressed={jobId === j.id}
             >
-              <Avatar src={HOSPITAL.logo} name={HOSPITAL.name} size={38} hospital />
+              <Avatar src={hospital.logo} name={hospital.name} size={38} hospital />
               <span className="option-body">
                 <span className="option-name">{j.title}</span>
-                <span className="option-note">{j.department} Department &middot; {j.type}</span>
+                <span className="option-note">{j.department} Department, {j.type}</span>
               </span>
               <span className="option-mark">{jobId === j.id ? <Check size={13} strokeWidth={3} /> : null}</span>
             </button>
@@ -70,7 +74,7 @@ const InviteDoctor = () => {
                   {doctor.name}
                   <Verified size={13} />
                 </p>
-                <p className="applicant-meta">{doctor.specialty} &middot; {doctor.years} yrs</p>
+                <p className="applicant-meta">{doctor.specialty}, {doctor.years} yrs</p>
               </div>
               <button type="button" className="section-action" onClick={() => setDoctorId('')}>
                 Change
@@ -125,15 +129,14 @@ const InviteDoctor = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate(-1)}>
           Cancel
         </button>
         <button
           type="button"
           className="btn-primary"
-          style={{ flex: 2 }}
           disabled={!doctor || !job}
-          onClick={() => navigate('/hospital/doctors')}
+          onClick={() => { toast(`Invitation sent to ${doctor?.name}`); navigate('/hospital/doctors'); }}
         >
           Send Invitation
         </button>

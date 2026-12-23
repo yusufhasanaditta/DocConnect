@@ -35,13 +35,17 @@ the repo root. The client refers to screens by number from these:
 
 ## 2. Current state
 
-Front-end only. **There is no backend, no API and no persistence** — every
-screen renders from fixture modules in `src/data/`. Nothing survives a reload.
+Front-end only. **There is no backend and no API.** Screens start from fixture
+modules in `src/data/`; what a person changes is kept in this browser under the
+localStorage key `docconnect.state.v1`. The shape, defaults and a guard for
+every key are in `src/context/appState.ts`; read and write through the hooks in
+`src/context/selectors.ts`. Doctor and hospital share one browser's data, so
+nothing travels between two devices yet.
 
 | Phase | Status |
 |---|---|
 | **1 — Auth & onboarding** | Built. 14 screens. |
-| **2 — Doctor app** | Built. 26 routes under `/app/*`. |
+| **2 — Doctor app** | Built. 28 routes under `/app/*`. |
 | **3 — Hospital panel** | Built. 28 routes under `/hospital/*`. |
 | **4 — Backend / API** | **Not started.** |
 
@@ -114,7 +118,13 @@ These were each fixed after a real bug. Re-introducing them re-introduces the bu
 
 - `body` and `.app-container` are **fixed height in `dvh`, never `vh`**.
   `100vh` exceeds the visible area on mobile and pushes content off-screen.
-- Desktop card is `calc(100dvh - 60px)` to account for its 30px margins.
+- `/`, `/auth`, `/app` and `/hospital` fill the window (`.app-container--wide`).
+  Only `/verify/:bmdc` and the 404 page stay a small card.
+- `components/shared/AppShell.tsx` + `Workspace.css` own the layout steps:
+  under 768px bottom tabs; 768px icon rail and centred dialogs; 1024px labelled
+  sidebar and split inbox. `useHasSidebar` / `useIsDesktop` match them in code.
+- A list or grid screen adds `screen--wide`; everything else keeps a readable
+  centred measure through `--gutter`.
 - Each screen has **exactly one scroll region** — `.scroll-y` (doctor auth) or
   `.screen` (both apps): `flex: 1 1 auto; min-height: 0; overflow-y: auto`.
   **The `min-height: 0` is load-bearing** — without it a flex child refuses to
@@ -147,10 +157,11 @@ add its pattern.
 
 ### 5.4 Route transitions are mandatory
 
-Both apps wrap `<Routes>` in `<div className="route-view" key={pathname}>`. The
+`AppShell` wraps the routes in `<main className="route-view" key={pathname}>`. The
 key forces a remount on every navigation so the entrance animation replays —
 forward, back and tab switches alike. Sections and cards stagger behind it in
-reading order. `prefers-reduced-motion` disables all of it.
+reading order. On a phone, going deeper slides in from the right and going back
+from the left; wider screens only fade. `prefers-reduced-motion` disables it.
 
 **Never remove the `key`.** Without it the content swaps instantly and the page
 reads as broken.
@@ -182,7 +193,7 @@ Read `MUST_READ.md` — it is binding. Summary:
 - **Cleanup before finishing** — no unused imports, dead code, `console.log`,
   or commented-out blocks. `npm run lint` must be clean.
 - **Components stay small.** Past ~200 lines, split it.
-- **Mobile-first, `max-width: 440px`.** Never break the container on desktop.
+- **Three layouts, phone first.** Check 390px, 820px and 1440px (§5.1).
 - **Touch targets ≥ 44px.** Inline text links inside a sentence are the one
   exemption.
 - **Conventional commits** — `feat:`, `fix:`, `style:`, `chore:`, `docs:`.
@@ -302,7 +313,7 @@ tracked file. Filter it out of any command output you paste:
 
 ## 9. Route map
 
-### Doctor app — `/app/*` (26 routes)
+### Doctor app — `/app/*`
 
 | Route | Screen |
 |---|---|
@@ -314,7 +325,8 @@ tracked file. Filter it out of any command output you paste:
 | `/app/jobs` · `/app/jobs/:id` · `/app/jobs/:id/apply` · `/app/submitted` | Jobs & apply |
 | `/app/applications` · `/app/applications/:id` | My applications |
 | `/app/profile` · `/app/profile/edit` · `/app/availability` | Profile |
-| `/app/locum` · `/app/cme` · `/app/saved` | Locum · CME · Saved |
+| `/app/locum` · `/app/schedule` · `/app/pay` | Locum · Schedule · Shift pay |
+| `/app/renewals` · `/app/cme` · `/app/saved` | Renewals · CME · Saved |
 | `/app/hospital/:id` | Hospital public profile |
 | `/app/settings` · `/app/help` | Settings · Help |
 
@@ -348,10 +360,7 @@ tracked file. Filter it out of any command output you paste:
 
 1. **Backend.** Everything is fixtures. `src/data/` is the seam — swap those
    modules for API calls and the UI needs almost no change.
-2. **Code splitting.** The bundle is ~508 KB (136 KB gzipped); both apps load
-   eagerly. Route-level `React.lazy` would roughly halve the initial load.
-3. **Platform Admin** — the third role in `docconnect_plan.md`: BMDC/licence
-   verification queue, moderation, disputes. Not designed yet.
-4. **Real uploads.** Photo pickers use a sample library, not the device.
-5. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
+2. **Reminders.** Renewals and late pay show inside the app only. Email or push
+   needs a server.
+3. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
    it renders as spaced-out letters, and the Pages link in it is dead (§7).

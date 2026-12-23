@@ -1,0 +1,60 @@
+/* Hospital-only layouts above phone width. The shared shell is Workspace.css. */
+
+/* Hiring board ------------------------------------------------------------- */
+.board-search { margin: 12px 0 16px; }
+.kanban { display: grid; grid-template-columns: repeat(5, minmax(184px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.kanban-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 420px;
+  padding: 12px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--secondary-color);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.kanban-col.is-over { border-color: var(--primary-color); background: var(--primary-light); }
+.kanban-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 4px; }
+.kanban-count { font-size: 13px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.kanban-card { border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); cursor: grab; }
+.kanban-card:active { cursor: grabbing; }
+.kanban-main { display: flex; gap: 8px; width: 100%; padding: 12px 12px 4px; text-align: left; }
+.kanban-main > span { min-width: 0; }
+.kanban-name { display: block; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.kanban-meta { display: block; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.kanban-actions { display: flex; justify-content: space-between; padding: 0 4px; }
+.kanban-empty { padding: 24px 8px; font-size: 12px; text-align: center; color: var(--text-secondary); }
+
+@media (min-width: 1024px) {
+  /* Dashboard: feed on the left, what needs attention on the right. */
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas: 'hero hero' 'feed compose' 'feed urgent' 'feed doctors';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 24px;
+    align-content: start;
+    padding: 24px max(24px, calc((100% - 1240px) / 2));
+  }
+  .hospital-app .dash { --gutter: 24px; }
+  .dash .home-hero {
+    grid-area: hero;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    column-gap: 24px;
+    align-items: center;
+    padding: 24px;
+    border: 1px solid var(--hosp-line);
+    border-radius: 20px;
+  }
+  .dash .home-hero > .home-section { grid-column: 1 / -1; }
+  .dash .greeting-row { padding: 8px; }
+  .dash .home-section.screen-pad { padding: 0; }
+  .dash .dash-feed { grid-area: feed; }
+  .dash .dash-feed > .screen-pad { padding: 0; }
+  .dash .dash-compose { grid-area: compose; }
+  .dash .dash-urgent { grid-area: urgent; }
+  .dash .dash-doctors { grid-area: doctors; }
+  .dash .dash-doctors .hscroll { flex-wrap: wrap; overflow: visible; }
+}

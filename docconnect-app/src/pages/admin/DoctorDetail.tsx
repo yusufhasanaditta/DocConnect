@@ -6,8 +6,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import { BarsV } from '../../components/admin/Charts';
 import {
-  DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast, toneFor,
+  DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast,
 } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import {
   ADMIN_ACTIVITY, ADMIN_POSTS, ADMIN_REPORTS, ADMIN_USERS, type AccountStatus, type AdminUser,
 } from '../../data/adminData';

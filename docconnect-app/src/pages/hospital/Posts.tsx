@@ -1,89 +1,91 @@
 import { useState } from 'react';
-import { Heart, MessageSquare, MoreHorizontal, Plus, Share2 } from 'lucide-react';
+import { Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, EmptyState, FilterChips, TopBar, Verified } from '../../components/doctor/Primitives';
-import { HOSPITAL, HOSPITAL_POSTS, type PostState } from '../../data/hospitalData';
+import OptionSheet from '../../components/shared/OptionSheet';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospital } from '../../context/selectors';
+import type { HospitalPost, PostState } from '../../data/hospitalData';
+import { useToast } from '../../hooks/useToast';
 
 const STATES: readonly PostState[] = ['Published', 'Draft'];
+const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 const Posts = () => {
   const navigate = useNavigate();
-  const [state, setState] = useState<PostState | null>(null);
+  const toast = useToast();
+  const hospital = useHospital();
+  const { state, update } = useAppState();
+  const [filter, setFilter] = useState<PostState | null>(null);
+  const [menuFor, setMenuFor] = useState<HospitalPost | null>(null);
 
-  const results = HOSPITAL_POSTS.filter((p) => state === null || p.state === state);
-  const published = HOSPITAL_POSTS.filter((p) => p.state === 'Published').length;
+  const posts = state.hospitalPosts;
+  const results = posts.filter((p) => filter === null || p.state === filter);
+
+  const edit = (p: HospitalPost) => navigate(`/hospital/posts/new?edit=${p.id}`);
+  const setPostState = (id: string, next: PostState) => {
+    update((s) => ({
+      hospitalPosts: s.hospitalPosts.map((p) =>
+        (p.id === id ? { ...p, state: next, date: next === 'Draft' ? `Saved ${today()}` : today() } : p)),
+    }));
+    toast(next === 'Published' ? 'Post published' : 'Moved to drafts');
+  };
+  const remove = (id: string) => {
+    update((s) => ({ hospitalPosts: s.hospitalPosts.filter((p) => p.id !== id) }));
+    toast('Post deleted');
+  };
 
   return (
     <>
-      <div className="screen">
-        <TopBar title="Hospital Posts" subtitle={`${published} published`} />
+      <div className="screen screen--wide">
+        <TopBar title="Hospital Posts" subtitle={`${posts.filter((p) => p.state === 'Published').length} published`} />
 
-        <div className="screen-pad" style={{ paddingTop: 14 }}>
-          <div style={{ marginBottom: 14 }}>
-            <FilterChips options={STATES} active={state} onChange={setState} allLabel={`All (${HOSPITAL_POSTS.length})`} />
-          </div>
+        <div className="screen-pad screen-top">
+          <FilterChips options={STATES} active={filter} onChange={setFilter} allLabel={`All (${posts.length})`} />
 
           {results.length ? (
             <div className="card-list">
               {results.map((p) => (
-                <article key={p.id} className="fb-post" style={{ borderRadius: 16, border: '1px solid var(--border-color)' }}>
+                <article key={p.id} className="fb-post fb-post--card">
                   <header className="fb-head">
-                    <Avatar src={HOSPITAL.logo} name={HOSPITAL.name} size={42} hospital />
+                    <Avatar src={hospital.logo} name={hospital.name} size={42} hospital />
                     <div className="fb-head-body">
-                      <p className="fb-author" style={{ display: 'flex' }}>
-                        {HOSPITAL.name}
-                        <Verified size={14} />
-                      </p>
-                      <p className="fb-meta">
-                        {p.kind} &middot; {p.date}
-                      </p>
+                      <p className="fb-author">{hospital.name}<Verified size={14} /></p>
+                      <p className="fb-meta">{p.kind}, {p.date}</p>
                     </div>
                     {p.state === 'Draft' ? <span className="tag tone-muted">Draft</span> : null}
-                    <button type="button" className="icon-btn" aria-label="Post options">
+                    <button type="button" className="icon-btn" aria-label={`Options for ${p.kind} post`} onClick={() => setMenuFor(p)}>
                       <MoreHorizontal size={19} />
                     </button>
                   </header>
 
-                  <div className="fb-content">
-                    <p className="fb-text is-open">{p.body}</p>
-                  </div>
+                  <div className="fb-content"><p className="fb-text is-open">{p.body}</p></div>
 
                   {p.images.length > 0 && (
                     <div className={`post-gallery count-${Math.min(p.images.length, 3)}`}>
-                      {p.images.slice(0, 3).map((src) => (
-                        <img key={src} src={src} alt="" aria-hidden="true" loading="lazy" />
-                      ))}
+                      {p.images.slice(0, 3).map((src) => <img key={src} src={src} alt="" loading="lazy" />)}
                     </div>
                   )}
 
-                  {p.state === 'Published' ? (
-                    <footer className="fb-actions">
-                      <span className="fb-action">
-                        <Heart size={17} aria-hidden="true" /> {p.likes}
-                      </span>
-                      <span className="fb-action">
-                        <MessageSquare size={17} aria-hidden="true" /> {p.comments}
-                      </span>
-                      <span className="fb-action">
-                        <Share2 size={17} aria-hidden="true" /> Share
-                      </span>
-                      <button type="button" className="fb-action" onClick={() => navigate('/hospital/posts/new')}>
-                        Edit
-                      </button>
-                    </footer>
-                  ) : (
-                    <footer className="fb-actions">
-                      <button type="button" className="fb-action" onClick={() => navigate('/hospital/posts/new')}>
-                        Continue editing
-                      </button>
-                      <button type="button" className="fb-action">Publish</button>
-                    </footer>
-                  )}
+                  <footer className="fb-actions">
+                    {p.state === 'Published' ? (
+                      <>
+                        <span className="fb-action"><Heart size={17} aria-hidden="true" /> {p.likes}<span className="sr-only"> likes</span></span>
+                        <span className="fb-action"><MessageSquare size={17} aria-hidden="true" /> {p.comments}<span className="sr-only"> comments</span></span>
+                        <button type="button" className="fb-action" onClick={() => edit(p)}>Edit</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="fb-action" onClick={() => edit(p)}>Continue editing</button>
+                        <button type="button" className="fb-action" onClick={() => setPostState(p.id, 'Published')}>Publish</button>
+                      </>
+                    )}
+                  </footer>
                 </article>
               ))}
             </div>
           ) : (
-            <EmptyState icon={<Plus size={26} />} title="No posts yet" note="Share an update with the medical community." />
+            <EmptyState icon={<Plus size={26} />} title="No posts here" note="Share an update with the medical community." />
           )}
         </div>
       </div>
@@ -93,6 +95,20 @@ const Posts = () => {
           <Plus size={18} aria-hidden="true" /> Create a Post
         </button>
       </div>
+
+      {menuFor && (
+        <OptionSheet
+          title="Post options"
+          onClose={() => setMenuFor(null)}
+          options={[
+            { label: 'Edit post', Icon: Pencil, run: () => edit(menuFor) },
+            menuFor.state === 'Draft'
+              ? { label: 'Publish', Icon: Send, run: () => setPostState(menuFor.id, 'Published') }
+              : { label: 'Move to drafts', Icon: Undo2, run: () => setPostState(menuFor.id, 'Draft') },
+            { label: 'Delete post', Icon: Trash2, danger: true, run: () => remove(menuFor.id) },
+          ]}
+        />
+      )}
     </>
   );
 };

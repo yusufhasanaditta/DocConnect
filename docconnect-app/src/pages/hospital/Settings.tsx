@@ -1,17 +1,17 @@
-import { useState } from 'react';
 import {
   BarChart3, Bell, Building2, ChevronRight, CircleHelp, CreditCard, FileText,
   Lock, LogOut, Mail, ShieldCheck, Stethoscope, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, TopBar, Verified } from '../../components/doctor/Primitives';
-import { HOSPITAL } from '../../data/hospitalData';
+import { useHospital, useSwitch } from '../../context/selectors';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const [pushOn, setPushOn] = useState(true);
-  const [emailOn, setEmailOn] = useState(true);
-  const [publicProfile, setPublicProfile] = useState(true);
+  const hospital = useHospital();
+  const [pushOn, togglePush] = useSwitch('hospital.push');
+  const [emailOn, toggleEmail] = useSwitch('hospital.email');
+  const [publicProfile, togglePublic] = useSwitch('hospital.public');
 
   return (
     <div className="screen">
@@ -24,14 +24,14 @@ const Settings = () => {
           onClick={() => navigate('/hospital/profile')}
           style={{ padding: 14, gap: 14 }}
         >
-          <Avatar src={HOSPITAL.logo} name={HOSPITAL.name} size={50} hospital />
+          <Avatar src={hospital.logo} name={hospital.name} size={50} hospital />
           <span style={{ flex: 1, textAlign: 'left' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 15, fontWeight: 700 }}>
-              {HOSPITAL.name}
+              {hospital.name}
               <Verified size={15} />
             </span>
             <span style={{ display: 'block', fontSize: 12.5, color: 'var(--text-secondary)', fontWeight: 400 }}>
-              {HOSPITAL.role} &middot; ID {HOSPITAL.id}
+              {hospital.role}, ID {hospital.id}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
@@ -82,12 +82,12 @@ const Settings = () => {
         </button>
 
         <p className="settings-label">Preferences</p>
-        <button type="button" className="settings-row" onClick={() => setPushOn(!pushOn)} aria-pressed={pushOn}>
+        <button type="button" className="settings-row" onClick={togglePush} aria-pressed={pushOn}>
           <Bell size={18} aria-hidden="true" />
           <span>Push Notifications</span>
           <span className={`toggle${pushOn ? ' is-on' : ''}`} aria-hidden="true" />
         </button>
-        <button type="button" className="settings-row" onClick={() => setEmailOn(!emailOn)} aria-pressed={emailOn}>
+        <button type="button" className="settings-row" onClick={toggleEmail} aria-pressed={emailOn}>
           <Mail size={18} aria-hidden="true" />
           <span>Email Digest</span>
           <span className={`toggle${emailOn ? ' is-on' : ''}`} aria-hidden="true" />
@@ -95,7 +95,7 @@ const Settings = () => {
         <button
           type="button"
           className="settings-row"
-          onClick={() => setPublicProfile(!publicProfile)}
+          onClick={togglePublic}
           aria-pressed={publicProfile}
         >
           <ShieldCheck size={18} aria-hidden="true" />

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Check, Star, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Funnel } from '../../components/admin/Charts';
-import { DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast, toneFor } from '../../components/admin/ui';
+import { DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_JOBS, type AdminJob, type JobStatus } from '../../data/adminData';
 
 const TABS = ['Overview', 'Pipeline', 'Moderation'];

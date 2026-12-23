@@ -37,7 +37,7 @@ const Team = () => {
 
   return (
     <>
-      <div className="screen">
+      <div className="screen screen--wide">
         <TopBar
           title="Team Members"
           subtitle={`${members.length} people`}

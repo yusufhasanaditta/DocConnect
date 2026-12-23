@@ -1,20 +1,29 @@
 import { useState } from 'react';
 import { Check, MessageCircle, SquarePen, Users } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, EmptyState, FilterChips, SearchField, TopBar, Verified } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
+import Tabs from '../../components/doctor/Tabs';
+import { useInbox } from '../../context/selectors';
 import { DOCTORS } from '../../data/doctorData';
 import { HOSPITAL_CONVERSATIONS, TEAM } from '../../data/hospitalData';
 
 const FILTERS = ['Unread', 'Applicants', 'Team'] as const;
 
+const MODES = [
+  { id: 'chat', label: 'Direct message', Icon: MessageCircle },
+  { id: 'group', label: 'New group', Icon: Users },
+] as const;
+
 const PEOPLE = [
   ...DOCTORS.map((d) => ({ id: d.id, name: d.name, avatar: d.avatar, sub: d.specialty, kind: 'Doctor' as const })),
-  ...TEAM.map((t) => ({ id: t.id, name: t.name, avatar: t.avatar, sub: `${t.role} · Team`, kind: 'Team' as const })),
+  ...TEAM.map((t) => ({ id: t.id, name: t.name, avatar: t.avatar, sub: `${t.role}, team`, kind: 'Team' as const })),
 ];
 
 const Messages = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { unreadIn, unreadConversations: unread } = useInbox('hospital');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<(typeof FILTERS)[number] | null>(null);
 
@@ -25,13 +34,11 @@ const Messages = () => {
 
   const results = HOSPITAL_CONVERSATIONS.filter((c) => {
     if (!`${c.name} ${c.preview}`.toLowerCase().includes(query.toLowerCase())) return false;
-    if (filter === 'Unread') return c.unread > 0;
+    if (filter === 'Unread') return unreadIn(c.id) > 0;
     if (filter === 'Applicants') return c.group === 'Applicants';
     if (filter === 'Team') return c.group === 'Team';
     return true;
   });
-
-  const unread = HOSPITAL_CONVERSATIONS.filter((c) => c.unread > 0).length;
 
   const openCompose = () => {
     setMode('chat');
@@ -79,7 +86,7 @@ const Messages = () => {
 
         {results.length ? (
           results.map((c) => (
-            <button key={c.id} type="button" className="conv-row" onClick={() => navigate(`/hospital/chat/${c.id}`)}>
+            <button key={c.id} type="button" className="conv-row" aria-current={pathname === `/hospital/chat/${c.id}` || undefined} onClick={() => navigate(`/hospital/chat/${c.id}`)}>
               <Avatar src={c.avatar} name={c.name} size={48} hospital={Boolean(c.isTeam)} />
               <span className="conv-body">
                 <span className="conv-top">
@@ -91,7 +98,7 @@ const Messages = () => {
                 </span>
                 <span className="conv-preview">{c.preview}</span>
               </span>
-              {c.unread ? <span className="conv-unread">{c.unread}</span> : null}
+              {unreadIn(c.id) ? <span className="conv-unread">{unreadIn(c.id)}<span className="sr-only"> unread</span></span> : null}
             </button>
           ))
         ) : (
@@ -120,26 +127,7 @@ const Messages = () => {
             ) : undefined
           }
         >
-          <div className="seg-toggle" role="tablist" aria-label="Compose type">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'chat'}
-              className={`seg-toggle-btn${mode === 'chat' ? ' is-active' : ''}`}
-              onClick={() => setMode('chat')}
-            >
-              <MessageCircle size={15} aria-hidden="true" /> Direct
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'group'}
-              className={`seg-toggle-btn${mode === 'group' ? ' is-active' : ''}`}
-              onClick={() => setMode('group')}
-            >
-              <Users size={15} aria-hidden="true" /> Group
-            </button>
-          </div>
+          <Tabs options={MODES} value={mode} onChange={setMode} label="Compose type" />
 
           {mode === 'group' && (
             <div className="form-group" style={{ marginTop: 14 }}>

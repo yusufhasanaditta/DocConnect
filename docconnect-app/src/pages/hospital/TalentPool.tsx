@@ -1,83 +1,36 @@
 import { useState } from 'react';
-import { Bookmark, MessageCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Avatar, EmptyState, FilterChips, SearchField, StatusPill, TopBar, Verified,
-} from '../../components/doctor/Primitives';
-import { DOCTORS } from '../../data/doctorData';
-import { SAVED_DOCTOR_IDS } from '../../data/hospitalData';
+import { Bookmark } from 'lucide-react';
+import { EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
+import RecruitCard from '../../components/hospital/RecruitCard';
+import { useAppState } from '../../context/AppStateContext';
+import { useDiscoverableDoctors } from '../../context/selectors';
 
-const VIEWS = ['Open to work', 'Recently viewed'] as const;
+const VIEWS = ['Open to work', 'Open to locum'] as const;
+const STATUS = { 'Open to work': 'open', 'Open to locum': 'locum' } as const;
 
 const TalentPool = () => {
-  const navigate = useNavigate();
+  const { state } = useAppState();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<(typeof VIEWS)[number] | null>(null);
-  const [saved, setSaved] = useState<string[]>(SAVED_DOCTOR_IDS);
 
-  const pool = DOCTORS.filter((d) => saved.includes(d.id));
-  const results = pool.filter((d) => {
-    if (!`${d.name} ${d.specialty}`.toLowerCase().includes(query.toLowerCase())) return false;
-    if (view === 'Open to work') return d.availability !== 'employed';
-    return true;
-  });
+  const pool = useDiscoverableDoctors().filter((d) => state.savedDoctors.includes(d.id));
+  const results = pool.filter((d) =>
+    `${d.name} ${d.specialty}`.toLowerCase().includes(query.trim().toLowerCase())
+    && (!view || d.availability === STATUS[view]));
 
   return (
-    <div className="screen">
-      <TopBar title="Talent Pool" subtitle={`${pool.length} saved doctors`} />
-
-      <div className="screen-pad" style={{ paddingTop: 14 }}>
-        <SearchField placeholder="Search your talent pool..." value={query} onChange={setQuery} />
-
-        <div style={{ margin: '12px 0 16px' }}>
-          <FilterChips options={VIEWS} active={view} onChange={setView} allLabel={`All (${pool.length})`} />
-        </div>
-
+    <div className="screen screen--wide">
+      <TopBar title="Talent Pool" subtitle={`${pool.length} saved ${pool.length === 1 ? 'doctor' : 'doctors'}`} />
+      <div className="screen-pad screen-top">
+        <SearchField placeholder="Search your talent pool" value={query} onChange={setQuery} />
+        <FilterChips options={VIEWS} active={view} onChange={setView} allLabel={`All (${pool.length})`} />
         {results.length ? (
-          <div className="card-list">
-            {results.map((d) => (
-              <article key={d.id} className="doctor-card">
-                <button
-                  type="button"
-                  className="doctor-card-main"
-                  onClick={() => navigate(`/hospital/doctors/${d.id}`)}
-                >
-                  <Avatar src={d.avatar} name={d.name} size={52} />
-                  <span className="doctor-card-body">
-                    <span className="doctor-card-name">
-                      {d.name}
-                      <Verified />
-                    </span>
-                    <span className="doctor-card-meta">{d.specialty} &middot; {d.years} yrs</span>
-                    <StatusPill status={d.availability} />
-                  </span>
-                </button>
-                <div className="doctor-card-actions">
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--accent"
-                    onClick={() => setSaved(saved.filter((s) => s !== d.id))}
-                    aria-label={`Remove ${d.name} from talent pool`}
-                  >
-                    <Bookmark size={19} fill="currentColor" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => navigate(`/hospital/chat/${d.id}`)}
-                    aria-label={`Message ${d.name}`}
-                  >
-                    <MessageCircle size={19} />
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+          <div className="card-list">{results.map((d) => <RecruitCard key={d.id} doctor={d} />)}</div>
         ) : (
           <EmptyState
             icon={<Bookmark size={26} />}
-            title="Talent pool is empty"
-            note="Save a doctor from Find Doctors and they will appear here."
+            title={pool.length ? 'No saved doctors match' : 'Talent pool is empty'}
+            note={pool.length ? 'Try another filter or clear the search.' : 'Save a doctor from Find Doctors and they will appear here.'}
           />
         )}
       </div>

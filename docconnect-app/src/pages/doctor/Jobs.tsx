@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Briefcase, FileText, Search } from 'lucide-react';
+import { Bookmark, Briefcase, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
 import { JobCard } from '../../components/doctor/Cards';
@@ -18,7 +18,7 @@ const Jobs = () => {
   });
 
   return (
-    <div className="screen">
+    <div className="screen screen--wide">
       <TopBar
         title="Jobs"
         right={
@@ -26,8 +26,8 @@ const Jobs = () => {
             <button type="button" className="icon-btn" onClick={() => navigate('/app/applications')} aria-label="My applications">
               <FileText size={20} />
             </button>
-            <button type="button" className="icon-btn" aria-label="Search jobs">
-              <Search size={20} />
+            <button type="button" className="icon-btn" onClick={() => navigate('/app/saved')} aria-label="Saved jobs">
+              <Bookmark size={20} />
             </button>
           </>
         }

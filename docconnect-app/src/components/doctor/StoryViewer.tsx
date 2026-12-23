@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialog } from '../../hooks/useDialog';
+import { useReducedMotion } from '../../hooks/useMediaQuery';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Pause, X } from 'lucide-react';
+import { ChevronRight, Pause, Play, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Verified } from './Primitives';
 import { KIND_LABEL, type Spotlight } from '../../data/spotlightData';
@@ -22,7 +24,9 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
   const [index, setIndex] = useState(startIndex);
   const [slide, setSlide] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // Auto-advancing slides are motion too: start paused when it is unwanted.
+  const [paused, setPaused] = useState(useReducedMotion());
+  const dialogRef = useDialog<HTMLDivElement>(onClose);
   const touchStart = useRef<number | null>(null);
 
   const story = items[index];
@@ -76,16 +80,15 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
     return () => window.clearInterval(timer);
   }, [paused, next]);
 
-  // Arrow keys and Escape, so the viewer works on a desktop too.
+  // Arrow keys, so the viewer works on a desktop too.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, prev, onClose]);
+  }, [next, prev]);
 
   const frame = frames[slide];
 
@@ -96,10 +99,12 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="story-viewer"
       role="dialog"
       aria-modal="true"
-      aria-label={`${story.title} spotlight`}
+      aria-label={`${story.title} story`}
       onTouchStart={(e) => { touchStart.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchStart.current === null) return;
@@ -109,13 +114,9 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
       }}
     >
       {/* Ken Burns drift keeps a still photo feeling alive between frames. */}
-      <img
-        key={`${story.id}-${slide}`}
-        className="story-image"
-        src={frame.image}
-        alt=""
-        aria-hidden="true"
-      />
+      {frame.image
+        ? <img key={`${story.id}-${slide}`} className="story-image" src={frame.image} alt="" />
+        : <span className="story-image" style={{ background: frame.background }} aria-hidden="true" />}
       <span className="story-scrim" aria-hidden="true" />
 
       <div className="story-progress">
@@ -123,7 +124,7 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
           <span key={i} className="story-progress-track">
             <span
               className="story-progress-fill"
-              style={{ width: i < slide ? '100%' : i === slide ? `${(elapsed / SLIDE_MS) * 100}%` : '0%' }}
+              style={{ transform: `scaleX(${i < slide ? 1 : i === slide ? elapsed / SLIDE_MS : 0})` }}
             />
           </span>
         ))}
@@ -151,9 +152,9 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
           onClick={() => setPaused(!paused)}
           aria-label={paused ? 'Play' : 'Pause'}
         >
-          {paused ? <ChevronRight size={20} /> : <Pause size={18} />}
+          {paused ? <Play size={18} /> : <Pause size={18} />}
         </button>
-        <button type="button" className="icon-btn story-ctrl" onClick={onClose} aria-label="Close spotlight">
+        <button type="button" className="icon-btn story-ctrl" onClick={onClose} aria-label="Close story">
           <X size={22} />
         </button>
       </header>
@@ -165,7 +166,7 @@ const StoryViewer = ({ items, startIndex, onClose }: StoryViewerProps) => {
       <footer className="story-foot">
         <span className={`story-chip kind-${story.kind}`}>{story.badge}</span>
         <h2 className="story-headline">{frame.headline}</h2>
-        <p className="story-body">{frame.body}</p>
+        {frame.body ? <p className="story-body">{frame.body}</p> : null}
         <button type="button" className="story-cta" onClick={act}>
           {story.cta.label}
           <ChevronRight size={18} aria-hidden="true" />

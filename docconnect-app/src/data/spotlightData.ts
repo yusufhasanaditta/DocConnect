@@ -1,4 +1,4 @@
-import { AVATARS } from './doctorData';
+import { AVATARS, STORIES } from './doctorData';
 
 /** Spotlight is a story rail, not a doctor list. A card can be a doctor, a
  *  hospital announcement, a health camp, a CME course or a sponsored ad, and
@@ -29,7 +29,9 @@ export const IMG = {
 export type SpotlightKind = 'doctor' | 'hospital' | 'camp' | 'course' | 'ad';
 
 export interface SpotlightSlide {
+  /** Photo address. Empty when the slide is a plain `background`. */
   image: string;
+  background?: string;
   headline: string;
   body: string;
 }
@@ -240,6 +242,37 @@ export const SPOTLIGHTS: Spotlight[] = [
   },
 ];
 
+const STORY_DETAIL: Record<string, { posted: string; slides: SpotlightSlide[] }> = {
+  tania: {
+    posted: '1h ago',
+    slides: [
+      { image: IMG.ecg, headline: 'Case update: chest pain with a normal ECG', body: 'Serial troponins changed the plan. The full discussion is in the feed.' },
+      { image: IMG.ward, headline: 'What we changed on the ward', body: 'Repeat ECG and troponin at three hours for every atypical presentation.' },
+    ],
+  },
+  greenlife: { posted: '5h ago', slides: SPOTLIGHTS.find((s) => s.id === 'greenlife-cathlab')!.slides },
+  popular: { posted: '8h ago', slides: SPOTLIGHTS.find((s) => s.id === 'diabetes-camp')!.slides },
+  adnan: {
+    posted: '1d ago',
+    slides: [
+      { image: IMG.surgery, headline: '500th arthroscopic procedure', body: 'Grateful to the team at Chattogram Medical for their support over the last six years.' },
+    ],
+  },
+};
+
+/** The Home stories, in the shape the story player reads. */
+export const STORY_ITEMS: Spotlight[] = STORIES.map((s) => {
+  const { posted, slides } = STORY_DETAIL[s.id];
+  const isHospital = s.kind === 'hospital';
+  return {
+    id: s.id, kind: s.kind, cover: slides[0].image, title: s.name, subtitle: s.note, badge: s.note,
+    author: s.name, authorAvatar: s.avatar || undefined, posted, slides,
+    cta: isHospital
+      ? { label: 'View Hospital', to: `/app/hospital/${s.id}` }
+      : { label: 'View Profile', to: `/app/doctor/${s.id}` },
+  };
+});
+
 /** Pathao-style promo tiles. Each carries its own tint so the rail reads as a
  *  set of distinct destinations rather than a row of identical buttons. */
 export interface QuickTile {
@@ -248,26 +281,30 @@ export interface QuickTile {
   title: string;
   note: string;
   to: string;
-  tint: 'orange' | 'blue' | 'green' | 'violet';
+  tint: 'orange' | 'blue' | 'green' | 'teal';
   badge?: string;
   image: string;
 }
 
 export const QUICK_TILES: QuickTile[] = [
   {
-    id: 'jobs', label: 'Jobs', title: 'Find your next role', note: '128 open positions',
-    to: '/app/jobs', tint: 'orange', badge: 'NEW', image: IMG.hospitalExterior,
+    id: 'jobs', label: 'Jobs', title: 'Find your next role', note: '',
+    to: '/app/jobs', tint: 'orange', image: IMG.hospitalExterior,
   },
   {
-    id: 'locum', label: 'Locum Board', title: 'Pick up a shift', note: '3 urgent tonight',
+    id: 'locum', label: 'Locum Board', title: 'Pick up a shift', note: '',
     to: '/app/locum', tint: 'blue', image: IMG.ambulance,
   },
   {
-    id: 'cme', label: 'CME Tracker', title: '42 of 50 credits', note: '8 credits to target',
+    id: 'cme', label: 'CME Tracker', title: 'Track your credits', note: '',
     to: '/app/cme', tint: 'green', image: IMG.conference,
   },
   {
-    id: 'network', label: 'My Network', title: 'Grow your circle', note: '28 invitations',
-    to: '/app/network', tint: 'violet', image: IMG.clinician,
+    id: 'network', label: 'My Network', title: 'Grow your circle', note: '',
+    to: '/app/network', tint: 'teal', image: IMG.clinician,
+  },
+  {
+    id: 'pay', label: 'Shift Pay', title: 'See who owes you', note: '',
+    to: '/app/pay', tint: 'orange', image: IMG.clinician,
   },
 ];

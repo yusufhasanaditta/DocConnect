@@ -10,7 +10,7 @@ const TOPICS = [
   { id: 'verify', label: 'BMDC Verification', Icon: BadgeCheck, tint: 'orange', query: 'BMDC verification' },
   { id: 'jobs', label: 'Jobs & Applying', Icon: Briefcase, tint: 'blue', query: 'application' },
   { id: 'privacy', label: 'Privacy & Visibility', Icon: ShieldCheck, tint: 'green', query: 'availability status' },
-  { id: 'account', label: 'Account & Profile', Icon: UserCog, tint: 'violet', query: 'affiliation' },
+  { id: 'account', label: 'Account & Profile', Icon: UserCog, tint: 'teal', query: 'affiliation' },
 ];
 
 const FAQS = [

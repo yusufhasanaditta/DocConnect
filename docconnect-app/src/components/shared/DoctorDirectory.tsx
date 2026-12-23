@@ -1,21 +1,25 @@
 import { useMemo, useState } from 'react';
 import { Building2, Stethoscope, UserSearch } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, EmptyState, SearchField, TopBar, Verified } from '../doctor/Primitives';
+import Tabs from '../doctor/Tabs';
+import { Avatar, EmptyState, SearchField, StatusPill, TopBar, Verified } from '../doctor/Primitives';
 import { ALL_DEPARTMENTS, DIRECTORY } from '../../data/directoryData';
 
-const AVAIL_LABEL: Record<string, string> = {
-  open: 'Open to work',
-  locum: 'Open to locum',
-  employed: 'Employed',
-};
+const SCOPES = [
+  { id: 'all', label: 'All hospitals', Icon: Building2 },
+  { id: 'mine', label: 'My hospital', Icon: Stethoscope },
+] as const;
+const DEPARTMENTS = ['All', ...ALL_DEPARTMENTS].map((id) => ({ id, label: id }));
 
 /** Department-wise doctor list, shared by the hospital and doctor apps.
  *  `doctorHref` builds the profile link each app routes to. */
 const DoctorDirectory = ({
   doctorHref,
+  showAvailability = false,
 }: {
   doctorHref: (doctorId: string, hospitalId: string) => string;
+  /** Career availability is for verified hospitals only. */
+  showAvailability?: boolean;
 }) => {
   const navigate = useNavigate();
   const [dept, setDept] = useState<string>('All');
@@ -50,47 +54,14 @@ const DoctorDirectory = ({
   );
 
   return (
-    <div className="screen">
-      <TopBar title="Doctor Directory" subtitle={`${total} doctors · by department`} />
+    <div className="screen screen--wide">
+      <TopBar title="Doctor Directory" subtitle={`${total} doctors by department`} />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>
         <SearchField placeholder="Search doctors in the directory..." value={query} onChange={setQuery} />
 
-        <div className="seg-toggle" role="tablist" aria-label="Directory scope" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={scope === 'all'}
-            className={`seg-toggle-btn${scope === 'all' ? ' is-active' : ''}`}
-            onClick={() => setScope('all')}
-          >
-            <Building2 size={15} aria-hidden="true" /> All hospitals
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={scope === 'mine'}
-            className={`seg-toggle-btn${scope === 'mine' ? ' is-active' : ''}`}
-            onClick={() => setScope('mine')}
-          >
-            <Stethoscope size={15} aria-hidden="true" /> My hospital
-          </button>
-        </div>
-
-        <div className="chip-scroll" role="tablist" aria-label="Department">
-          {['All', ...ALL_DEPARTMENTS].map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={dept === name}
-              className={`filter-chip${dept === name ? ' is-active' : ''}`}
-              onClick={() => setDept(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Directory scope" options={SCOPES} value={scope} onChange={setScope} />
+        <Tabs label="Department" look="chips" options={DEPARTMENTS} value={dept} onChange={setDept} />
 
         {sections.length ? (
           sections.map(({ hospital, departments }) => (
@@ -126,11 +97,9 @@ const DoctorDirectory = ({
                             {doc.name}
                             <Verified size={12} />
                           </span>
-                          <span className="dir-doc-meta">{doc.specialty} · {doc.years} yrs</span>
+                          <span className="dir-doc-meta">{doc.specialty}, {doc.years} yrs</span>
                         </span>
-                        <span className={`dir-doc-status dir-doc-status--${doc.availability}`}>
-                          {AVAIL_LABEL[doc.availability]}
-                        </span>
+                        {showAvailability ? <StatusPill status={doc.availability} /> : null}
                       </button>
                     ))}
                   </div>

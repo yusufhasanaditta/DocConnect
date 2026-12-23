@@ -1,18 +1,8 @@
-import { AVATARS } from './doctorData';
+import { AVATARS, DOCTORS, type Doctor } from './doctorData';
 import { IMG } from './spotlightData';
 
 /** Cross-hospital doctor directory, grouped by department. Powers the
  *  department-wise doctor list on both the hospital and the doctor side. */
-
-export interface DirectoryDoctor {
-  id: string;
-  name: string;
-  avatar: string;
-  specialty: string;
-  years: number;
-  location: string;
-  availability: 'open' | 'locum' | 'employed';
-}
 
 export interface DirectoryHospital {
   id: string;
@@ -20,8 +10,10 @@ export interface DirectoryHospital {
   logo: string;
   location: string;
   own?: boolean;
-  departments: { name: string; doctors: DirectoryDoctor[] }[];
+  departments: { name: string; doctors: Doctor[] }[];
 }
+
+let serial = 300100;
 
 const d = (
   id: string,
@@ -30,8 +22,17 @@ const d = (
   specialty: string,
   years: number,
   location: string,
-  availability: DirectoryDoctor['availability'],
-): DirectoryDoctor => ({ id, name, avatar, specialty, years, location, availability });
+  availability: Doctor['availability'],
+): Doctor => {
+  // Someone with a full profile keeps one availability and registration everywhere.
+  const known = DOCTORS.find((x) => x.id === id);
+  serial += 37;
+  return {
+    id, name, avatar, specialty, years, location,
+    availability: known?.availability ?? availability,
+    bmdc: known?.bmdc ?? `A-${serial}`,
+  };
+};
 
 export const DIRECTORY: DirectoryHospital[] = [
   {
@@ -132,3 +133,10 @@ export const DIRECTORY: DirectoryHospital[] = [
 export const ALL_DEPARTMENTS = Array.from(
   new Set(DIRECTORY.flatMap((h) => h.departments.map((dep) => dep.name))),
 ).sort();
+
+const EVERY_DOCTOR = [...DOCTORS, ...DIRECTORY.flatMap((h) => h.departments.flatMap((dep) => dep.doctors))];
+
+/** Directory rows link to profiles, so a lookup has to cover both sources.
+ *  Verification links carry the BMDC number instead of the id. */
+export const findDoctor = (idOrBmdc?: string): Doctor | undefined =>
+  EVERY_DOCTOR.find((d) => d.id === idOrBmdc || d.bmdc === idOrBmdc);

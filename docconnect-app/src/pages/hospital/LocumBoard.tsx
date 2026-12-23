@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Clock, Plus, Stethoscope, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, Tag, TopBar } from '../../components/doctor/Primitives';
-import { HOSPITAL_LOCUMS } from '../../data/hospitalData';
+import { useHospitalLocums } from '../../context/selectors';
 
 const STATES = ['Active', 'Filled', 'Completed'] as const;
 
@@ -10,14 +10,15 @@ const STATE_TONE = { Active: 'success', Filled: 'info', Completed: 'muted' } as 
 
 const LocumBoard = () => {
   const navigate = useNavigate();
+  const locums = useHospitalLocums();
   const [state, setState] = useState<(typeof STATES)[number] | null>('Active');
 
-  const results = HOSPITAL_LOCUMS.filter((l) => state === null || l.state === state);
-  const counts = STATES.map((s) => HOSPITAL_LOCUMS.filter((l) => l.state === s).length);
+  const results = locums.filter((l) => state === null || l.state === state);
+  const counts = STATES.map((s) => locums.filter((l) => l.state === s).length);
 
   return (
     <>
-      <div className="screen">
+      <div className="screen screen--wide">
         <TopBar title="Locum Board" subtitle={`${counts[0]} active requests`} />
 
         <div className="screen-pad" style={{ paddingTop: 14 }}>
@@ -32,7 +33,7 @@ const LocumBoard = () => {
           </div>
 
           <div style={{ margin: '14px 0' }}>
-            <FilterChips options={STATES} active={state} onChange={setState} allLabel={`All (${HOSPITAL_LOCUMS.length})`} />
+            <FilterChips options={STATES} active={state} onChange={setState} allLabel={`All (${locums.length})`} />
           </div>
 
           {results.length ? (
@@ -46,7 +47,7 @@ const LocumBoard = () => {
                     <div className="hjob-body">
                       <span className="hjob-title">{l.role}</span>
                       <span className="hjob-meta">{l.when}</span>
-                      <span className="hjob-meta">{l.department} &middot; {l.rate}</span>
+                      <span className="hjob-meta">{l.department}, {l.rate}</span>
                       {l.filledBy ? <span className="hjob-meta">Filled by {l.filledBy}</span> : null}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-end' }}>

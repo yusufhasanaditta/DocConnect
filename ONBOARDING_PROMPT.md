@@ -20,7 +20,7 @@ FIRST, in this order:
    what the product is, the file structure, the architecture rules, the
    deploy process and the route map.
 3. Read MUST_READ.md. It is a binding engineering contract — DRY, no
-   unnecessary dependencies, a 440px mobile container, cleanup before
+   unnecessary dependencies, phone, tablet and desktop layouts, cleanup before
    finishing, conventional commits.
 4. Look at the seven ChatGPT Image Aug 23, 2026*.png files at the repo root.
    They are the design references. The client refers to screens by number

@@ -3,7 +3,8 @@ import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_POSTS, type AdminPost, type ContentStatus } from '../../data/adminData';
 
 const SCOPES = ['All', 'Visible', 'Hidden', 'Reported', 'Hospital', 'Doctor'] as const;

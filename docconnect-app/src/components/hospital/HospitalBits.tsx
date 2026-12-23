@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import {
   Activity, Baby, Bone, Brain, Check, HeartPulse, MapPin, Scan, Siren,
-  Stethoscope, Syringe, TrendingDown, TrendingUp, Users, X,
+  Stethoscope, Syringe, TrendingDown, TrendingUp, Undo2, Users, X,
 } from 'lucide-react';
-import { Avatar, Verified } from '../doctor/Primitives';
+import { Avatar, StatusPill, Verified } from '../doctor/Primitives';
+import type { Availability } from '../../data/doctorData';
 import {
   JOB_DEADLINES, PIPELINE_STAGES, departmentAccent, stageTone,
   type Applicant, type HospitalJob, type Stage,
@@ -94,7 +96,7 @@ export const BarList = ({ items }: { items: { name: string; value: number }[] })
         <div key={i.name} className="bar-row">
           <span className="bar-name">{i.name}</span>
           <span className="bar-track">
-            <span className="bar-fill" style={{ width: `${(i.value / max) * 100}%` }} />
+            <span className="bar-fill" style={{ transform: `scaleX(${i.value / max})` }} />
           </span>
           <span className="bar-value">{i.value}</span>
         </div>
@@ -113,13 +115,12 @@ export const PipelineBar = ({
   active: Stage;
   onPick: (s: Stage) => void;
 }) => (
-  <div className="pipeline" role="tablist" aria-label="Hiring stage">
+  <div className="pipeline" role="group" aria-label="Hiring stage">
     {PIPELINE_STAGES.map((s) => (
       <button
         key={s}
         type="button"
-        role="tab"
-        aria-selected={active === s}
+        aria-pressed={active === s}
         className={`pipeline-step${active === s ? ' is-active' : ''}`}
         onClick={() => onPick(s)}
       >
@@ -162,16 +163,19 @@ export const FillBar = ({ job }: { job: HospitalJob }) => {
         {job.hired} of {job.vacancies} filled
       </span>
       <span className="fill-track">
-        <span className="fill-bar" style={{ width: `${pct}%` }} />
+        <span className="fill-bar" style={{ transform: `scaleX(${pct / 100})` }} />
       </span>
       <span className="fill-pct">{pct}%</span>
     </div>
   );
 };
 
-export const DeadlineChip = ({ jobId, state }: { jobId: string; state: string }) => {
-  const days = JOB_DEADLINES[jobId] ?? 0;
-  if (state !== 'Active' || days === 0) return null;
+export const DeadlineChip = ({ job }: { job: HospitalJob }) => {
+  const [now] = useState(() => Date.now());
+  const days = job.deadline
+    ? Math.ceil((new Date(`${job.deadline}T23:59`).getTime() - now) / 86_400_000)
+    : JOB_DEADLINES[job.id] ?? 0;
+  if (job.state !== 'Active' || days <= 0) return null;
   return (
     <span className={`deadline-chip${days <= 5 ? ' is-soon' : ''}`}>
       {days} day{days === 1 ? '' : 's'} left
@@ -186,12 +190,14 @@ export const ApplicantRow = ({
   onOpen,
   onAdvance,
   onReject,
+  onRestore,
   showStage = true,
 }: {
   applicant: Applicant;
   onOpen: () => void;
   onAdvance?: () => void;
   onReject?: () => void;
+  onRestore?: () => void;
   showStage?: boolean;
 }) => (
   <article className="applicant-row">
@@ -212,8 +218,13 @@ export const ApplicantRow = ({
       {showStage ? <span className={`tag tone-${stageTone[applicant.stage]}`}>{applicant.stage}</span> : null}
     </button>
 
-    {(onAdvance || onReject) && (
+    {(onAdvance || onReject || onRestore) && (
       <footer className="applicant-actions">
+        {onRestore && (
+          <button type="button" className="invite-btn invite-btn--ghost" onClick={onRestore}>
+            <Undo2 size={15} aria-hidden="true" /> Move back to Applied
+          </button>
+        )}
         {onReject && (
           <button type="button" className="invite-btn invite-btn--ghost" onClick={onReject}>
             <X size={15} aria-hidden="true" /> Reject
@@ -236,7 +247,7 @@ export const SpotlightDoctor = ({
   doctor,
   onOpen,
 }: {
-  doctor: { id: string; name: string; avatar: string; specialty: string; years: number; location: string; availability: string };
+  doctor: { id: string; name: string; avatar: string; specialty: string; years: number; location: string; availability: Availability };
   onOpen: () => void;
 }) => (
   <article className="spot-doc">
@@ -251,13 +262,7 @@ export const SpotlightDoctor = ({
         {/* City only: the full "Dhaka, Bangladesh" wraps the card to two lines. */}
         <Users size={11} aria-hidden="true" /> {doctor.years} yrs &middot; {doctor.location.split(',')[0]}
       </span>
-      <span className={`spot-doc-status st-${doctor.availability}`}>
-        {doctor.availability === 'open'
-          ? 'Open to work'
-          : doctor.availability === 'locum'
-            ? 'Open to locum'
-            : 'Employed'}
-      </span>
+      <StatusPill status={doctor.availability} />
     </button>
   </article>
 );

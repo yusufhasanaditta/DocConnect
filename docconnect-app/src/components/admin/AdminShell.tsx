@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { platformCounts } from '../../data/adminData';
+import { useDialog } from '../../hooks/useDialog';
 
 const c = platformCounts();
 
@@ -71,13 +72,14 @@ const ALL_DESTS = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.lab
 const Palette = ({ onClose }: { onClose: () => void }) => {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const dialogRef = useDialog<HTMLDivElement>(onClose);
   const results = useMemo(
     () => ALL_DESTS.filter((d) => `${d.label} ${d.group}`.toLowerCase().includes(q.toLowerCase())),
     [q],
   );
   return createPortal(
     <div className="ad-palette-backdrop" onClick={onClose} role="presentation">
-      <div className="ad-palette" role="dialog" aria-modal="true" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="ad-palette" role="dialog" aria-modal="true" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
         <label className="ad-palette-search">
           <Search size={16} aria-hidden="true" />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Jump to…" aria-label="Command search" />
@@ -137,10 +139,11 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
   const [palette, setPalette] = useState(false);
   const [notif, setNotif] = useState(false);
 
-  useEffect(() => { setDrawer(false); setNotif(false); }, [pathname]);
+  const openAlert = (to: string) => { setNotif(false); navigate(to); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); }
+      if (e.key === 'Escape') { setDrawer(false); setNotif(false); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -171,16 +174,16 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
           <span className="ad-env">PRODUCTION</span>
           <div className="ad-topbar-right">
             <div className="ad-notif-wrap">
-              <button type="button" className="ad-icon-btn" onClick={() => setNotif((v) => !v)} aria-label="Notifications" data-count="3">
+              <button type="button" className="ad-icon-btn" onClick={() => setNotif((v) => !v)} aria-label="Notifications" aria-expanded={notif} data-count="3">
                 <Bell size={19} />
               </button>
               {notif && (
                 <div className="ad-notif">
                   <p className="ad-notif-head">Alerts</p>
-                  <button type="button" onClick={() => navigate('/admin/moderation')}><Flag size={14} /> 3 urgent reports awaiting review</button>
-                  <button type="button" onClick={() => navigate('/admin/risk')}><ShieldAlert size={14} /> Risk score 91 — possible fake doctor</button>
-                  <button type="button" onClick={() => navigate('/admin/revenue')}><Wallet size={14} /> 4 invoices failed this week</button>
-                  <button type="button" onClick={() => navigate('/admin/health')}><Activity size={14} /> File storage degraded</button>
+                  <button type="button" onClick={() => openAlert('/admin/moderation')}><Flag size={14} /> 3 urgent reports awaiting review</button>
+                  <button type="button" onClick={() => openAlert('/admin/risk')}><ShieldAlert size={14} /> Risk score 91 — possible fake doctor</button>
+                  <button type="button" onClick={() => openAlert('/admin/revenue')}><Wallet size={14} /> 4 invoices failed this week</button>
+                  <button type="button" onClick={() => openAlert('/admin/health')}><Activity size={14} /> File storage degraded</button>
                 </div>
               )}
             </div>

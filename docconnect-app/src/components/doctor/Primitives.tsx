@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BadgeCheck, Briefcase, Building2, Check, ChevronLeft, Clock, Minus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AVAILABILITY, hospitalImage, type Availability } from '../../data/doctorData';
@@ -23,6 +23,7 @@ export const Avatar = ({
   // A hospital shows its own photo when one exists and falls back to the
   // building glyph otherwise, so the row never renders an empty tile.
   const photo = src || (hospital ? hospitalImage(name) : undefined);
+  const [failed, setFailed] = useState<string>();
 
   if (!photo) {
     return (
@@ -32,8 +33,23 @@ export const Avatar = ({
     );
   }
 
+  if (failed === photo) {
+    const initials = name.replace(/^(Dr|Prof)\.?\s+/i, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
+    return (
+      <span
+        className={`avatar avatar--initials${hospital ? ' avatar--square' : ''}`}
+        style={{ width: size, height: size, fontSize: size * 0.36 }}
+        role="img"
+        aria-label={name}
+      >
+        {initials}
+      </span>
+    );
+  }
+
   return (
     <img
+      onError={() => setFailed(photo)}
       className={`avatar${hospital ? ' avatar--square' : ''}`}
       src={photo}
       alt={name}
@@ -198,6 +214,13 @@ export const EmptyState = ({ icon, title, note }: { icon: ReactNode; title: stri
     <h3>{title}</h3>
     <p>{note}</p>
   </div>
+);
+
+/** Progress bar. Fills with a transform, so the change animates smoothly. */
+export const Meter = ({ value, label }: { value: number; label: string }) => (
+  <span className="meter" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <span className="meter-fill" style={{ transform: `scaleX(${value / 100})` }} />
+  </span>
 );
 
 /** Fixed action bar pinned above the tab bar on detail screens. */

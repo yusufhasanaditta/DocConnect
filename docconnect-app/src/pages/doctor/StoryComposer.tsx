@@ -6,7 +6,9 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
-import { ME } from '../../data/doctorData';
+import { useAppState } from '../../context/AppStateContext';
+import { useToast } from '../../hooks/useToast';
+import { useMe } from '../../context/selectors';
 import { IMG } from '../../data/spotlightData';
 
 /** Gradient backgrounds, kept in the clinical palette rather than the loud
@@ -16,7 +18,7 @@ const CANVASES = [
   { id: 'warm', label: 'Warm', css: 'linear-gradient(150deg, #ff6a13 0%, #ff9a5c 100%)' },
   { id: 'calm', label: 'Calm', css: 'linear-gradient(150deg, #1e8e45 0%, #4fbe7a 100%)' },
   { id: 'slate', label: 'Slate', css: 'linear-gradient(150deg, #232830 0%, #454d5a 100%)' },
-  { id: 'plum', label: 'Plum', css: 'linear-gradient(150deg, #5b3fa8 0%, #8a6fdc 100%)' },
+  { id: 'teal', label: 'Teal', css: 'linear-gradient(150deg, #0b5563 0%, #1a8597 100%)' },
 ];
 
 const PHOTOS = [IMG.ecg, IMG.ward, IMG.surgery, IMG.lab, IMG.conference, IMG.hospitalExterior];
@@ -35,6 +37,9 @@ const ALIGNS = [
 
 const StoryComposer = () => {
   const navigate = useNavigate();
+  const me = useMe();
+  const toast = useToast();
+  const { update } = useAppState();
   const [canvas, setCanvas] = useState(CANVASES[0]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -62,8 +67,8 @@ const StoryComposer = () => {
             <X size={22} />
           </button>
           <span className="story-composer-who">
-            <Avatar src={ME.avatar} name={ME.name} size={28} />
-            {ME.name}
+            <Avatar src={me.avatar} name={me.name} size={28} />
+            {me.name}
           </span>
         </header>
 
@@ -150,7 +155,11 @@ const StoryComposer = () => {
           className="btn-primary"
           style={{ flex: 2 }}
           disabled={!text.trim() && !photo}
-          onClick={() => navigate('/app')}
+          onClick={() => {
+            update(() => ({ myStory: { text: text.trim(), background: canvas.css, photo: photo ?? '', createdAt: new Date().toISOString() } }));
+            toast('Story shared for 24 hours');
+            navigate('/app');
+          }}
         >
           Share Story
         </button>

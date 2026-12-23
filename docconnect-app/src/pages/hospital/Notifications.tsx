@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, SectionHeader, TopBar } from '../../components/doctor/Primitives';
+import { useInbox } from '../../context/selectors';
 import { HOSPITAL_NOTIFICATIONS } from '../../data/hospitalData';
 
 const ICONS = {
@@ -21,21 +22,17 @@ const FILTERS = ['Unread', 'Jobs', 'Messages'] as const;
 const Notifications = () => {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<(typeof FILTERS)[number] | null>(null);
-  const [read, setRead] = useState<string[]>([]);
-
-  const fresh = (id: string, seeded: boolean) => seeded && !read.includes(id);
+  const { isNotificationUnread, unreadNotifications: unread, readNotification, readAllNotifications } = useInbox('hospital');
 
   const results = HOSPITAL_NOTIFICATIONS.filter((n) => {
-    if (filter === 'Unread') return fresh(n.id, n.unread);
+    if (filter === 'Unread') return isNotificationUnread(n.id);
     if (filter === 'Jobs') return n.kind === 'job' || n.kind === 'application' || n.kind === 'invite';
     if (filter === 'Messages') return n.kind === 'message';
     return true;
   });
 
-  const unread = HOSPITAL_NOTIFICATIONS.filter((n) => fresh(n.id, n.unread)).length;
-
   const open = (id: string, to: string) => {
-    setRead((r) => (r.includes(id) ? r : [...r, id]));
+    readNotification(id);
     navigate(to);
   };
 
@@ -49,7 +46,7 @@ const Notifications = () => {
             <button
               type="button"
               className="text-link"
-              onClick={() => setRead(HOSPITAL_NOTIFICATIONS.map((n) => n.id))}
+              onClick={readAllNotifications}
             >
               <Check size={15} aria-hidden="true" /> Mark all
             </button>
@@ -68,7 +65,7 @@ const Notifications = () => {
             <div className="notif-list">
               {results.map((n) => {
                 const { Icon, tone, cta } = ICONS[n.kind];
-                const isNew = fresh(n.id, n.unread);
+                const isNew = isNotificationUnread(n.id);
                 return (
                   <button
                     key={n.id}

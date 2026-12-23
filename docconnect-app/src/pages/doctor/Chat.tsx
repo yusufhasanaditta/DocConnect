@@ -7,6 +7,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
 import ReportFlow from '../../components/doctor/ReportFlow';
+import { useInbox } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
 import { CHAT_THREAD, CONVERSATIONS, DOCTORS } from '../../data/doctorData';
 
 interface Message {
@@ -39,6 +41,9 @@ const Chat = () => {
   const [reporting, setReporting] = useState(false);
   const [muted, setMuted] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const toast = useToast();
+  const { unreadIn, readConversation } = useInbox('doctor');
+  const unread = id ? unreadIn(id) : 0;
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +65,11 @@ const Chat = () => {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [thread]);
+
+  // Opening a conversation is what marks it read.
+  useEffect(() => {
+    if (id && unread) readConversation(id);
+  }, [id, unread, readConversation]);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,7 +107,7 @@ const Chat = () => {
           onTitleClick={canOpenProfile ? openProfile : undefined}
           right={
             <>
-              <button type="button" className="icon-btn" aria-label="Call">
+              <button type="button" className="icon-btn" aria-label={`Call ${name}`} onClick={() => toast(`Calls are not available yet. Send ${name} a message instead.`)}>
                 <Phone size={18} />
               </button>
               <button

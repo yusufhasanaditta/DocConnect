@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Send } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
-import { DetailHead, KeyVal, NotFound, Panel, Pill, Toast, toneFor } from '../../components/admin/ui';
+import { DetailHead, KeyVal, NotFound, Panel, Pill, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { CANNED_REPLIES, TICKETS, type Ticket, type TicketStatus } from '../../data/adminData';
 
 const TicketDetail = () => {

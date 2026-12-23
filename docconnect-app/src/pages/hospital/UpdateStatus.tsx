@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Check, UserX } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
-import { APPLICANTS, PIPELINE_STAGES, stageTone, type Stage } from '../../data/hospitalData';
+import { useApplicants } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
+import { PIPELINE_STAGES, stageTone, type Stage } from '../../data/hospitalData';
 
 const STEPS = ['Status', 'Message', 'Review'] as const;
 
@@ -10,14 +12,17 @@ const TEMPLATE: Record<Stage, string> = {
   Applied: 'Thank you for applying. We have received your application and will be in touch.',
   Shortlisted: 'We are pleased to let you know your profile has been shortlisted. Our team will contact you shortly to arrange the next step.',
   Interview: 'We would like to invite you to an interview. Please let us know which times suit you this week.',
-  Hired: 'Congratulations. We would like to offer you the position and will send the formal letter shortly.',
+  Offered: 'Congratulations. We would like to offer you the position and will send the formal letter shortly.',
+  Hired: 'Welcome to the team. We have received your signed offer and will be in touch about your joining date.',
   Rejected: 'Thank you for your interest. On this occasion we have decided to progress other candidates, but we will keep your profile on file.',
 };
 
 const UpdateStatus = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const applicant = APPLICANTS.find((a) => a.id === id);
+  const toast = useToast();
+  const { applicants, setStage: saveStage } = useApplicants();
+  const applicant = applicants.find((a) => a.id === id);
 
   const [step, setStep] = useState(0);
   const [stage, setStage] = useState<Stage>(applicant?.stage ?? 'Applied');
@@ -35,8 +40,15 @@ const UpdateStatus = () => {
 
   const options: Stage[] = [...PIPELINE_STAGES, 'Rejected'];
   const back = () => (step === 0 ? navigate(-1) : setStep(step - 1));
-  const next = () =>
-    step === STEPS.length - 1 ? navigate(`/hospital/applicants/${applicant.id}`) : setStep(step + 1);
+  const next = () => {
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+      return;
+    }
+    saveStage(applicant.id, stage);
+    toast(stage === 'Rejected' ? 'Marked as not selected' : `Moved to ${stage}`);
+    navigate(`/hospital/applicants/${applicant.id}`, { replace: true });
+  };
 
   const pick = (s: Stage) => {
     setStage(s);
@@ -137,10 +149,10 @@ const UpdateStatus = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={back}>
+        <button type="button" className="btn-outline-gray" onClick={back}>
           {step === 0 ? 'Cancel' : 'Back'}
         </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={next}>
+        <button type="button" className="btn-primary" onClick={next}>
           {step === STEPS.length - 1 ? 'Confirm Update' : 'Next'}
         </button>
       </div>

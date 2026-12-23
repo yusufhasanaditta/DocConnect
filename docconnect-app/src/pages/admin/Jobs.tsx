@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Star, X, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_JOBS, type AdminJob } from '../../data/adminData';
 
 const SCOPES = ['All', 'Live', 'Under review', 'Flagged', 'Closed', 'Featured'] as const;

@@ -1,24 +1,49 @@
 import { useState } from 'react';
 import {
-  Bookmark, ChevronLeft, FileBadge, GraduationCap, MapPin, MessageCircle,
+  Bookmark, ChevronLeft, FileBadge, Flag, Link2, Lock, MapPin, MessageCircle,
   MoreHorizontal, Send, UserX,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Avatar, EmptyState, SectionHeader, StatusPill, Verified } from '../../components/doctor/Primitives';
-import { CERTIFICATES, DOCTORS, EDUCATION, ENDORSEMENTS, EXPERIENCE, LANGUAGES } from '../../data/doctorData';
-import { SAVED_DOCTOR_IDS } from '../../data/hospitalData';
+import { EmptyState, SectionHeader, StatusPill, TopBar, Verified } from '../../components/doctor/Primitives';
+import ReportFlow from '../../components/doctor/ReportFlow';
+import { EducationRow, ExperienceRow } from '../../components/doctor/Timeline';
+import VerifiedIdBadge3D from '../../components/three/VerifiedIdBadge3D';
+import OptionSheet from '../../components/shared/OptionSheet';
+import { toggleId } from '../../context/appState';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospital, useMe, useMeAsDoctor } from '../../context/selectors';
+import { findDoctor } from '../../data/directoryData';
+import { CERTIFICATES, EDUCATION, ENDORSEMENTS, EXPERIENCE, LANGUAGES } from '../../data/doctorData';
+import { useProfileSource } from '../../hooks/useProfileSource';
+import { useToast } from '../../hooks/useToast';
+import { shareLink } from '../../lib/share';
+import { toHospitalProfile } from '../../services/ecosystemAdapter';
 
 /** Hospital's view of a doctor: no Connect, but Save to talent pool and
  *  Invite to Apply, which is what a recruiter actually needs. */
 const DoctorProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const doctor = DOCTORS.find((d) => d.id === id);
-  const [saved, setSaved] = useState(SAVED_DOCTOR_IDS.includes(id ?? ''));
+  const toast = useToast();
+  const { state, update } = useAppState();
+  const me = useMe();
+  const meAsDoctor = useMeAsDoctor();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const isMe = id === me.id;
+  const doctor = isMe ? meAsDoctor : findDoctor(id);
+  // The signed-in doctor's own edits; everyone else shares the demo CV.
+  const cv = isMe ? me : { experience: EXPERIENCE, education: EDUCATION, certificates: CERTIFICATES, endorsements: ENDORSEMENTS, languages: LANGUAGES };
+  const saved = state.savedDoctors.includes(id ?? '');
+  const { verified } = useHospital();
+  const source = useProfileSource(id);
+  // Decides whether this hospital may see career details at all.
+  const career = source && toHospitalProfile(source, { isVerified: verified });
 
-  if (!doctor) {
+  if (!doctor || !career) {
     return (
       <div className="screen">
+        <TopBar title="Doctor" />
         <EmptyState icon={<UserX size={26} />} title="Doctor not found" note="This profile is no longer available." />
       </div>
     );
@@ -35,13 +60,13 @@ const DoctorProfile = () => {
             <button
               type="button"
               className="icon-btn"
-              onClick={() => setSaved(!saved)}
+              onClick={() => update((s) => ({ savedDoctors: toggleId(s.savedDoctors, doctor.id) }))}
               aria-pressed={saved}
-              aria-label={saved ? 'Remove from talent pool' : 'Save to talent pool'}
+              aria-label="Save to talent pool"
             >
               <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
             </button>
-            <button type="button" className="icon-btn" aria-label="More options">
+            <button type="button" className="icon-btn" aria-label="More options" onClick={() => setMenuOpen(true)}>
               <MoreHorizontal size={22} />
             </button>
           </div>
@@ -58,7 +83,7 @@ const DoctorProfile = () => {
             <MapPin size={13} aria-hidden="true" /> {doctor.location}
           </p>
           <div className="profile-badges">
-            <StatusPill status={doctor.availability} />
+            {career.ok ? <StatusPill status={doctor.availability} /> : <span className="tag tone-muted">Career status not shared</span>}
             {saved ? <span className="tag tone-accent">In talent pool</span> : null}
           </div>
 
@@ -75,88 +100,49 @@ const DoctorProfile = () => {
               </div>
             ))}
           </div>
+          <VerifiedIdBadge3D name={doctor.name} specialty={doctor.specialty} bmdc={doctor.bmdc} />
         </div>
 
         <div className="screen-pad">
           <SectionHeader title="About" />
           <p className="prose">
-            Experienced {doctor.specialty.toLowerCase()} with {doctor.years} years of clinical practice
-            in {doctor.location}. Committed to evidence-based care and continuous development.
+            {isMe ? me.about : `Experienced ${doctor.specialty.toLowerCase()} with ${doctor.years} years of clinical practice in ${doctor.location}.`}
           </p>
 
-          <SectionHeader title="Current Position" />
-          <div className="timeline">
-            {EXPERIENCE.slice(0, 1).map((e) => (
-              <div key={e.role} className="timeline-item">
-                <Avatar name={e.org} size={38} hospital />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="timeline-head">
-                    <p className="timeline-role">{e.role}</p>
-                    <span className="tag tone-success">Current</span>
-                  </div>
-                  <p className="timeline-org">{e.org}</p>
-                  <p className="timeline-period">{e.period}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <SectionHeader title="Experience" />
-          <div className="timeline">
-            {EXPERIENCE.slice(1).map((e) => (
-              <div key={e.role + e.org} className="timeline-item">
-                <Avatar name={e.org} size={38} hospital />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p className="timeline-role">{e.role}</p>
-                  <p className="timeline-org">{e.org}</p>
-                  <p className="timeline-period">{e.period} &middot; {e.span}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <SectionHeader title="Education" />
-          <div className="timeline">
-            {EDUCATION.map((e) => (
-              <div key={e.degree} className="timeline-item">
-                <span className="cert-thumb" style={{ borderRadius: '50%' }}>
-                  <GraduationCap size={19} aria-hidden="true" />
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p className="timeline-role">{e.degree}</p>
-                  <p className="timeline-org">{e.org}</p>
-                  <p className="timeline-period">{e.period}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          {career.ok ? (
+            <>
+              <SectionHeader title="Experience" />
+              <div className="timeline">{cv.experience.map((e) => <ExperienceRow key={e.role + e.org} item={e} />)}</div>
+              <SectionHeader title="Education" />
+              <div className="timeline">{cv.education.map((e) => <EducationRow key={e.degree} item={e} />)}</div>
+            </>
+          ) : <p className="audience-note"><Lock size={15} aria-hidden="true" /> {career.message}</p>}
 
           <SectionHeader title="Certificates" />
           <div className="card-list">
-            {CERTIFICATES.map((c) => (
+            {cv.certificates.map((c) => (
               <div key={c.name} className="cert-row">
                 <span className="cert-thumb"><FileBadge size={19} aria-hidden="true" /></span>
                 <span className="cert-body">
                   <span className="cert-name">{c.name}</span>
-                  <span className="cert-org">{c.org} &middot; {c.year}</span>
+                  <span className="cert-org">{c.org}, {c.year}</span>
                 </span>
-                <span className="tag tone-success">Verified</span>
               </div>
             ))}
           </div>
 
           <SectionHeader title="Skills" />
           <div className="chip-row">
-            {ENDORSEMENTS.slice(0, 5).map((e) => (
-              <span key={e.skill} className="info-chip">{e.skill} &middot; {e.count}</span>
+            {cv.endorsements.slice(0, 5).map((e) => (
+              <span key={e.skill} className="info-chip">{e.skill} ({e.count})</span>
             ))}
           </div>
 
           <SectionHeader title="Languages" />
-          <div className="benefit-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-            {LANGUAGES.map((l) => (
+          <div className="highlight-grid">
+            {cv.languages.map((l) => (
               <div key={l.name} className="highlight-cell">
-                <p className="highlight-value" style={{ fontSize: 13, color: 'var(--text-primary)' }}>{l.name}</p>
+                <p className="highlight-value highlight-value--text">{l.name}</p>
                 <p className="highlight-label">{l.level}</p>
               </div>
             ))}
@@ -168,7 +154,6 @@ const DoctorProfile = () => {
         <button
           type="button"
           className="btn-outline-gray"
-          style={{ flex: 1 }}
           onClick={() => navigate(`/hospital/chat/${doctor.id}`)}
         >
           <MessageCircle size={17} aria-hidden="true" /> Message
@@ -176,12 +161,28 @@ const DoctorProfile = () => {
         <button
           type="button"
           className="btn-primary"
-          style={{ flex: 2 }}
           onClick={() => navigate(`/hospital/invite?doctor=${doctor.id}`)}
         >
           <Send size={16} aria-hidden="true" /> Invite to Apply
         </button>
       </div>
+      {menuOpen && (
+        <OptionSheet
+          title={doctor.name}
+          onClose={() => setMenuOpen(false)}
+          options={[
+            {
+              label: 'Share profile', Icon: Link2,
+              run: async () => {
+                const message = await shareLink(doctor.name, `/hospital/doctors/${doctor.id}`);
+                if (message) toast(message);
+              },
+            },
+            { label: 'Report profile', Icon: Flag, danger: true, run: () => setReporting(true) },
+          ]}
+        />
+      )}
+      {reporting && <ReportFlow doctorName={doctor.name} onClose={() => setReporting(false)} />}
     </>
   );
 };

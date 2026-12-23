@@ -7,17 +7,18 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
 import { DOCTORS } from '../../data/doctorData';
-import { INTERVIEWS } from '../../data/hospitalData';
+import { toggleId } from '../../context/appState';
+import { useInterviews } from '../../context/selectors';
+import { formatDate, formatTime } from '../../lib/schedule';
 
 const InterviewDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
-  const [status, setStatus] = useState<'Scheduled' | 'Completed'>('Scheduled');
   const [panelOpen, setPanelOpen] = useState(false);
-  const [panel, setPanel] = useState<string[]>(['sadia', 'tahmid', 'adnan']);
 
-  const iv = INTERVIEWS.find((i) => i.id === id);
+  const { interviews, save, complete } = useInterviews();
+  const iv = interviews.find((i) => i.id === id);
 
   if (!iv) {
     return (
@@ -38,8 +39,8 @@ const InterviewDetail = () => {
     }
   };
 
-  const togglePanel = (docId: string) =>
-    setPanel((p) => (p.includes(docId) ? p.filter((x) => x !== docId) : [...p, docId]));
+  const { status, interviewers: panel } = iv;
+  const togglePanel = (docId: string) => save({ ...iv, interviewers: toggleId(panel, docId) });
 
   const panelDoctors = DOCTORS.filter((d) => panel.includes(d.id));
 
@@ -68,12 +69,12 @@ const InterviewDetail = () => {
           <div className="when-grid">
             <div className="when-cell">
               <CalendarDays size={17} aria-hidden="true" />
-              <span className="when-value">{iv.date}</span>
+              <span className="when-value">{formatDate(iv.date)}</span>
               <span className="when-label">Date</span>
             </div>
             <div className="when-cell">
               <Clock size={17} aria-hidden="true" />
-              <span className="when-value">{iv.time}</span>
+              <span className="when-value">{formatTime(iv.time)}</span>
               <span className="when-label">{iv.duration}</span>
             </div>
           </div>
@@ -117,7 +118,7 @@ const InterviewDetail = () => {
           </button>
 
           <SectionHeader title="Notes" />
-          <p className="prose">{iv.notes}</p>
+          <p className="prose">{iv.notes || 'No notes for the panel.'}</p>
         </div>
       </div>
 
@@ -125,7 +126,6 @@ const InterviewDetail = () => {
         <button
           type="button"
           className="btn-outline-gray"
-          style={{ flex: 1 }}
           onClick={() => navigate(`/hospital/interviews/${iv.id}/edit`)}
         >
           Reschedule
@@ -134,7 +134,6 @@ const InterviewDetail = () => {
           <button
             type="button"
             className="btn-primary"
-            style={{ flex: 2 }}
             onClick={() => navigate('/hospital/interviews')}
           >
             Back to Interviews
@@ -143,8 +142,7 @@ const InterviewDetail = () => {
           <button
             type="button"
             className="btn-primary"
-            style={{ flex: 2 }}
-            onClick={() => setStatus('Completed')}
+            onClick={() => complete([iv.id])}
           >
             Mark as Completed
           </button>

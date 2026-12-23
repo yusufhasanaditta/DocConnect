@@ -1,4 +1,7 @@
 import { Check, CreditCard, Download, Receipt } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useHospital } from '../../context/selectors';
+import { downloadText } from '../../lib/download';
 import { SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
 
 const PLANS = [
@@ -25,7 +28,15 @@ const INVOICES = [
   { id: 'inv-02', date: '01 Feb 2026', amount: '৳ 12,000', status: 'Paid' },
 ];
 
-const Billing = () => (
+const Billing = () => {
+  const navigate = useNavigate();
+  const hospital = useHospital();
+  // There is no payment backend, so plan changes go through support.
+  const askSupport = () => navigate('/hospital/help');
+  const download = (i: (typeof INVOICES)[number]) =>
+    downloadText(`${i.id}.txt`, `DocConnect invoice ${i.id}\n${hospital.name} (${hospital.id})\nProfessional plan\nDate: ${i.date}\nAmount: ${i.amount}\nStatus: ${i.status}\n`);
+
+  return (
   <>
     <div className="screen">
       <TopBar title="Subscription & Billing" subtitle="Professional plan" />
@@ -35,7 +46,7 @@ const Billing = () => (
           <div style={{ flex: 1 }}>
             <p className="plan-banner-label">Current plan</p>
             <p className="plan-banner-name">Professional</p>
-            <p className="plan-banner-note">Renews 01 May 2026 &middot; ৳ 12,000 / month</p>
+            <p className="plan-banner-note">Renews 01 May 2026 at ৳ 12,000 / month</p>
           </div>
           <Tag tone="success">Active</Tag>
         </div>
@@ -63,8 +74,8 @@ const Billing = () => (
                 ))}
               </ul>
               {!p.current && (
-                <button type="button" className="btn-outline-gray">
-                  {p.id === 'enterprise' ? 'Contact Sales' : 'Switch to ' + p.name}
+                <button type="button" className="btn-outline-gray" onClick={askSupport}>
+                  {p.id === 'enterprise' ? 'Contact sales' : `Ask to switch to ${p.name}`}
                 </button>
               )}
             </article>
@@ -80,13 +91,13 @@ const Billing = () => (
             <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700 }}>Visa ending 4821</span>
             <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-secondary)' }}>Expires 09 / 2028</span>
           </span>
-          <button type="button" className="section-action">Change</button>
+          <button type="button" className="section-action" onClick={askSupport}>Change</button>
         </div>
 
         <SectionHeader title="Invoices" />
         <div className="card-list">
           {INVOICES.map((i) => (
-            <button key={i.id} type="button" className="invoice-row">
+            <button key={i.id} type="button" className="invoice-row" onClick={() => download(i)} aria-label={`Download invoice for ${i.date}, ${i.amount}`}>
               <span className="option-row-icon">
                 <Receipt size={18} aria-hidden="true" />
               </span>
@@ -103,14 +114,15 @@ const Billing = () => (
     </div>
 
     <div className="sticky-actions">
-      <button type="button" className="btn-outline-gray" style={{ flex: 1 }}>
-        Cancel Plan
+      <button type="button" className="btn-outline-gray" onClick={askSupport}>
+        Ask to cancel
       </button>
-      <button type="button" className="btn-primary" style={{ flex: 2 }}>
-        Manage Subscription
+      <button type="button" className="btn-primary" onClick={askSupport}>
+        Contact billing support
       </button>
     </div>
   </>
-);
+  );
+};
 
 export default Billing;

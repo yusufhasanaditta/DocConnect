@@ -29,7 +29,7 @@ export const COMMENTS: Record<string, Comment[]> = {
       text: 'Great teaching case. Sharing with my FCPS trainees.', time: '52m', likes: 8,
     },
     {
-      id: 'c3', author: 'Dr. Tania Rahman', avatar: AVATARS.tania, role: 'Gynecologist',
+      id: 'c3', author: 'Dr. Tania Rahman', avatar: AVATARS.tania, role: 'Cardiologist',
       text: 'The normal initial ECG is the part that catches people out. Thanks for posting.',
       time: '30m', likes: 4,
     },
@@ -40,7 +40,7 @@ export const COMMENTS: Record<string, Comment[]> = {
       text: 'Has the local guideline been updated to match?', time: '2h', likes: 3,
     },
     {
-      id: 'c5', author: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, role: 'Neurologist',
+      id: 'c5', author: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, role: 'Cardiologist',
       text: 'Very useful summary, thank you.', time: '1h', likes: 6,
     },
   ],

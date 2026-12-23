@@ -1,4 +1,8 @@
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import AppShell from '../../components/shared/AppShell';
+import { commandsFromNav } from '../../components/shared/commands';
+import DoctorSidebar from '../../components/doctor/DoctorSidebar';
+import { DOCTOR_NAV } from '../../components/doctor/doctorNav';
 import TabBar from '../../components/doctor/TabBar';
 import Home from './Home';
 import Network from './Network';
@@ -19,7 +23,10 @@ import ApplicationDetail from './ApplicationDetail';
 import MyProfile from './MyProfile';
 import AvailabilityStatus from './AvailabilityStatus';
 import LocumBoard from './LocumBoard';
+import Schedule from './Schedule';
 import CmeTracker from './CmeTracker';
+import ShiftPay from './ShiftPay';
+import Renewals from './Renewals';
 import Settings from './Settings';
 import ChangePassword from './ChangePassword';
 import Directory from './Directory';
@@ -31,7 +38,10 @@ import HospitalProfile from './HospitalProfile';
 import StoryComposer from './StoryComposer';
 import HelpCenter from './HelpCenter';
 import PostInsights from './PostInsights';
+import NotFound from '../NotFound';
+import { DOCTORS, JOBS } from '../../data/doctorData';
 import './Doctor.css';
+import './Features.css';
 
 /** Screens that pin their own bar to the bottom edge — a chat composer, a
  *  wizard footer, or an action bar like Connect / Follow / Apply. Stacking the
@@ -46,7 +56,6 @@ const OWN_BOTTOM_BAR = [
   /^\/app\/create$/,
   /^\/app\/submitted$/,
   /^\/app\/story\/new$/,
-  /^\/app\/availability$/,
   /^\/app\/profile\/edit$/,
   /^\/app\/settings\/password$/,
   /^\/app\/jobs\/[^/]+/,
@@ -56,54 +65,63 @@ const OWN_BOTTOM_BAR = [
   /^\/app\/posts\/[^/]+\/insights$/,
 ];
 
-const DoctorApp = () => {
-  const { pathname } = useLocation();
-  const path = pathname.replace(/\/$/, '') || '/app';
-  const showTabs = !OWN_BOTTOM_BAR.some((r) => r.test(path));
+const COMMANDS = [
+  ...commandsFromNav(DOCTOR_NAV),
+  { id: 'profile', label: 'My profile', note: 'Page', to: '/app/profile' },
+  { id: 'applications', label: 'My applications', note: 'Page', to: '/app/applications' },
+  { id: 'create', label: 'Create a post', note: 'Action', to: '/app/create' },
+  { id: 'help', label: 'Help center', note: 'Page', to: '/app/help' },
+  ...DOCTORS.map((d) => ({ id: d.id, label: d.name, note: d.specialty, to: `/app/doctor/${d.id}` })),
+  ...JOBS.map((j) => ({ id: j.id, label: j.title, note: `Job at ${j.hospital}`, to: `/app/jobs/${j.id}` })),
+];
 
-  return (
-    <div className="doctor-app">
-      {/* Keyed on the path so every navigation remounts and replays the
-          entrance animation instead of swapping content instantly. */}
-      <div className="route-view" key={pathname}>
-        <Routes>
-          <Route index element={<Home />} />
-          <Route path="network" element={<Network />} />
-          <Route path="create" element={<CreatePost />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="messages" element={<Messages />} />
-          <Route path="chat/:id" element={<Chat />} />
-          <Route path="discover" element={<Discover />} />
-          <Route path="spotlights" element={<SpotlightsList />} />
-          <Route path="quick-actions" element={<QuickActions />} />
-          <Route path="doctor/:id" element={<DoctorProfile />} />
-          <Route path="jobs" element={<Jobs />} />
-          <Route path="jobs/:id" element={<JobDetail />} />
-          <Route path="jobs/:id/apply" element={<ApplyJob />} />
-          <Route path="submitted" element={<ApplicationSubmitted />} />
-          <Route path="applications" element={<MyApplications />} />
-          <Route path="applications/:id" element={<ApplicationDetail />} />
-          <Route path="profile" element={<MyProfile />} />
-          <Route path="availability" element={<AvailabilityStatus />} />
-          <Route path="locum" element={<LocumBoard />} />
-          <Route path="cme" element={<CmeTracker />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="settings/password" element={<ChangePassword />} />
-          <Route path="saved" element={<Saved />} />
-          <Route path="profile/edit" element={<EditProfile />} />
-          <Route path="connections" element={<Connections />} />
-          <Route path="directory" element={<Directory />} />
-          <Route path="search" element={<Search />} />
-          <Route path="hospital/:id" element={<HospitalProfile />} />
-          <Route path="story/new" element={<StoryComposer />} />
-          <Route path="help" element={<HelpCenter />} />
-          <Route path="posts/:id/insights" element={<PostInsights />} />
-        </Routes>
-      </div>
-
-      {showTabs && <TabBar />}
-    </div>
-  );
-};
+const DoctorApp = () => (
+  <AppShell
+    nav={DOCTOR_NAV}
+    commands={COMMANDS}
+    ownBottomBar={OWN_BOTTOM_BAR}
+    sidebar={(openSearch) => <DoctorSidebar onSearch={openSearch} />}
+    tabBar={<TabBar />}
+    inbox={<Messages />}
+  >
+    <Routes>
+      <Route index element={<Home />} />
+      <Route path="network" element={<Network />} />
+      <Route path="create" element={<CreatePost />} />
+      <Route path="notifications" element={<Notifications />} />
+      <Route path="messages" element={<Messages />} />
+      <Route path="chat/:id" element={<Chat />} />
+      <Route path="discover" element={<Discover />} />
+      <Route path="spotlights" element={<SpotlightsList />} />
+      <Route path="quick-actions" element={<QuickActions />} />
+      <Route path="doctor/:id" element={<DoctorProfile />} />
+      <Route path="jobs" element={<Jobs />} />
+      <Route path="jobs/:id" element={<JobDetail />} />
+      <Route path="jobs/:id/apply" element={<ApplyJob />} />
+      <Route path="submitted" element={<ApplicationSubmitted />} />
+      <Route path="applications" element={<MyApplications />} />
+      <Route path="applications/:id" element={<ApplicationDetail />} />
+      <Route path="profile" element={<MyProfile />} />
+      <Route path="availability" element={<AvailabilityStatus />} />
+      <Route path="locum" element={<LocumBoard />} />
+      <Route path="schedule" element={<Schedule />} />
+      <Route path="cme" element={<CmeTracker />} />
+      <Route path="pay" element={<ShiftPay />} />
+      <Route path="renewals" element={<Renewals />} />
+      <Route path="settings" element={<Settings />} />
+      <Route path="settings/password" element={<ChangePassword />} />
+      <Route path="saved" element={<Saved />} />
+      <Route path="profile/edit" element={<EditProfile />} />
+      <Route path="connections" element={<Connections />} />
+      <Route path="directory" element={<Directory />} />
+      <Route path="search" element={<Search />} />
+      <Route path="hospital/:id" element={<HospitalProfile />} />
+      <Route path="story/new" element={<StoryComposer />} />
+      <Route path="help" element={<HelpCenter />} />
+      <Route path="posts/:id/insights" element={<PostInsights />} />
+      <Route path="*" element={<NotFound home="/app" />} />
+    </Routes>
+  </AppShell>
+);
 
 export default DoctorApp;

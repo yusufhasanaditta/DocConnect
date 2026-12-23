@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useDialog } from '../../hooks/useDialog';
 
 interface SheetProps {
   title: string;
@@ -9,28 +10,30 @@ interface SheetProps {
   footer?: ReactNode;
 }
 
-/** Bottom sheet shell. Every modal in the app rises from the bottom edge, so
- *  menus, comments and pickers all share this one container. */
+/** Every menu, comment thread and picker shares this container: a bottom sheet
+ *  on a phone, a centred dialog from tablet width up. Dismissing it by pointer
+ *  plays a short exit; Escape closes at once. */
 const Sheet = ({ title, onClose, children, footer }: SheetProps) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const ref = useDialog<HTMLElement>(onClose);
+  const [isClosing, setIsClosing] = useState(false);
+  const dismiss = () => setIsClosing(true);
 
   return createPortal(
-    <div className="sheet-backdrop" onClick={onClose} role="presentation">
+    <div className={`sheet-backdrop${isClosing ? ' is-closing' : ''}`} onClick={dismiss} role="presentation">
       <section
+        ref={ref}
         className="sheet"
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
+        onAnimationEnd={(e) => { if (isClosing && e.target === e.currentTarget) onClose(); }}
       >
         <header className="sheet-head">
           <span className="sheet-grip" aria-hidden="true" />
           <h2 className="sheet-title">{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={`Close ${title}`}>
+          <button type="button" className="icon-btn" onClick={dismiss} aria-label={`Close ${title}`}>
             <X size={20} />
           </button>
         </header>

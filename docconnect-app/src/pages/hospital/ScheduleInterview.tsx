@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Check, MapPin, UserX, Video } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, TopBar } from '../../components/doctor/Primitives';
 import { DOCTORS } from '../../data/doctorData';
-import { APPLICANTS, INTERVIEWS } from '../../data/hospitalData';
+import { toggleId } from '../../context/appState';
+import { useInterviews } from '../../context/selectors';
+import { APPLICANTS } from '../../data/hospitalData';
+import { formatDate, toDateKey } from '../../lib/schedule';
 
 const DURATIONS = ['30 mins', '45 mins', '1 hour'] as const;
 const REMINDERS = ['15 minutes before', '1 hour before', '1 day before'] as const;
@@ -13,43 +16,36 @@ const ScheduleInterview = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
+  const { interviews, save } = useInterviews();
+  const today = toDateKey(new Date());
 
   // Reschedule mode when we land on /interviews/:id/edit, otherwise a fresh schedule.
-  const existing = id ? INTERVIEWS.find((iv) => iv.id === id) : undefined;
+  const existing = id ? interviews.find((iv) => iv.id === id) : undefined;
   const applicantId = params.get('applicant') ?? existing?.applicantId ?? '';
   const applicant = APPLICANTS.find((a) => a.id === applicantId);
   const person = applicant
     ?? (existing ? { name: existing.name, avatar: existing.avatar, specialty: existing.role } : undefined);
 
   const [form, setForm] = useState({
-    date: '',
+    date: existing?.date ?? '',
     time: existing?.time ?? '11:00',
     duration: (existing?.duration as (typeof DURATIONS)[number]) ?? '45 mins',
     mode: (existing?.mode as (typeof MODES)[number]) ?? 'Online',
     place: existing && existing.mode === 'In person' ? existing.link : '',
     reminder: (existing?.reminder as (typeof REMINDERS)[number]) ?? '1 hour before',
-    interviewers: ['sadia', 'tahmid'] as string[],
+    interviewers: existing?.interviewers ?? ['sadia', 'tahmid'],
     notes: existing?.notes ?? '',
   });
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const toggleInterviewer = (docId: string) =>
-    set(
-      'interviewers',
-      form.interviewers.includes(docId)
-        ? form.interviewers.filter((x) => x !== docId)
-        : [...form.interviewers, docId],
-    );
+    set('interviewers', toggleId(form.interviewers, docId));
 
-  const dateLabel = useMemo(() => {
-    if (!form.date) return '';
-    const d = new Date(`${form.date}T00:00:00`);
-    return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  }, [form.date]);
+  const dateLabel = form.date ? formatDate(form.date) : '';
 
   const canSave =
-    form.date !== '' &&
+    form.date >= today &&
     form.time !== '' &&
     form.interviewers.length > 0 &&
     (form.mode === 'Online' || form.place.trim() !== '');
@@ -62,6 +58,18 @@ const ScheduleInterview = () => {
       </div>
     );
   }
+
+  const confirm = () => {
+    const newId = existing?.id ?? crypto.randomUUID();
+    save({
+      id: newId, applicantId: existing?.applicantId ?? applicantId, name: person.name, avatar: person.avatar, role: person.specialty,
+      date: form.date, time: form.time, duration: form.duration, mode: form.mode,
+      link: form.mode === 'In person' ? form.place.trim()
+        : existing?.mode === 'Online' ? existing.link : `https://meet.docconnect.example/${newId.slice(0, 8)}`,
+      reminder: form.reminder, notes: form.notes.trim(), interviewers: form.interviewers, status: 'Scheduled',
+    });
+    navigate('/hospital/interviews', { state: { scheduled: person.name, date: dateLabel } });
+  };
 
   return (
     <>
@@ -84,6 +92,7 @@ const ScheduleInterview = () => {
               id="si-date"
               type="date"
               className="form-input"
+              min={today}
               value={form.date}
               onChange={(e) => set('date', e.target.value)}
               required
@@ -189,15 +198,14 @@ const ScheduleInterview = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate(-1)}>
           Cancel
         </button>
         <button
           type="button"
           className="btn-primary"
-          style={{ flex: 2 }}
           disabled={!canSave}
-          onClick={() => navigate('/hospital/interviews', { state: { scheduled: person.name, date: dateLabel } })}
+          onClick={confirm}
         >
           {existing ? 'Save New Time' : 'Confirm & Send Invite'}
         </button>

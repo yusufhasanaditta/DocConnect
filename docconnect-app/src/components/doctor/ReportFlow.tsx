@@ -1,12 +1,16 @@
 import { createPortal } from 'react-dom';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, CheckCircle2, X, ShieldAlert, Lock } from 'lucide-react';
+import {
+  Ban, Banknote, ChevronLeft, ChevronRight, CheckCircle2, CircleHelp, Lock, Megaphone, ShieldAlert, TriangleAlert, UserX, VenetianMask, X,
+  type LucideIcon,
+} from 'lucide-react';
+import { useDialog } from '../../hooks/useDialog';
 
 /* ─── Data ─────────────────────────────────────────────────────────────── */
 
 interface Category {
   id: string;
-  emoji: string;
+  Icon: LucideIcon;
   label: string;
   sub: string[];
   subNote?: string;
@@ -14,37 +18,37 @@ interface Category {
 
 const CATEGORIES: Category[] = [
   {
-    id: 'fake', emoji: '🎭', label: 'Fake account',
+    id: 'fake', Icon: VenetianMask, label: 'Fake account',
     sub: ["Pretending to be a real doctor", "Using someone else's identity", "Bot or automated account"],
     subNote: 'Which best describes the problem?'
   },
   {
-    id: 'spam', emoji: '📣', label: 'Spam',
+    id: 'spam', Icon: Megaphone, label: 'Spam',
     sub: ['Unwanted commercial content', 'Posting the same thing repeatedly', 'Misleading links or advertisements'],
     subNote: 'Select the type of spam:'
   },
   {
-    id: 'false_info', emoji: '⚠️', label: 'False medical information',
+    id: 'false_info', Icon: TriangleAlert, label: 'False medical information',
     sub: ['Inaccurate treatment advice', 'Dangerous or unproven health claims', 'Misinformation about drugs or vaccines'],
     subNote: 'What kind of misinformation?'
   },
   {
-    id: 'harassment', emoji: '🚨', label: 'Bullying or harassment',
+    id: 'harassment', Icon: UserX, label: 'Bullying or harassment',
     sub: ['Targeting me or someone I know', 'Threatening or abusive language', 'Sharing private information'],
     subNote: 'What is happening?'
   },
   {
-    id: 'hate', emoji: '🚫', label: 'Hate speech or discrimination',
+    id: 'hate', Icon: Ban, label: 'Hate speech or discrimination',
     sub: ['Based on race or religion', 'Based on gender or sexuality', 'Inciting violence or hatred'],
     subNote: 'What is the basis of the hate speech?'
   },
   {
-    id: 'fraud', emoji: '💸', label: 'Fraud or financial scam',
+    id: 'fraud', Icon: Banknote, label: 'Fraud or financial scam',
     sub: ['Requesting money or advance fees', 'Advertising fake services or credentials', 'Financial exploitation of patients'],
     subNote: 'What type of fraud?'
   },
   {
-    id: 'other', emoji: '🔎', label: 'Something else',
+    id: 'other', Icon: CircleHelp, label: 'Something else',
     sub: ['Intellectual property violation', 'Privacy concern', 'Other community guideline violation'],
     subNote: 'Which best applies?'
   },
@@ -59,12 +63,13 @@ interface Props {
   onClose: () => void;
 }
 
-const PROGRESS: Record<Phase, number> = { category: 33, detail: 66, done: 100 };
+const PROGRESS: Record<Phase, number> = { category: 1 / 3, detail: 2 / 3, done: 1 };
 
 const ReportFlow = ({ doctorName, onClose }: Props) => {
   const [phase, setPhase] = useState<Phase>('category');
   const [category, setCategory] = useState<Category | null>(null);
   const [detail, setDetail] = useState('');
+  const ref = useDialog<HTMLDivElement>(onClose);
 
   const handleCategory = (cat: Category) => {
     setCategory(cat);
@@ -95,6 +100,8 @@ const ReportFlow = ({ doctorName, onClose }: Props) => {
     >
       {/* Panel — stop click from bubbling to backdrop */}
       <div
+        ref={ref}
+        tabIndex={-1}
         className="report-panel"
         role="dialog"
         aria-modal="true"
@@ -120,7 +127,7 @@ const ReportFlow = ({ doctorName, onClose }: Props) => {
 
         {/* Animated progress bar */}
         <div className="report-progress-bar">
-          <div className="report-progress-fill" style={{ width: `${PROGRESS[phase]}%` }} />
+          <div className="report-progress-fill" style={{ transform: `scaleX(${PROGRESS[phase]})` }} />
         </div>
 
         {/* ── Phase 1: Category ─────────────────────────────────────── */}
@@ -151,7 +158,7 @@ const ReportFlow = ({ doctorName, onClose }: Props) => {
                     onClick={() => handleCategory(cat)}
                   >
                     <span className="report-row-icon-wrap" aria-hidden="true">
-                      {cat.emoji}
+                      <cat.Icon size={18} />
                     </span>
                     <span className="report-row-body">
                       <span className="report-row-label">{cat.label}</span>
@@ -169,7 +176,7 @@ const ReportFlow = ({ doctorName, onClose }: Props) => {
           <div className="report-body">
             <div className="report-detail-header">
               <div className="report-detail-cat-tag">
-                <span aria-hidden="true">{category.emoji}</span>
+                <category.Icon size={14} aria-hidden="true" />
                 {category.label}
               </div>
               <h2 className="report-detail-title">

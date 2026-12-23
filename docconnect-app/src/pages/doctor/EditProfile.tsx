@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Camera, Plus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
-import { ME } from '../../data/doctorData';
+import ImagePicker from '../../components/shared/ImagePicker';
+import { useAppState } from '../../context/AppStateContext';
+import { useMe } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
 
 const SPECIALITY_POOL = [
   'Internal Medicine', 'Diabetes', 'Hypertension', 'Critical Care',
@@ -11,20 +14,30 @@ const SPECIALITY_POOL = [
 
 const EditProfile = () => {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { update } = useAppState();
+  const me = useMe();
   const [form, setForm] = useState({
-    name: ME.name,
-    degrees: ME.degrees,
-    title: ME.title,
-    bmdc: ME.bmdc,
-    location: 'Dhaka, Bangladesh',
-    about: ME.about,
-    experience: '6+ Years',
+    avatar: me.avatar,
+    name: me.name,
+    degrees: me.degrees,
+    title: me.title,
+    location: me.location,
+    about: me.about,
+    yearsExp: me.yearsExp,
   });
-  const [specialities, setSpecialities] = useState<string[]>(ME.specializations);
+  const [specialities, setSpecialities] = useState<string[]>(me.specializations);
 
   const set = (k: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setForm({ ...form, [k]: e.target.value });
+
+  const ready = form.name.trim() !== '' && form.title.trim() !== '';
+  const save = () => {
+    update((s) => ({ profile: { ...s.profile, ...form, name: form.name.trim(), title: form.title.trim(), specializations: specialities } }));
+    toast('Profile saved');
+    navigate('/app/profile');
+  };
 
   const toggle = (s: string) =>
     setSpecialities(specialities.includes(s) ? specialities.filter((x) => x !== s) : [...specialities, s]);
@@ -36,17 +49,12 @@ const EditProfile = () => {
 
         <div className="screen-pad" style={{ paddingTop: 16 }}>
           <div className="avatar-upload">
-            <button type="button" className="avatar-upload-inner" style={{ overflow: 'visible' }} aria-label="Change profile photo">
-              <img
-                src={ME.avatar}
-                alt=""
-                aria-hidden="true"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-              />
+            <ImagePicker label="Change profile photo" className="avatar-upload-inner" width={240} onPick={(avatar) => setForm({ ...form, avatar })}>
+              <img className="avatar-upload-img" src={form.avatar} alt="" />
               <span className="avatar-upload-badge" aria-hidden="true">
                 <Camera size={13} />
               </span>
-            </button>
+            </ImagePicker>
           </div>
 
           <div className="form-group">
@@ -63,7 +71,7 @@ const EditProfile = () => {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="ep-bmdc">BMDC Registration No.</label>
-            <input id="ep-bmdc" className="form-input" value={form.bmdc} onChange={set('bmdc')} readOnly />
+            <input id="ep-bmdc" className="form-input" value={me.bmdc} readOnly />
             <p className="field-hint">Verified registration numbers cannot be edited.</p>
           </div>
           <div className="form-group">
@@ -76,10 +84,10 @@ const EditProfile = () => {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="ep-exp">Years of Experience</label>
-            <select id="ep-exp" className="form-input" value={form.experience} onChange={set('experience')}>
-              <option>1-3 Years</option>
-              <option>4-6 Years</option>
-              <option>6+ Years</option>
+            <select id="ep-exp" className="form-input" value={form.yearsExp} onChange={set('yearsExp')}>
+              <option value="1-3">1-3 Years</option>
+              <option value="4-6">4-6 Years</option>
+              <option value="6+">6+ Years</option>
             </select>
           </div>
           <div className="form-group">
@@ -89,7 +97,7 @@ const EditProfile = () => {
 
           <SectionHeader title="Specializations" />
           <div className="chip-row">
-            {SPECIALITY_POOL.map((s) => {
+            {[...new Set([...SPECIALITY_POOL, ...me.specializations])].map((s) => {
               const on = specialities.includes(s);
               return (
                 <button
@@ -112,7 +120,7 @@ const EditProfile = () => {
         <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
           Cancel
         </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={() => navigate('/app/profile')}>
+        <button type="button" className="btn-primary" style={{ flex: 2 }} disabled={!ready} onClick={save}>
           Save Changes
         </button>
       </div>

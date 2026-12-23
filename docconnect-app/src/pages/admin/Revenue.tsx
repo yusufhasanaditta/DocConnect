@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { AreaChart, BarsH, Donut } from '../../components/admin/Charts';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { INVOICES, REVENUE, SIGNUP_LABELS, taka, type Invoice, type InvoiceStatus } from '../../data/adminData';
 
 const SCOPES = ['All', 'Paid', 'Due', 'Failed', 'Refunded'] as const;

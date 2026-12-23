@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
-import { DEPARTMENTS, HOSPITAL_JOBS } from '../../data/hospitalData';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospitalJobs } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
+import { DEPARTMENTS, type HospitalJob } from '../../data/hospitalData';
 
 const STEPS = ['Job Info', 'Requirements', 'Details', 'Review'] as const;
 const TYPES = ['Full-time', 'Part-time', 'Locum'] as const;
@@ -24,7 +27,9 @@ const Stepper = ({ current }: { current: number }) => (
 const PostJob = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const editing = id ? HOSPITAL_JOBS.find((j) => j.id === id) : undefined;
+  const toast = useToast();
+  const { update } = useAppState();
+  const editing = useHospitalJobs().find((j) => j.id === id);
 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
@@ -36,7 +41,7 @@ const PostJob = () => {
     qualification: editing?.qualification ?? '',
     salary: editing?.salary && editing.salary !== 'Negotiable' ? editing.salary : '',
     location: editing?.location ?? 'Dhaka',
-    deadline: '',
+    deadline: editing?.deadline ?? '',
     overview: editing?.overview ?? '',
     requirements: editing?.requirements.join('\n') ?? '',
     responsibilities: editing?.responsibilities.join('\n') ?? '',
@@ -48,10 +53,25 @@ const PostJob = () => {
     step === 0 ? form.title.trim().length > 0 && form.department !== '' : true;
 
   const back = () => (step === 0 ? navigate(-1) : setStep(step - 1));
-  const next = () =>
-    step === STEPS.length - 1
-      ? navigate(editing ? `/hospital/jobs/${editing.id}` : '/hospital/jobs')
-      : setStep(step + 1);
+  const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const publish = () => {
+    const job: HospitalJob = {
+      ...(editing ?? {
+        id: crypto.randomUUID(), state: 'Active', applications: 0, shortlisted: 0, interview: 0, hired: 0,
+        posted: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      }),
+      title: form.title.trim(), department: form.department, type: form.type, location: form.location,
+      experience: form.experience || 'Any', vacancies: form.vacancies, qualification: form.qualification || 'MBBS',
+      salary: form.salary || 'Negotiable', deadline: form.deadline || undefined, overview: form.overview.trim(),
+      requirements: lines(form.requirements), responsibilities: lines(form.responsibilities),
+    };
+    update((s) => ({
+      hospitalJobs: editing ? s.hospitalJobs.map((j) => (j.id === job.id ? job : j)) : [job, ...s.hospitalJobs],
+    }));
+    toast(editing ? 'Job updated' : 'Job posted');
+    navigate(editing ? `/hospital/jobs/${editing.id}` : '/hospital/jobs');
+  };
+  const next = () => (step === STEPS.length - 1 ? publish() : setStep(step + 1));
 
   const review: [string, string][] = [
     ['Job Title', form.title || '—'],
@@ -267,10 +287,10 @@ const PostJob = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={back}>
+        <button type="button" className="btn-outline-gray" onClick={back}>
           {step === 0 ? 'Cancel' : 'Back'}
         </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={next} disabled={!canAdvance}>
+        <button type="button" className="btn-primary" onClick={next} disabled={!canAdvance}>
           {step === STEPS.length - 1 ? (editing ? 'Save Changes' : 'Publish Job') : 'Next'}
         </button>
       </div>

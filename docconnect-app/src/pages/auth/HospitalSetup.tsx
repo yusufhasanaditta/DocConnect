@@ -1,4 +1,4 @@
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import AvatarUpload from '../../components/AvatarUpload';
 import StepProgress from '../../components/StepProgress';
 import WizardActions from '../../components/WizardActions';
@@ -101,6 +101,7 @@ const HospitalSetup = () => {
     <div className="wizard">
       <StepProgress current={step} total={TOTAL_STEPS} />
       <Routes>
+        <Route index element={<Navigate to="step1" replace />} />
         <Route path="step1" element={<Step1 />} />
         <Route path="step2" element={<Step2 />} />
         <Route path="step3" element={<Step3 />} />

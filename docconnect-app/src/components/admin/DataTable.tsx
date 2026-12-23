@@ -172,11 +172,11 @@ export function DataTable<T>({
 
       {pages > 1 && (
         <div className="dt-pager">
-          <button type="button" className="ad-btn ad-btn--ghost" disabled={clampedPage === 0} onClick={() => setPage(clampedPage - 1)}>
+          <button type="button" className="ad-btn ad-btn--ghost" aria-label="Previous page" disabled={clampedPage === 0} onClick={() => setPage(clampedPage - 1)}>
             <ChevronLeft size={15} />
           </button>
           <span>Page {clampedPage + 1} of {pages}</span>
-          <button type="button" className="ad-btn ad-btn--ghost" disabled={clampedPage >= pages - 1} onClick={() => setPage(clampedPage + 1)}>
+          <button type="button" className="ad-btn ad-btn--ghost" aria-label="Next page" disabled={clampedPage >= pages - 1} onClick={() => setPage(clampedPage + 1)}>
             <ChevronRight size={15} />
           </button>
         </div>

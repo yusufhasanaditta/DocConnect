@@ -3,7 +3,8 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AreaChart, BarsH, Donut, Funnel } from '../../components/admin/Charts';
-import { PageHead, Panel, Pill, StatCard, Timeline, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, StatCard, Timeline } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import {
   ADMIN_ACTIVITY, ADMIN_REPORTS, ADMIN_VERIFICATIONS, FUNNEL, GEO_BREAKDOWN, OPS_KPIS,
   PLATFORM_KPIS, REVENUE, SIGNUP_LABELS, SIGNUP_SERIES, taka,

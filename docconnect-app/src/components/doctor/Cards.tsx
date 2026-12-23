@@ -1,8 +1,10 @@
 import { MapPin, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, StatusPill, Tag, Verified } from './Primitives';
-import type { Application, Doctor, Job } from '../../data/doctorData';
+import { Avatar, Tag, Verified } from './Primitives';
+import { hospitalSlug, type Application, type Doctor, type Job } from '../../data/doctorData';
 
+/** Doctor as peers see them. Career availability is for verified hospitals
+ *  only, so it does not appear here. */
 export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
   const navigate = useNavigate();
   return (
@@ -22,7 +24,6 @@ export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
           <span className="doctor-card-meta">
             {doctor.years} yrs exp &middot; {doctor.location}
           </span>
-          <StatusPill status={doctor.availability} />
         </span>
       </button>
       <button
@@ -37,8 +38,6 @@ export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
   );
 };
 
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
 export const JobCard = ({ job }: { job: Job }) => {
   const navigate = useNavigate();
   const tone = job.type === 'Full-time' ? 'success' : job.type === 'Locum' ? 'warning' : 'info';
@@ -50,7 +49,7 @@ export const JobCard = ({ job }: { job: Job }) => {
         <button
           type="button"
           className="job-card-logo"
-          onClick={() => navigate(`/app/hospital/${slug(job.hospital)}`)}
+          onClick={() => navigate(`/app/hospital/${hospitalSlug(job.hospital)}`)}
           aria-label={`View ${job.hospital}`}
         >
           <Avatar name={job.hospital} size={48} hospital />
@@ -62,7 +61,7 @@ export const JobCard = ({ job }: { job: Job }) => {
           <button
             type="button"
             className="job-card-hospital"
-            onClick={() => navigate(`/app/hospital/${slug(job.hospital)}`)}
+            onClick={() => navigate(`/app/hospital/${hospitalSlug(job.hospital)}`)}
           >
             {job.hospital}
           </button>
@@ -92,6 +91,7 @@ const STAGE_TONE: Record<Application['stage'], string> = {
   Applied: 'info',
   Shortlisted: 'warning',
   Interview: 'accent',
+  Offered: 'info',
   Hired: 'success',
   Rejected: 'danger',
 };

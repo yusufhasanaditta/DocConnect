@@ -1,95 +1,67 @@
-import { ChevronLeft } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { POSTS } from '../../data/doctorData';
+import { BarChart2 } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import PostCard from '../../components/doctor/PostCard';
+import { EmptyState, Meter, SectionHeader, TopBar } from '../../components/doctor/Primitives';
+import { useFeed } from '../../context/selectors';
+import { ME } from '../../data/doctorData';
+
+const SUMMARY = [
+  { label: 'Impressions', value: '4,256', change: '+14% from last post' },
+  { label: 'Reach', value: '1,842', change: '+8% from last post' },
+  { label: 'Engagement rate', value: '12.4%' },
+  { label: 'Profile visits', value: '45' },
+];
+const AUDIENCE = [
+  {
+    title: 'By specialty',
+    rows: [['Cardiology', 45], ['Internal Medicine', 30], ['General Practice', 15], ['Other', 10]],
+  },
+  { title: 'By location', rows: [['Dhaka', 60], ['Chattogram', 20], ['Sylhet', 10], ['Other', 10]] },
+] as const;
 
 const PostInsights = () => {
-  const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const post = POSTS.find(p => p.id === id) || POSTS[0];
+  const { id } = useParams();
+  const post = useFeed('doctor').find((p) => p.id === id && p.authorId === ME.id);
+  // A post written here has no audience yet, so there are no figures to show.
+  const isNew = Boolean(post?.createdAt);
 
   return (
-    <div style={{ backgroundColor: 'var(--bg-color)', minHeight: '100vh', paddingBottom: 40 }}>
-      <header className="header" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-        <button type="button" className="icon-btn" onClick={() => navigate(-1)}>
-          <ChevronLeft size={24} />
-        </button>
-        <h1 className="header-title">Post Insights</h1>
-        <div style={{ width: 40 }} />
-      </header>
-
-      <div style={{ padding: 16 }}>
-        <div style={{ marginBottom: 24, pointerEvents: 'none' }}>
-          <PostCard post={post} />
-        </div>
-
-        <h3 style={{ marginBottom: 16, fontSize: 18, fontWeight: 700 }}>Performance Summary</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
-          <div className="card" style={{ padding: 16 }}>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Impressions</p>
-            <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary-color)' }}>4,256</p>
-            <p style={{ fontSize: 11, color: 'var(--success-color)', marginTop: 4 }}>+14% from last post</p>
-          </div>
-          <div className="card" style={{ padding: 16 }}>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Reach</p>
-            <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary-color)' }}>1,842</p>
-            <p style={{ fontSize: 11, color: 'var(--success-color)', marginTop: 4 }}>+8% from last post</p>
-          </div>
-          <div className="card" style={{ padding: 16 }}>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Engagement Rate</p>
-            <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary-color)' }}>12.4%</p>
-          </div>
-          <div className="card" style={{ padding: 16 }}>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Profile Visits</p>
-            <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary-color)' }}>45</p>
-          </div>
-        </div>
-
-        <h3 style={{ marginBottom: 16, fontSize: 18, fontWeight: 700 }}>Audience Demographics</h3>
-        
-        <div className="card" style={{ padding: 16, marginBottom: 16 }}>
-          <h4 style={{ fontSize: 14, marginBottom: 12, color: 'var(--text-secondary)' }}>By Specialty</h4>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {[
-              { name: 'Cardiology', pct: 45 },
-              { name: 'Internal Medicine', pct: 30 },
-              { name: 'General Practice', pct: 15 },
-              { name: 'Other', pct: 10 }
-            ].map(s => (
-              <div key={s.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                  <span>{s.name}</span>
-                  <span style={{ fontWeight: 600 }}>{s.pct}%</span>
+    <div className="screen">
+      <TopBar title="Post Insights" />
+      <div className="screen-pad">
+        {post ? <PostCard post={post} /> : null}
+        {!post || isNew ? (
+          <EmptyState
+            icon={<BarChart2 size={26} />}
+            title={post ? 'No insights yet' : 'Post not found'}
+            note={post ? 'Figures appear once colleagues start seeing this post.' : 'It may have been deleted, or it belongs to someone else.'}
+          />
+        ) : (
+          <>
+            <SectionHeader title="Performance" />
+            <div className="insight-grid">
+              {SUMMARY.map((s) => (
+                <div key={s.label} className="card insight-card">
+                  <p className="insight-label">{s.label}</p>
+                  <p className="insight-value">{s.value}</p>
+                  {s.change ? <p className="insight-change">{s.change}</p> : null}
                 </div>
-                <div className="meter">
-                  <div className="meter-fill" style={{ width: `${s.pct}%`, backgroundColor: 'var(--primary-color)' }} />
-                </div>
+              ))}
+            </div>
+            <SectionHeader title="Audience" />
+            {AUDIENCE.map((group) => (
+              <div key={group.title} className="card insight-card">
+                <h3 className="insight-label">{group.title}</h3>
+                {group.rows.map(([name, share]) => (
+                  <div key={name} className="insight-row">
+                    <span>{name}</span><strong>{share}%</strong>
+                    <Meter value={share} label={name} />
+                  </div>
+                ))}
               </div>
             ))}
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: 16 }}>
-          <h4 style={{ fontSize: 14, marginBottom: 12, color: 'var(--text-secondary)' }}>By Location</h4>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {[
-              { name: 'Dhaka', pct: 60 },
-              { name: 'Chattogram', pct: 20 },
-              { name: 'Sylhet', pct: 10 },
-              { name: 'Other', pct: 10 }
-            ].map(s => (
-              <div key={s.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                  <span>{s.name}</span>
-                  <span style={{ fontWeight: 600 }}>{s.pct}%</span>
-                </div>
-                <div className="meter">
-                  <div className="meter-fill" style={{ width: `${s.pct}%`, backgroundColor: '#8b5cf6' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

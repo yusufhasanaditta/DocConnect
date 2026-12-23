@@ -6,7 +6,11 @@ import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, SearchField, TopBar } from '../../components/doctor/Primitives';
 import { DeadlineChip, DepartmentMark, FillBar } from '../../components/hospital/HospitalBits';
 import Sheet from '../../components/doctor/Sheet';
-import { HOSPITAL_JOBS, type HospitalJob, type JobState } from '../../data/hospitalData';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospitalJobs } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
+import { shareLink } from '../../lib/share';
+import type { HospitalJob, JobState } from '../../data/hospitalData';
 
 const STATES: readonly JobState[] = ['Active', 'Draft', 'Closed'];
 
@@ -16,16 +20,13 @@ const Jobs = () => {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [state, setState] = useState<JobState | null>(null);
-  const [jobs, setJobs] = useState<HospitalJob[]>(HOSPITAL_JOBS);
+  const { update } = useAppState();
+  const jobs = useHospitalJobs();
+  const setJobs = (change: (list: HospitalJob[]) => HospitalJob[]) => update((s) => ({ hospitalJobs: change(s.hospitalJobs) }));
   const [menuId, setMenuId] = useState<string | null>(null);
-  const [toast, setToast] = useState('');
+  const flash = useToast();
 
   const menuJob = jobs.find((j) => j.id === menuId) ?? null;
-
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2000);
-  };
 
   const results = jobs.filter((j) => {
     const match = `${j.title} ${j.department}`.toLowerCase().includes(query.toLowerCase());
@@ -41,7 +42,7 @@ const Jobs = () => {
   const duplicateJob = (job: HospitalJob) => {
     const copy: HospitalJob = {
       ...job,
-      id: `${job.id}-copy-${Date.now()}`,
+      id: crypto.randomUUID(),
       title: `${job.title} (copy)`,
       state: 'Draft',
       posted: 'Created just now',
@@ -58,16 +59,15 @@ const Jobs = () => {
     flash('Job deleted');
   };
 
-  const shareJob = (job: HospitalJob) => {
-    const url = `${window.location.origin}/hospital/jobs/${job.id}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
+  const shareJob = async (job: HospitalJob) => {
     setMenuId(null);
-    flash('Job link copied');
+    const message = await shareLink(job.title, `/hospital/jobs/${job.id}`);
+    if (message) flash(message);
   };
 
   return (
     <>
-      <div className="screen">
+      <div className="screen screen--wide">
         <TopBar title="My Jobs" subtitle={`${jobs.length} posted`} />
 
         <div className="screen-pad" style={{ paddingTop: 14 }}>
@@ -90,7 +90,7 @@ const Jobs = () => {
                     </span>
                     <span className="hjob-flags">
                       <span className={`tag tone-${STATE_TONE[j.state]}`}>{j.state}</span>
-                      <DeadlineChip jobId={j.id} state={j.state} />
+                      <DeadlineChip job={j} />
                     </span>
                   </button>
 
@@ -138,8 +138,6 @@ const Jobs = () => {
         </div>
       </div>
 
-      {toast && <div className="toast">{toast}</div>}
-
       <div className="sticky-actions">
         <button type="button" className="btn-primary" onClick={() => navigate('/hospital/jobs/new')}>
           <Plus size={18} aria-hidden="true" /> Post New Job
@@ -158,7 +156,7 @@ const Jobs = () => {
           </button>
           <button type="button" className="settings-row" onClick={() => shareJob(menuJob)}>
             <Share2 size={18} aria-hidden="true" />
-            <span>Copy job link</span>
+            <span>Share job</span>
           </button>
           <button type="button" className="settings-row" onClick={() => duplicateJob(menuJob)}>
             <Copy size={18} aria-hidden="true" />

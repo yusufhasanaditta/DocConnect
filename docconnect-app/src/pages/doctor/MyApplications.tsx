@@ -11,7 +11,7 @@ const MyApplications = () => {
   const results = APPLICATIONS.filter((a) => stage === null || a.stage === stage);
 
   return (
-    <div className="screen">
+    <div className="screen screen--wide">
       <TopBar title="My Applications" subtitle={`${APPLICATIONS.length} total`} />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>

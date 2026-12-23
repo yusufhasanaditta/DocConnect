@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bell, Briefcase, Check, ChevronRight, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState, FilterChips, SectionHeader, TopBar } from '../../components/doctor/Primitives';
+import { useInbox } from '../../context/selectors';
 import { NOTIFICATIONS, type NotificationKind } from '../../data/doctorData';
 
 const ICONS: Record<NotificationKind, { Icon: typeof Bell; tone: string }> = {
@@ -32,21 +33,17 @@ const FILTERS = ['Unread', 'Jobs', 'Network'] as const;
 const Notifications = () => {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<(typeof FILTERS)[number] | null>(null);
-  const [read, setRead] = useState<string[]>([]);
-
-  const isUnread = (id: string, seeded: boolean) => seeded && !read.includes(id);
+  const { isNotificationUnread: isUnread, unreadNotifications: unread, readNotification, readAllNotifications } = useInbox('doctor');
 
   const results = NOTIFICATIONS.filter((n) => {
-    if (filter === 'Unread') return isUnread(n.id, n.unread);
+    if (filter === 'Unread') return isUnread(n.id);
     if (filter === 'Jobs') return n.kind === 'job';
     if (filter === 'Network') return n.kind === 'network';
     return true;
   });
 
-  const unread = NOTIFICATIONS.filter((n) => isUnread(n.id, n.unread)).length;
-
   const open = (id: string, kind: NotificationKind) => {
-    setRead((r) => (r.includes(id) ? r : [...r, id]));
+    readNotification(id);
     navigate(DESTINATION[kind]);
   };
 
@@ -55,13 +52,12 @@ const Notifications = () => {
       <TopBar
         title="Notifications"
         subtitle={unread ? `${unread} unread` : 'All caught up'}
-        
         right={
           unread ? (
             <button
               type="button"
               className="text-link"
-              onClick={() => setRead(NOTIFICATIONS.map((n) => n.id))}
+              onClick={readAllNotifications}
             >
               <Check size={15} aria-hidden="true" /> Mark all
             </button>
@@ -80,7 +76,7 @@ const Notifications = () => {
             <div className="notif-list">
               {results.map((n) => {
                 const { Icon, tone } = ICONS[n.kind];
-                const fresh = isUnread(n.id, n.unread);
+                const fresh = isUnread(n.id);
                 return (
                   <button
                     key={n.id}

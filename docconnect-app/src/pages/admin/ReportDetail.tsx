@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Ban, Flag, ShieldCheck, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { DetailHead, KeyVal, NotFound, Panel, Pill, Timeline, Toast, toneFor } from '../../components/admin/ui';
+import { DetailHead, KeyVal, NotFound, Panel, Pill, Timeline, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_REPORTS, type AdminReport, type ReportStatus } from '../../data/adminData';
 
 const ReportDetail = () => {

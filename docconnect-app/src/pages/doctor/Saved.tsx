@@ -3,7 +3,9 @@ import { Bookmark } from 'lucide-react';
 import { EmptyState, FilterChips, TopBar } from '../../components/doctor/Primitives';
 import { JobCard } from '../../components/doctor/Cards';
 import PostCard from '../../components/doctor/PostCard';
-import { JOBS, POSTS } from '../../data/doctorData';
+import { JOBS } from '../../data/doctorData';
+import { useAppState } from '../../context/AppStateContext';
+import { useFeed } from '../../context/selectors';
 
 const FILTERS = ['Posts', 'Jobs'] as const;
 
@@ -11,15 +13,16 @@ const FILTERS = ['Posts', 'Jobs'] as const;
 const Saved = () => {
   const [filter, setFilter] = useState<(typeof FILTERS)[number] | null>(null);
 
-  const posts = POSTS.slice(0, 2);
-  const jobs = JOBS.slice(0, 2);
+  const { state } = useAppState();
+  const posts = useFeed('doctor').filter((p) => state.savedPosts.includes(p.id));
+  const jobs = JOBS.filter((j) => state.savedJobs.includes(j.id));
   const showPosts = filter === null || filter === 'Posts';
   const showJobs = filter === null || filter === 'Jobs';
   const empty = (!showPosts || !posts.length) && (!showJobs || !jobs.length);
 
   return (
-    <div className="screen">
-      <TopBar title="Saved" subtitle={`${posts.length + jobs.length} items`} />
+    <div className="screen screen--wide">
+      <TopBar title="Saved" subtitle={`${posts.length + jobs.length} ${posts.length + jobs.length === 1 ? 'item' : 'items'}`} />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>
         <div style={{ marginBottom: 14 }}>

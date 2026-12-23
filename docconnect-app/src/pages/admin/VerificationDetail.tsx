@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Check, FileText, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
-import { DetailHead, KeyVal, NotFound, Panel, Pill, Toast, toneFor } from '../../components/admin/ui';
+import { DetailHead, KeyVal, NotFound, Panel, Pill, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ADMIN_VERIFICATIONS, type AdminVerification, type VerificationStatus } from '../../data/adminData';
 
 const VerificationDetail = () => {

@@ -17,7 +17,7 @@ const Search = () => {
   const nothing = q.length > 0 && doctors.length === 0 && jobs.length === 0;
 
   return (
-    <div className="screen">
+    <div className="screen screen--wide">
       <TopBar title="Search" />
 
       <div className="screen-pad" style={{ paddingTop: 14 }}>

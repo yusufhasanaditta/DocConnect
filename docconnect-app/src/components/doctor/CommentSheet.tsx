@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Heart, Send, Smile, X } from 'lucide-react';
 import { Avatar, Verified } from './Primitives';
 import { COMMENTS, type Comment } from '../../data/feedData';
-import { DOCTORS, ME } from '../../data/doctorData';
+import { useMe } from '../../context/selectors';
+import { DOCTORS } from '../../data/doctorData';
 
 const EMOJI = ['👍', '❤️', '🔥', '👏', '🙏', '💡', '🎉', '😊', '🩺', '💯', '🤝', '📌'];
 
@@ -86,6 +87,7 @@ const CommentRow = ({
 };
 
 const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
+  const me = useMe();
   const [items, setItems] = useState<Comment[]>(COMMENTS[postId] ?? []);
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<{ name: string; id: string } | null>(null);
@@ -136,9 +138,9 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
 
     const fresh: Comment = {
       id: `new-${Date.now() % 100000}`,
-      author: ME.name,
-      avatar: ME.avatar,
-      role: ME.title,
+      author: me.name,
+      avatar: me.avatar,
+      role: me.title,
       text,
       time: 'Now',
       likes: 0,
@@ -224,7 +226,7 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
         )}
 
         <form className="sheet-composer" onSubmit={submit}>
-          <Avatar src={ME.avatar} name={ME.name} size={34} />
+          <Avatar src={me.avatar} name={me.name} size={34} />
           <div className="sheet-input-wrap">
             <input
               ref={inputRef}

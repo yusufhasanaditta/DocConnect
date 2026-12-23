@@ -1,0 +1,28 @@
+/* 3D scenes. Every frame has a fixed size, so the static picture and the
+   scene swap without moving the page. */
+.scene-frame { display: block; position: relative; }
+.scene-static { display: block; width: 100%; height: 100%; }
+
+.welcome-emblem { width: min(320px, 40vh); height: min(320px, 40vh); }
+
+.cme-ring { position: relative; width: 208px; height: 208px; margin: 0 auto 8px; }
+.cme-ring-scene { width: 100%; height: 100%; }
+.cme-ring-fill { transition: stroke-dashoffset 0.8s var(--ease-out); }
+.cme-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.cme-ring-text strong { font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.cme-ring-text span { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+
+.id-badge { width: 100%; max-width: 340px; margin: 16px auto 8px; }
+.id-badge-card { display: block; width: 100%; aspect-ratio: 1.5; border-radius: 20px; touch-action: pan-y; }
+.id-badge-card canvas { pointer-events: none; }
+.id-badge-scene { width: 100%; height: 100%; }
+.id-badge-flat { padding: 4%; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(28, 15, 6, 0.18)); }
+.id-badge-foot { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 13px; color: var(--text-secondary); }
+.id-badge-foot > * { display: inline-flex; align-items: center; gap: 4px; }
+.id-badge-foot a { min-height: var(--tap-target); font-weight: 600; color: var(--primary-text); }
+
+.anatomy-pin { width: 100%; height: 260px; margin-bottom: 12px; border-radius: 16px; background: var(--tint-warm); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cme-ring-fill { transition: none; }
+}

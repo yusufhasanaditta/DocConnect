@@ -5,6 +5,10 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar, Verified } from '../../components/doctor/Primitives';
 import { JOBS } from '../../data/doctorData';
+import { useAppState } from '../../context/AppStateContext';
+import { toggleId } from '../../context/appState';
+import { useToast } from '../../hooks/useToast';
+import { shareLink } from '../../lib/share';
 
 const BENEFITS = [
   { label: 'Attractive Salary', Icon: CircleDollarSign },
@@ -16,6 +20,8 @@ const BENEFITS = [
 const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
+  const { state, update } = useAppState();
   const job = JOBS.find((j) => j.id === id);
 
   if (!job) {
@@ -26,6 +32,16 @@ const JobDetail = () => {
       </div>
     );
   }
+
+  const saved = state.savedJobs.includes(job.id);
+  const toggleSaved = () => {
+    update((s) => ({ savedJobs: toggleId(s.savedJobs, job.id) }));
+    toast(saved ? 'Removed from Saved' : 'Job saved');
+  };
+  const share = async () => {
+    const message = await shareLink(job.title, `/app/jobs/${job.id}`);
+    if (message) toast(message);
+  };
 
   const specs = [
     { Icon: Building2, label: 'Employment Type', value: job.type },
@@ -43,8 +59,10 @@ const JobDetail = () => {
           title="Job Details"
           right={
             <>
-              <button type="button" className="icon-btn" aria-label="Save job"><Bookmark size={19} /></button>
-              <button type="button" className="icon-btn" aria-label="Share job"><Share2 size={19} /></button>
+              <button type="button" className="icon-btn" aria-label="Save job" aria-pressed={saved} onClick={toggleSaved}>
+                <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
+              </button>
+              <button type="button" className="icon-btn" aria-label="Share job" onClick={share}><Share2 size={19} /></button>
             </>
           }
         />
@@ -113,8 +131,8 @@ const JobDetail = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }}>
-          Save Job
+        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} aria-pressed={saved} onClick={toggleSaved}>
+          {saved ? 'Saved' : 'Save Job'}
         </button>
         <button
           type="button"

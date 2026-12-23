@@ -2,16 +2,20 @@
   --primary-color: #ff6a13;
   --primary-hover: #e55700;
   --primary-light: #fff2eb;
+  /* White on the brand orange is 2.9:1. Dark ink on the fill and a deeper
+     orange for text both clear 4.5:1 without changing the brand colour. */
+  --on-primary: #1c0f06;
+  --primary-text: #b83c0a;
   --secondary-color: #f1f3f5;
   --text-primary: #121417;
   --text-secondary: #5e6670;
-  --text-light: #8e969d;
+  --text-light: #666e76;
   --bg-main: #fcfcfc;
   --bg-card: #ffffff;
   --border-color: #e6e8eb;
   --success-color: #2ab758;
   --warning-color: #f2a621;
-  --danger-color: #e53e3e;
+  --danger-color: #d32f2f;
 
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --border-radius-sm: 8px;
@@ -26,7 +30,12 @@
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 12px 32px rgba(255, 106, 19, 0.15);
+  --shadow-lg: 0 12px 32px rgba(18, 20, 23, 0.12);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Sticky headers: content shows through softly as it scrolls under. */
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-blur: saturate(1.6) blur(14px);
 
   /* Minimum accessible touch target */
   --tap-target: 44px;
@@ -124,6 +133,20 @@ input, textarea, select {
   }
 }
 
+/* The apps use the whole window. Lives here, not in an app's own chunk, so the
+   frame never flashes while loading. */
+@media (min-width: 480px) {
+  .app-container--wide {
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 /* The single scrollable region inside a screen. min-height:0 is required for
    a flex child to be allowed to shrink below its content size and scroll. */
 .scroll-y {
@@ -144,7 +167,7 @@ input, textarea, select {
 /* Button Variants */
 .btn-primary {
   background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
-  color: white;
+  color: var(--on-primary);
   padding: 12px 16px;
   min-height: var(--tap-target);
   border-radius: var(--border-radius-lg);
@@ -152,8 +175,7 @@ input, textarea, select {
   font-weight: 600;
   width: 100%;
   transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-              background 0.2s ease;
+              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -162,8 +184,8 @@ input, textarea, select {
 }
 
 .btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 40px rgba(255, 106, 19, 0.25);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(18, 20, 23, 0.12);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -171,7 +193,8 @@ input, textarea, select {
 }
 
 .btn-primary:disabled {
-  background: #ffceb3;
+  background: #ffd9c2;
+  color: #7a4a2c;
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -203,7 +226,7 @@ input, textarea, select {
 }
 
 .text-btn {
-  color: var(--primary-color);
+  color: var(--primary-text);
   font-weight: 600;
   font-size: 14px;
   padding: 8px;
@@ -359,3 +382,71 @@ select.form-input {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared by every part of the app ----------------------------------------- */
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 340px) { .two-col { grid-template-columns: 1fr; } }
+
+.field-error { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--danger-color); text-align: left; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 500;
+  width: max-content;
+  max-width: min(400px, calc(100% - 32px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  animation: toastIn 0.18s ease both;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Not found */
+.not-found {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 24px;
+  text-align: center;
+}
+.not-found-icon {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-light);
+  color: var(--primary-text);
+}
+.not-found h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.not-found p { max-width: 36ch; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+.not-found code { font-size: 13px; color: var(--text-primary); overflow-wrap: anywhere; }
+.not-found-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 280px; margin-top: 16px; }
+
+/* Loading placeholder */
+.skeleton-screen { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.skeleton { display: block; border-radius: 12px; background: #eceff2; animation: skeletonPulse 1.2s ease-in-out infinite alternate; }
+.skeleton--bar { height: 44px; }
+.skeleton--hero { height: 168px; border-radius: 16px; }
+.skeleton--line { height: 16px; width: 40%; }
+.skeleton--card { height: 92px; border-radius: 16px; }
+@keyframes skeletonPulse { from { opacity: 1; } to { opacity: 0.5; } }

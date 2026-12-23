@@ -1,8 +1,25 @@
-import { useEffect, type ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkline } from './Charts';
+import { useDialog } from '../../hooks/useDialog';
+
+/** Arrow keys, Home and End move between tabs, as the ARIA pattern expects. */
+const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const at = tabs.indexOf(e.target as HTMLElement);
+  const to = {
+    ArrowRight: (at + 1) % tabs.length,
+    ArrowLeft: (at - 1 + tabs.length) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1,
+  }[e.key];
+  if (to === undefined || at < 0) return;
+  e.preventDefault();
+  tabs[to].focus();
+  tabs[to].click();
+};
 
 /* ── Page header ─────────────────────────────────────────────────────── */
 export const PageHead = ({
@@ -82,17 +99,6 @@ export const Pill = ({ tone = 'slate', children }: { tone?: string; children: Re
   <span className={`ad-pill ad-pill--${tone}`}>{children}</span>
 );
 
-export const toneFor = (v: string): string => {
-  const map: Record<string, string> = {
-    Active: 'green', Live: 'green', Paid: 'green', Approved: 'green', Operational: 'green', Solved: 'green', Sent: 'green', Completed: 'green', Cleared: 'green',
-    Pending: 'amber', 'Under review': 'amber', Due: 'amber', Scheduled: 'amber', Monitoring: 'amber', Degraded: 'amber', Running: 'blue',
-    Suspended: 'red', Flagged: 'red', Failed: 'red', Rejected: 'red', Open: 'red', Active_risk: 'red', Major: 'red', Urgent: 'red',
-    Closed: 'slate', Hidden: 'slate', Draft: 'slate', Dismissed: 'slate', Idle: 'slate', Resolved: 'slate', Minor: 'slate', Actioned: 'violet',
-    High: 'red', Medium: 'amber', Normal: 'blue', Low: 'slate',
-  };
-  return map[v] ?? 'slate';
-};
-
 /* ── Toolbar (search + filters row) ────────────────────────────────── */
 export const Toolbar = ({ children }: { children: ReactNode }) => (
   <div className="ad-toolbar">{children}</div>
@@ -101,9 +107,9 @@ export const Toolbar = ({ children }: { children: ReactNode }) => (
 export const Segmented = <T extends string>({
   options, value, onChange,
 }: { options: readonly T[]; value: T; onChange: (v: T) => void }) => (
-  <div className="ad-seg" role="tablist">
+  <div className="ad-seg" role="tablist" onKeyDown={onTabKey}>
     {options.map((o) => (
-      <button key={o} type="button" role="tab" aria-selected={value === o}
+      <button key={o} type="button" role="tab" aria-selected={value === o} tabIndex={value === o ? 0 : -1}
         className={`ad-seg-btn${value === o ? ' is-active' : ''}`} onClick={() => onChange(o)}>
         {o}
       </button>
@@ -115,14 +121,14 @@ export const Segmented = <T extends string>({
 export const Tabs = ({
   tabs, active, onChange,
 }: { tabs: string[]; active: string; onChange: (t: string) => void }) => (
-  <nav className="ad-tabs" role="tablist">
+  <div className="ad-tabs" role="tablist" onKeyDown={onTabKey}>
     {tabs.map((t) => (
-      <button key={t} type="button" role="tab" aria-selected={active === t}
+      <button key={t} type="button" role="tab" aria-selected={active === t} tabIndex={active === t ? 0 : -1}
         className={`ad-tab${active === t ? ' is-active' : ''}`} onClick={() => onChange(t)}>
         {t}
       </button>
     ))}
-  </nav>
+  </div>
 );
 
 /* ── Key/value grid ───────────────────────────────────────────────── */
@@ -153,20 +159,16 @@ export const Timeline = ({
 
 /* ── Toast ────────────────────────────────────────────────────────── */
 export const Toast = ({ text }: { text: string }) =>
-  text ? createPortal(<div className="ad-toast">{text}</div>, document.body) : null;
+  text ? createPortal(<div className="ad-toast" role="status">{text}</div>, document.body) : null;
 
 /* ── Right-side drawer ────────────────────────────────────────────── */
 export const Drawer = ({
   title, onClose, children, footer,
 }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialogRef = useDialog<HTMLElement>(onClose);
   return createPortal(
     <div className="ad-drawer-backdrop" onClick={onClose} role="presentation">
-      <section className="ad-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <section ref={dialogRef} tabIndex={-1} className="ad-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="ad-drawer-head">
           <h2>{title}</h2>
           <button type="button" className="ad-back" onClick={onClose} aria-label="Close"><X size={18} /></button>

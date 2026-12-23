@@ -1,8 +1,9 @@
-import { useState } from 'react';
 import { Check, Clock, MessageCircle, Users, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar, EmptyState, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
-import { HOSPITAL_LOCUMS, locumResponsesFor, type LocumResponse } from '../../data/hospitalData';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospitalLocums } from '../../context/selectors';
+import { locumResponsesFor, type LocumResponse } from '../../data/hospitalData';
 
 const TONE: Record<LocumResponse['status'], string> = {
   Pending: 'info',
@@ -13,9 +14,9 @@ const TONE: Record<LocumResponse['status'], string> = {
 const LocumResponses = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const locum = HOSPITAL_LOCUMS.find((l) => l.id === id);
+  const locum = useHospitalLocums().find((l) => l.id === id);
   const seeded = locumResponsesFor(id ?? '');
-  const [overrides, setOverrides] = useState<Record<string, LocumResponse['status']>>({});
+  const { state, update } = useAppState();
 
   if (!locum) {
     return (
@@ -26,10 +27,10 @@ const LocumResponses = () => {
     );
   }
 
-  const responses = seeded.map((r) => ({ ...r, status: overrides[r.id] ?? r.status }));
+  const responses = seeded.map((r) => ({ ...r, status: state.locumDecisions[r.id] ?? r.status }));
   const accepted = responses.find((r) => r.status === 'Accepted');
   const set = (rid: string, status: LocumResponse['status']) =>
-    setOverrides((o) => ({ ...o, [rid]: status }));
+    update((s) => ({ locumDecisions: { ...s.locumDecisions, [rid]: status } }));
 
   return (
     <>
@@ -39,7 +40,7 @@ const LocumResponses = () => {
         <div className="screen-pad" style={{ paddingTop: 14 }}>
           <div className="card" style={{ padding: 14 }}>
             <p className="detail-title" style={{ fontSize: 15 }}>{locum.role}</p>
-            <p className="detail-sub" style={{ fontSize: 13 }}>{locum.department} &middot; {locum.rate}</p>
+            <p className="detail-sub" style={{ fontSize: 13 }}>{locum.department}, {locum.rate}</p>
             <p className="detail-meta"><Clock size={13} aria-hidden="true" /> {locum.when}</p>
             <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
               {locum.urgent ? <Tag tone="danger">Urgent</Tag> : null}
@@ -68,8 +69,8 @@ const LocumResponses = () => {
                     <Avatar src={r.avatar} name={r.name} size={46} />
                     <span className="applicant-body">
                       <span className="applicant-name">{r.name}</span>
-                      <span className="applicant-meta">{r.specialty} &middot; {r.years} yrs</span>
-                      <span className="applicant-date">{r.location} &middot; Responded {r.respondedAt}</span>
+                      <span className="applicant-meta">{r.specialty}, {r.years} yrs</span>
+                      <span className="applicant-date">{r.location}, responded {r.respondedAt}</span>
                     </span>
                     <Tag tone={TONE[r.status]}>{r.status}</Tag>
                   </button>
@@ -118,17 +119,17 @@ const LocumResponses = () => {
             <EmptyState
               icon={<Users size={26} />}
               title="No responses yet"
-              note="Doctors who pick up this shift will show here. Try boosting it or messaging the talent pool."
+              note="Doctors who pick up this shift will show here. You can also message your talent pool."
             />
           )}
         </div>
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate('/hospital/doctors')}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate('/hospital/doctors')}>
           Find Doctors
         </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={() => navigate('/hospital/locum')}>
+        <button type="button" className="btn-primary" onClick={() => navigate('/hospital/locum')}>
           Back to Locum Board
         </button>
       </div>

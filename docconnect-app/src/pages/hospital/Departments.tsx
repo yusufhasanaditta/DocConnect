@@ -22,7 +22,7 @@ const Departments = () => {
 
   return (
     <>
-      <div className="screen">
+      <div className="screen screen--wide">
         <TopBar title="Departments" subtitle={`${list.length} departments`} />
 
         <div className="screen-pad" style={{ paddingTop: 14 }}>

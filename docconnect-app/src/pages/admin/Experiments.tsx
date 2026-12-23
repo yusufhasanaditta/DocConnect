@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlaskConical } from 'lucide-react';
-import { PageHead, Panel, Pill, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { EXPERIMENTS, FEATURE_FLAGS } from '../../data/adminData';
 
 const Experiments = () => {

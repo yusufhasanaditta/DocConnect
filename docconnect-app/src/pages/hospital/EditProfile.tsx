@@ -2,26 +2,29 @@ import { useState } from 'react';
 import { Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
-import { HOSPITAL } from '../../data/hospitalData';
+import ImagePicker from '../../components/shared/ImagePicker';
+import { useAppState } from '../../context/AppStateContext';
+import { useHospital } from '../../context/selectors';
+import { useToast } from '../../hooks/useToast';
 
+const REGISTRATION = 'DGHS-2004-1187';
 const TYPES = ['General Hospital', 'Specialised Clinic', 'Diagnostic Centre', 'Maternity Home'];
 
 const EditProfile = () => {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { update } = useAppState();
+  const hospital = useHospital();
   const [form, setForm] = useState({
-    name: HOSPITAL.name,
-    type: TYPES[0],
-    registration: 'DGHS-2004-1187',
-    hospitalId: HOSPITAL.id,
-    phone: '+880 9600 123456',
-    email: 'careers@greenlife.com',
-    website: 'greenlifehospital.com',
-    address: 'House 32, Road 8, Dhanmondi, Dhaka 1205',
-    city: 'Dhaka',
-    about: HOSPITAL.about,
-    beds: '500',
-    doctors: '250',
+    logo: hospital.logo, name: hospital.name, type: hospital.type, phone: hospital.phone, email: hospital.email,
+    website: hospital.website, address: hospital.address, city: hospital.city, about: hospital.about,
+    beds: hospital.beds, doctors: hospital.doctors,
   });
+  const save = () => {
+    update((s) => ({ hospitalProfile: { ...s.hospitalProfile, ...form, name: form.name.trim() } }));
+    toast('Profile saved');
+    navigate('/hospital/profile');
+  };
 
   const set = <K extends keyof typeof form>(k: K, v: string) => setForm({ ...form, [k]: v });
 
@@ -32,17 +35,12 @@ const EditProfile = () => {
 
         <div className="screen-pad" style={{ paddingTop: 16 }}>
           <div className="avatar-upload">
-            <button type="button" className="avatar-upload-inner" style={{ borderRadius: 20, overflow: 'visible' }} aria-label="Change hospital logo">
-              <img
-                src={HOSPITAL.logo}
-                alt=""
-                aria-hidden="true"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 20 }}
-              />
+            <ImagePicker label="Change hospital logo" className="avatar-upload-inner avatar-upload-inner--square" width={240} onPick={(logo) => set('logo', logo)}>
+              <img className="avatar-upload-img" src={form.logo} alt="" />
               <span className="avatar-upload-badge" aria-hidden="true">
                 <Camera size={13} />
               </span>
-            </button>
+            </ImagePicker>
           </div>
 
           <SectionHeader title="Hospital information" />
@@ -58,12 +56,12 @@ const EditProfile = () => {
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="hp-reg">Registration / Licence Number</label>
-            <input id="hp-reg" className="form-input" value={form.registration} readOnly />
+            <input id="hp-reg" className="form-input" value={REGISTRATION} readOnly />
             <p className="field-hint">Verified licence numbers cannot be edited.</p>
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="hp-id">Hospital ID</label>
-            <input id="hp-id" className="form-input" value={form.hospitalId} readOnly />
+            <input id="hp-id" className="form-input" value={hospital.id} readOnly />
           </div>
 
           <SectionHeader title="Contact" />
@@ -121,10 +119,10 @@ const EditProfile = () => {
       </div>
 
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={() => navigate(-1)}>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate(-1)}>
           Cancel
         </button>
-        <button type="button" className="btn-primary" style={{ flex: 2 }} onClick={() => navigate('/hospital/profile')}>
+        <button type="button" className="btn-primary" disabled={!form.name.trim()} onClick={save}>
           Save Changes
         </button>
       </div>

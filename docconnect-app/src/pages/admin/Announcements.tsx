@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Megaphone, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ANNOUNCEMENTS, type Announcement } from '../../data/adminData';
 
 const SCOPES = ['All', 'Sent', 'Scheduled', 'Draft'] as const;

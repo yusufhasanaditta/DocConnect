@@ -1,6 +1,8 @@
 /** Demo content for the doctor app. Replaced by API responses once a backend
  *  exists; kept in one module so no screen invents its own fixtures. */
 
+import { addDays, toDateKey } from '../lib/schedule';
+
 const portrait = (id: string) =>
   `https://images.unsplash.com/${id}?q=80&w=200&h=200&auto=format&fit=crop`;
 
@@ -27,12 +29,12 @@ export const AVAILABILITY: Record<Availability, { label: string; tone: string }>
 };
 
 export const ME = {
+  id: 'farhana',
   name: 'Dr. Farhana Islam',
   avatar: AVATARS.farhana,
   degrees: 'MBBS, FCPS (Medicine)',
   title: 'Consultant Physician',
   bmdc: 'A-123456',
-  availability: 'open' as Availability,
   yearsExp: '6+',
   affiliations: 2,
   connections: 342,
@@ -40,8 +42,8 @@ export const ME = {
   about:
     'Consultant Physician with 6+ years of experience in internal medicine and chronic disease management. Passionate about patient care and continuous learning.',
   specializations: ['Internal Medicine', 'Diabetes', 'Hypertension', 'Critical Care'],
-  cmeCredits: 42,
   cmeTarget: 50,
+  location: 'Dhaka, Bangladesh',
 };
 
 export interface Doctor {
@@ -52,21 +54,29 @@ export interface Doctor {
   years: number;
   location: string;
   availability: Availability;
+  bmdc: string;
 }
 
 export const DOCTORS: Doctor[] = [
-  { id: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka, Bangladesh', availability: 'open' },
-  { id: 'adnan', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 12, location: 'Chattogram', availability: 'open' },
-  { id: 'tania', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Gynecologist', years: 10, location: 'Dhaka', availability: 'locum' },
-  { id: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, specialty: 'Anesthesiologist', years: 7, location: 'Sylhet', availability: 'open' },
-  { id: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', years: 6, location: 'Dhaka', availability: 'locum' },
-  { id: 'tahmid', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Neurologist', years: 8, location: 'Sylhet', availability: 'employed' },
+  { id: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', years: 8, location: 'Dhaka, Bangladesh', availability: 'open', bmdc: 'A-160284' },
+  { id: 'adnan', name: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', years: 15, location: 'Chattogram', availability: 'open', bmdc: 'A-093117' },
+  { id: 'tania', name: 'Dr. Tania Rahman', avatar: AVATARS.tania, specialty: 'Cardiologist', years: 8, location: 'Dhaka', availability: 'locum', bmdc: 'A-224551' },
+  { id: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, specialty: 'Anesthesiologist', years: 7, location: 'Sylhet', availability: 'open', bmdc: 'A-176420' },
+  { id: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', years: 6, location: 'Dhaka', availability: 'locum', bmdc: 'A-201338' },
+  { id: 'tahmid', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, specialty: 'Cardiologist', years: 12, location: 'Sylhet', availability: 'employed', bmdc: 'A-118902' },
+  { id: 'mashrur', name: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', years: 5, location: 'Dhaka', availability: 'employed', bmdc: 'A-255019' },
 ];
 
+/** Derived from DOCTORS, so a spotlight can never disagree with the profile. */
+const spotlight = (id: string, badge: string) => {
+  const { name, specialty, years, avatar } = DOCTORS.find((d) => d.id === id)!;
+  return { id, badge, name, specialty, years: `${years}+ yrs exp`, avatar };
+};
+
 export const SPOTLIGHT = [
-  { id: 'tahmid', badge: 'Rising Expert', name: 'Dr. Tahmid Islam', specialty: 'Cardiologist', years: '12+ yrs exp', avatar: AVATARS.tahmid },
-  { id: 'nusrat', badge: 'Research Leader', name: 'Dr. Nusrat Jahan', specialty: 'Pediatrician', years: '10+ yrs exp', avatar: AVATARS.nusrat },
-  { id: 'adnan', badge: 'Patient Favorite', name: 'Dr. Adnan Ahmed', specialty: 'Orthopedic Surgeon', years: '15+ yrs exp', avatar: AVATARS.adnan },
+  spotlight('tahmid', 'Rising Expert'),
+  spotlight('nusrat', 'Research Leader'),
+  spotlight('adnan', 'Patient Favorite'),
 ];
 
 export const STORIES = [
@@ -76,7 +86,8 @@ export const STORIES = [
   { id: 'adnan', name: 'Dr. Adnan', note: 'Achievement', avatar: AVATARS.adnan, kind: 'doctor' as const },
 ];
 
-export type PostKind = 'Case Discussion' | 'Article' | 'Achievement' | 'Health Camp';
+export const POST_KIND_FILTERS = ['Case Discussion', 'Article', 'Achievement', 'Health Camp'] as const;
+export type PostKind = (typeof POST_KIND_FILTERS)[number] | 'General Update';
 
 export interface Post {
   id: string;
@@ -92,11 +103,33 @@ export interface Post {
   likes: number;
   comments: number;
   media?: 'ecg' | 'child' | 'camp';
+  images?: string[];
+  location?: string;
+  audience?: 'public' | 'connections' | 'private';
+  /** ISO time for posts written in this app; fixtures carry a fixed label. */
+  createdAt?: string;
+  poll?: string[];
+  /** https link. */
+  video?: string;
+  /** File name only: there is no file storage yet. */
+  document?: string;
+  /** Case discussions only. Must never hold patient identifiers. */
+  caseNotes?: CaseNotes;
 }
+
+export interface CaseNotes {
+  findings: string;
+  differential: string;
+  question: string;
+  region?: BodyRegion;
+}
+
+export const BODY_REGIONS = ['Head', 'Neck', 'Chest', 'Abdomen', 'Pelvis', 'Arm', 'Leg'] as const;
+export type BodyRegion = (typeof BODY_REGIONS)[number];
 
 export const POSTS: Post[] = [
   {
-    id: 'p1', authorId: 'tahmid', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', time: '2h',
+    id: 'p1', authorId: 'mashrur', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', time: '2h',
     kind: 'Case Discussion', title: 'Interesting case of atypical chest pain',
     body: '45 years old male patient presented with atypical chest pain radiating to the left arm, with a normal initial ECG. Serial troponins told a different story.',
     likes: 124, comments: 18, media: 'ecg',
@@ -112,6 +145,22 @@ export const POSTS: Post[] = [
     kind: 'Achievement', title: 'Completed 500th arthroscopic procedure',
     body: 'Grateful to the team at Chattogram Medical for their support over the last six years.',
     likes: 210, comments: 34,
+  },
+  {
+    id: 'p4', authorId: 'sadia', author: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', time: '2d',
+    kind: 'Health Camp', title: 'Free skin screening camp in Mirpur',
+    body: 'We are running a free skin screening this Saturday, 8 AM to 4 PM, at Mirpur Community Centre. Volunteers from dermatology and general practice are welcome.',
+    likes: 58, comments: 9, media: 'camp',
+  },
+];
+
+/** Posts already published by the signed-in doctor. */
+export const MY_POSTS: Post[] = [
+  {
+    id: 'me1', authorId: ME.id, author: ME.name, avatar: ME.avatar, specialty: ME.title, time: '3d',
+    kind: 'Article', title: 'Starting insulin: five questions patients always ask',
+    body: 'Most people worry about pain, weight gain and whether insulin is a last resort. It is not. Started early, it protects the kidneys, eyes and nerves. Here is how I explain it in clinic.',
+    likes: 73, comments: 11, audience: 'public',
   },
 ];
 
@@ -170,7 +219,7 @@ export const JOBS: Job[] = [
   },
 ];
 
-export type ApplicationStage = 'Applied' | 'Shortlisted' | 'Interview' | 'Hired' | 'Rejected';
+export type ApplicationStage = 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected';
 
 export interface Application {
   id: string;
@@ -189,12 +238,21 @@ export const APPLICATIONS: Application[] = [
   { id: 'a5', jobId: 'j4', title: 'Specialist – Pediatrics', hospital: 'City Care Hospital', appliedOn: '08 Apr 2026', stage: 'Rejected' },
 ];
 
-export const APPLICATION_STAGES: ApplicationStage[] = ['Applied', 'Shortlisted', 'Interview', 'Hired'];
+export const APPLICATION_STAGES: ApplicationStage[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired'];
 
-export const EXPERIENCE = [
-  { role: 'Consultant Physician', org: 'Green Life Hospital', period: 'Jan 2022 – Present', span: '2 yrs 4 mos', current: true, note: 'Managing OPD, IPD and ICU patients. Specialized in chronic disease management and preventive care.' },
-  { role: 'Associate Consultant', org: 'Popular Medical College Hospital', period: 'Jan 2020 – Dec 2021', span: '2 yrs', current: false, note: 'Worked in internal medicine department and managed diverse medical cases.' },
-  { role: 'Medical Officer', org: 'City Care Hospital', period: 'Jun 2018 – Dec 2019', span: '1 yr 6 mos', current: false, note: 'Handled emergency cases and inpatient care.' },
+/** Months are YYYY-MM. An empty end means the post is current. */
+export interface ExperienceItem {
+  role: string;
+  org: string;
+  start: string;
+  end: string;
+  note: string;
+}
+
+export const EXPERIENCE: ExperienceItem[] = [
+  { role: 'Consultant Physician', org: 'Green Life Hospital', start: '2022-01', end: '', note: 'Managing OPD, IPD and ICU patients. Specialized in chronic disease management and preventive care.' },
+  { role: 'Associate Consultant', org: 'Popular Medical College Hospital', start: '2020-01', end: '2021-12', note: 'Worked in internal medicine department and managed diverse medical cases.' },
+  { role: 'Medical Officer', org: 'City Care Hospital', start: '2018-06', end: '2019-12', note: 'Handled emergency cases and inpatient care.' },
 ];
 
 export const EDUCATION = [
@@ -246,7 +304,7 @@ export const CONVERSATIONS: Conversation[] = [
   { id: 'sadia', name: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, role: 'Dermatologist', preview: 'I am interested in this position. Here…', time: '9:45 AM', unread: 1 },
   { id: 'nusrat', name: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, role: 'Pediatrician', preview: 'When can we schedule the interview?', time: 'Yesterday', unread: 0 },
   { id: 'rezaul', name: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, role: 'Anesthesiologist', preview: 'Please check your email for details.', time: '2 days ago', unread: 0 },
-  { id: 'tahmid', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, role: 'Neurologist', preview: 'Thank you for considering my profile…', time: '3 days ago', unread: 0 },
+  { id: 'tahmid', name: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, role: 'Cardiologist', preview: 'Thank you for considering my profile…', time: '3 days ago', unread: 0 },
 ];
 
 export const CHAT_THREAD = [
@@ -267,13 +325,41 @@ export const NOTIFICATIONS = [
   { id: 'n6', kind: 'job' as NotificationKind, text: 'A new Locum shift matching your profile was posted in Dhaka', time: '1 day ago', unread: false },
 ];
 
-export const LOCUM_REQUESTS = [
-  { id: 'l1', role: 'Cardiologist (On-call)', when: 'Today, 8 PM – Tomorrow, 8 AM', hospital: 'City Care Hospital', location: 'Chattogram', responses: 5, urgent: true },
-  { id: 'l2', role: 'Medical Officer', when: 'Today, 9 AM – 5 PM', hospital: 'Green Life Hospital', location: 'Dhaka', responses: 3, urgent: false },
-  { id: 'l3', role: 'Anesthesiologist', when: 'Tomorrow, 8 AM – 2 PM', hospital: 'Popular Medical College Hospital', location: 'Dhaka', responses: 2, urgent: false },
+export interface LocumNeed {
+  id: string;
+  role: string;
+  hospital: string;
+  location: string;
+  /** YYYY-MM-DD and HH:mm, so a shift can be checked against the schedule. */
+  date: string;
+  start: string;
+  end: string;
+  responses: number;
+  urgent: boolean;
+  note?: string;
+  /** Total for the shift, in taka. */
+  pay?: number;
+  /** Posted by the signed-in doctor. */
+  mine?: boolean;
+}
+
+const today = new Date();
+
+export const LOCUM_REQUESTS: LocumNeed[] = [
+  { id: 'l1', role: 'Cardiologist (On-call)', date: toDateKey(today), start: '20:00', end: '08:00', hospital: 'City Care Hospital', location: 'Chattogram', responses: 5, urgent: true, pay: 12000 },
+  { id: 'l2', role: 'Medical Officer', date: toDateKey(today), start: '09:00', end: '17:00', hospital: 'Green Life Hospital', location: 'Dhaka', responses: 3, urgent: false, pay: 4500 },
+  { id: 'l3', role: 'Anesthesiologist', date: toDateKey(addDays(today, 1)), start: '08:00', end: '14:00', hospital: 'Popular Medical College Hospital', location: 'Dhaka', responses: 2, urgent: false, pay: 6000 },
 ];
 
-export const CME_ACTIVITIES = [
+export interface CmeActivity {
+  id: string;
+  name: string;
+  org: string;
+  credits: number;
+  date: string;
+}
+
+export const CME_ACTIVITIES: CmeActivity[] = [
   { id: 'c1', name: 'Advanced Cardiac Life Support', org: 'American Heart Association', credits: 12, date: 'Mar 2026' },
   { id: 'c2', name: 'Diabetes Update Symposium', org: 'BSMMU', credits: 8, date: 'Feb 2026' },
   { id: 'c3', name: 'Critical Care Workshop', org: 'BCPS', credits: 14, date: 'Jan 2026' },
@@ -309,3 +395,14 @@ export const HOSPITAL_IMAGES: Record<string, string> = {
 };
 
 export const hospitalImage = (name: string) => HOSPITAL_IMAGES[name];
+
+/** Stories and chats use short hospital ids; job cards link by slugged name. */
+const HOSPITAL_ALIASES: Record<string, string> = {
+  greenlife: 'green-life-hospital',
+  popular: 'popular-medical-college-hospital',
+  citycare: 'city-care-hospital',
+};
+
+export const hospitalSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export const resolveHospitalId = (id = '') => HOSPITAL_ALIASES[id] ?? id;

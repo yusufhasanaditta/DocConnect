@@ -4,8 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import { BarsH } from '../../components/admin/Charts';
 import {
-  DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast, toneFor,
+  DetailHead, KeyVal, NotFound, Panel, Pill, Tabs, Timeline, Toast,
 } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import {
   ADMIN_ACTIVITY, ADMIN_HOSPITALS, ADMIN_JOBS, INVOICES, taka, type AccountStatus, type AdminHospital,
 } from '../../data/adminData';

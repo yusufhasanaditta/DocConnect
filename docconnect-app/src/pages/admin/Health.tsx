@@ -1,5 +1,6 @@
 import { AreaChart } from '../../components/admin/Charts';
-import { PageHead, Panel, Pill, StatCard, Timeline, toneFor } from '../../components/admin/ui';
+import { PageHead, Panel, Pill, StatCard, Timeline } from '../../components/admin/ui';
+import { toneFor } from '../../components/admin/tone';
 import { ERROR_SERIES, INCIDENTS, JOBS_QUEUE, LATENCY_SERIES, SERVICES } from '../../data/adminData';
 
 const Health = () => {

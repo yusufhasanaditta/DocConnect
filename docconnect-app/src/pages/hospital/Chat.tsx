@@ -7,7 +7,9 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
 import ReportFlow from '../../components/doctor/ReportFlow';
-import { DOCTORS } from '../../data/doctorData';
+import { useInbox } from '../../context/selectors';
+import { findDoctor } from '../../data/directoryData';
+import { ME } from '../../data/doctorData';
 import { APPLICANTS, HOSPITAL_CONVERSATIONS } from '../../data/hospitalData';
 
 interface Message {
@@ -41,6 +43,7 @@ const Chat = () => {
     members?: { id: string; name: string; avatar?: string }[];
   } | null;
 
+  const { readConversation } = useInbox('hospital');
   const [draft, setDraft] = useState('');
   const [thread, setThread] = useState<Message[]>(SEED);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,7 +54,7 @@ const Chat = () => {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const conv = HOSPITAL_CONVERSATIONS.find((c) => c.id === id);
-  const doctor = DOCTORS.find((d) => d.id === id);
+  const doctor = id === ME.id ? { name: ME.name, avatar: ME.avatar, specialty: ME.title } : findDoctor(id);
   const applicant = APPLICANTS.find((a) => a.id === id);
   const isGroup = Boolean(group?.members?.length) || Boolean(conv?.isTeam);
   const name = conv?.name ?? doctor?.name ?? applicant?.name ?? group?.name ?? 'Conversation';
@@ -64,6 +67,10 @@ const Chat = () => {
     if (!id || !canOpenProfile) return;
     navigate(doctor ? `/hospital/doctors/${id}` : `/hospital/applicants/${id}`);
   };
+
+  useEffect(() => {
+    if (id) readConversation(id);
+  }, [id, readConversation]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -100,7 +107,7 @@ const Chat = () => {
       <div className="screen" style={{ display: 'flex', flexDirection: 'column' }}>
         <TopBar
           title={name}
-          subtitle={muted ? `${role} · Muted` : role}
+          subtitle={muted ? `${role}, muted` : role}
           avatar={{ src: avatar, name, hospital: isGroup }}
           onTitleClick={canOpenProfile ? openProfile : undefined}
           right={
