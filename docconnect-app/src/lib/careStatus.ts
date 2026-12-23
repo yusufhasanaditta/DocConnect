@@ -1,7 +1,7 @@
 import { AREAS, type CareDoctor, type Pair } from '../data/careData.ts';
 import type { DoctorStatus, EmergencyState, Presence, ReferralStep, SafetyAlert, Visit, VisitStatus } from './careTypes.ts';
 import { roadKm, travelMinutes, type Spot } from './geo.ts';
-import { slotKey, slotTime, slotsOn } from './careSlots.ts';
+import { mainChamber, slotTime } from './careSlots.ts';
 
 export const DOCTOR_STATUS: Record<DoctorStatus, { label: Pair; tone: string }> = {
   now: { label: ['Available now', 'এখন আছেন'], tone: 'now' },
@@ -35,16 +35,15 @@ export const byAvailability = (presence: Record<string, Presence>, here: Spot) =
 const MINUTE = 60_000;
 const EARLY_MIN = 10;
 
-/** Where a booked visit stands, the way a ride app tracks a car. */
-export const trackVisit = (visit: Visit, doctor: CareDoctor, p: Presence, taken: Set<string>, here: Spot, now: number) => {
-  const running = p.session === visit.date && p.status === 'chamber' && p.serving > 0;
-  // Taken slots include finished visits, so start from whoever is inside now.
-  const slots = slotsOn(doctor, visit.date);
-  const before = slots.filter((time, i) => time < visit.time && (!running || i + 1 >= p.serving) && taken.has(slotKey(visit.doctorId, visit.date, time))).length;
+/** Where a booked visit stands, the way a ride app tracks a car. `queue` holds
+ *  the serials still to be seen in the same chamber that day. */
+export const trackVisit = (visit: Visit, chamber: Spot & { step: number }, p: Presence, queue: number[], here: Spot, now: number) => {
+  const running = p.session === visit.date && (p.chamberId || mainChamber(visit.doctorId)) === visit.chamberId && p.status === 'chamber' && p.serving > 0;
+  const before = queue.filter((n) => n < visit.serial && (!running || n >= p.serving)).length;
   const ahead = visit.status === 'serving' ? 0 : running && p.serving < visit.serial ? Math.max(before, 1) : before;
   const slot = slotTime(visit.date, visit.time) + p.delay * MINUTE;
-  const expected = running && slot - now < 6 * 60 * MINUTE ? Math.max(slot, now + ahead * doctor.step * MINUTE) : slot;
-  const travel = visit.mode === 'video' ? 0 : travelMinutes(roadKm(here, doctor));
+  const expected = visit.walkIn || (running && slot - now < 6 * 60 * MINUTE) ? Math.max(slot, now + ahead * chamber.step * MINUTE) : slot;
+  const travel = visit.mode === 'video' ? 0 : travelMinutes(roadKm(here, chamber));
   return { running, ahead, expected, travel, leaveAt: expected - (travel + EARLY_MIN) * MINUTE };
 };
 

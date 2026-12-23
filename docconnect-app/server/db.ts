@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
-import { freshen, seedState } from '../src/lib/careDemo.ts';
+import { freshen, seedState, upgrade, withoutSamples } from '../src/lib/careDemo.ts';
 import type { Actor, CareState, Role } from '../src/lib/careTypes.ts';
 
 const SESSION_MS = 30 * 86_400_000;
@@ -26,8 +26,8 @@ export const openDb = (file: string, demo: boolean) => {
   const putCare = db.prepare('INSERT INTO care (key, json) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json');
   const rows = db.prepare('SELECT key, json FROM care').all() as { key: string; json: string }[];
   const stored = Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.json)])) as Partial<CareState>;
-  let state: CareState = { ...seedState(Date.now()), ...stored };
-  if (demo) state = freshen(state, Date.now());
+  const start = upgrade({ ...seedState(Date.now()), ...stored });
+  let state: CareState = demo ? freshen(start, Date.now()) : withoutSamples(start);
 
   /** Writes only the lists that changed, all together or not at all. */
   const save = (next: CareState, everything = false) => {

@@ -1,20 +1,21 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
-import { DEMO_IDS, careDoctor, careHospital } from '../src/data/careData.ts';
-import { demoTick } from '../src/lib/careDemo.ts';
+import { JOBS } from '../src/data/plans.ts';
+import { addSampleHistory, demoPerson, demoTick } from '../src/lib/careDemo.ts';
 import { CareError, adoptGuest, applyAction, viewFor } from '../src/lib/careEngine.ts';
+import { newOrg } from '../src/lib/clinicEngine.ts';
 import type { Actor, CareErrorCode, Role } from '../src/lib/careTypes.ts';
 import type { Db } from './db.ts';
 import { serveStatic } from './static.ts';
 
-const ROLES: Role[] = ['patient', 'doctor', 'hospital'];
+const ROLES: Role[] = ['patient', 'doctor', 'hospital', 'staff', 'super'];
 const MAX_BODY = 32 * 1024;
 const PHONE = /^01[3-9]\d{8}$/;
 const TICK_MS = 5_000;
 
 const STATUS: Partial<Record<CareErrorCode, number>> = {
-  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, too_many: 429,
+  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, day_full: 409, out_of_stock: 409, dispensed: 409, busy_vehicle: 409, plan_limit: 402, suspended: 403, too_many: 429,
 };
 
 const HEADERS = {
@@ -45,6 +46,11 @@ const readJson = async (req: IncomingMessage): Promise<Record<string, unknown>> 
   } catch { /* falls through to the same answer */ }
   throw new CareError('invalid');
 };
+
+/** Guessing one of these would open somebody's record. */
+const CODE_ACTIONS = ['referral.claim', 'rx.open', 'file.link'];
+/** One phone can be both a patient and a member of staff. */
+const loginKey = (side: Role, phone: string) => (side === 'staff' ? `staff:${phone}` : phone);
 
 /** At most `max` tries per key in a window. Slows password and code guessing. */
 const limiter = (max: number, windowMs: number) => {
@@ -88,9 +94,49 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     res.setHeader('Set-Cookie', cookie(user.role, token, maxAge));
     json(res, 200, { role: user.role, view: viewFor(db.getState(), user) });
   };
-  const demoActor = (side: Role): Actor => {
-    if (side === 'patient') return { id: `guest-${randomUUID()}`, role: side, name: 'Guest patient' };
-    return { id: DEMO_IDS[side], role: side, name: (side === 'doctor' ? careDoctor(DEMO_IDS.doctor) : careHospital(DEMO_IDS.hospital))!.name[0] };
+  const demoActor = (side: Role, as: unknown): Actor => {
+    const person = demoPerson(side, as);
+    return side === 'patient' ? { ...person, id: `guest-${randomUUID()}` } : person;
+  };
+  const credentials = ({ phone, password }: Record<string, unknown>) => {
+    if (typeof phone !== 'string' || !PHONE.test(phone) || typeof password !== 'string' || password.length < 8 || password.length > 200) throw new CareError('invalid');
+    return { phone, password };
+  };
+  const nameIn = (value: unknown) => {
+    const clean = typeof value === 'string' ? value.trim() : '';
+    if (clean.length < 2 || clean.length > 60) throw new CareError('invalid');
+    return clean;
+  };
+  const clock = () => ({ now: Date.now(), id: randomUUID });
+
+  /** Whoever opens a clinic becomes its main admin. It works at once, but
+   *  patients only find it after the platform admin has checked it. */
+  const openOrg = async (req: IncomingMessage, res: ServerResponse, body: Record<string, unknown>) => {
+    const { phone, password } = credentials(body);
+    const owner = nameIn(body.owner);
+    const org = newOrg(clock(), body.name, body.kind === 'hospital' ? 'hospital' : 'clinic', body.area);
+    const admin = await db.addUser(loginKey('staff', phone), password, owner, 'staff');
+    if (!admin) throw new CareError('phone_used');
+    const s = db.getState();
+    db.save({ ...s, orgs: [...s.orgs, org], staff: [...s.staff, { id: admin.id, orgId: org.id, name: owner, job: 'admin', areas: JOBS.admin.areas, active: true }] });
+    notify();
+    return signIn(req, res, admin);
+  };
+
+  /** The admin hands the new person a password that is shown only once. */
+  const addStaff = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
+    const phone = typeof body.phone === 'string' && PHONE.test(body.phone) ? body.phone : undefined;
+    if (!phone) throw new CareError('invalid');
+    const id = randomUUID();
+    const action = { type: 'staff.add', name: body.name, job: body.job } as never;
+    applyAction(db.getState(), action, actor, clock());
+    const password = randomBytes(9).toString('base64url');
+    if (!(await db.addUser(loginKey('staff', phone), password, nameIn(body.name), 'staff', id))) throw new CareError('phone_used');
+    let first = true;
+    const next = applyAction(db.getState(), action, actor, { now: Date.now(), id: () => (first ? ((first = false), id) : randomUUID()) });
+    db.save(next);
+    notify();
+    return json(res, 200, { password, view: viewFor(next, actor) });
   };
 
   const api = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
@@ -115,7 +161,12 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     if (route === 'POST /api/demo') {
       if (!demo) throw new CareError('forbidden');
       limitActions(`demo ${ip}`);
-      return signIn(req, res, demoActor(side));
+      const { as, sample } = await readJson(req);
+      if (!sample) return signIn(req, res, demoActor(side, as));
+      const actor = actorOf(req, side);
+      db.save(addSampleHistory(db.getState(), actor, Date.now(), randomUUID));
+      notify();
+      return json(res, 200, { view: viewFor(db.getState(), actor) });
     }
     if (route === 'POST /api/logout') {
       const token = tokenOf(req, side);
@@ -126,26 +177,33 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
 
     const body = await readJson(req);
     if (route === 'POST /api/login' || route === 'POST /api/signup') {
-      const { phone, password, name } = body;
-      if (typeof phone !== 'string' || !PHONE.test(phone) || typeof password !== 'string' || password.length < 8 || password.length > 200) throw new CareError('invalid');
+      const { phone, password } = credentials(body);
       limitLogin(ip);
       limitLogin(phone);
       if (route === 'POST /api/login') {
-        const user = await db.checkUser(phone, password);
+        const user = await db.checkUser(loginKey(side, phone), password);
         if (!user) throw new CareError('wrong_login');
         return signIn(req, res, user);
       }
-      const clean = typeof name === 'string' ? name.trim() : '';
-      if (clean.length < 2 || clean.length > 60) throw new CareError('invalid');
-      const user = await db.addUser(phone, password, clean, 'patient');
+      const user = await db.addUser(phone, password, nameIn(body.name), 'patient');
       if (!user) throw new CareError('phone_used');
       return signIn(req, res, user);
+    }
+    if (route === 'POST /api/org') {
+      if (side !== 'staff') throw new CareError('forbidden');
+      limitLogin(ip);
+      return openOrg(req, res, body);
+    }
+    if (route === 'POST /api/staff') {
+      const actor = actorOf(req, side);
+      limitActions(actor.id);
+      return addStaff(res, actor, body);
     }
     if (route === 'POST /api/act') {
       const actor = actorOf(req, side);
       limitActions(actor.id);
-      if (body.type === 'referral.claim') limitCodes(actor.id);
-      const next = applyAction(db.getState(), body as never, actor, { now: Date.now(), id: randomUUID });
+      if (CODE_ACTIONS.includes(String(body.type))) limitCodes(actor.id);
+      const next = applyAction(db.getState(), body as never, actor, clock());
       db.save(next);
       notify();
       return json(res, 200, viewFor(next, actor));

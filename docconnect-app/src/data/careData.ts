@@ -160,4 +160,4 @@ export const careDoctor = (id?: string) => CARE_DOCTORS.find((d) => d.id === id)
 export const careHospital = (id?: string) => CARE_HOSPITALS.find((h) => h.id === id);
 
 /** The accounts a demo visitor can use. Everyone else is a fixture. */
-export const DEMO_IDS = { patient: 'demo-patient', doctor: 'farhana', hospital: 'greenlife' } as const;
+export const DEMO_IDS = { patient: 'demo-patient', doctor: 'farhana', hospital: 'greenlife', staff: 'seed-s-rina', super: 'super-admin' } as const;

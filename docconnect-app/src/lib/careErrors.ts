@@ -15,6 +15,12 @@ const TEXT: Record<CareErrorCode, Pair> = {
   signed_out: ['Sign in first', 'আগে সাইন ইন করুন'],
   too_many: ['Too many tries. Wait a few minutes', 'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট পরে আবার করুন'],
   wrong_login: ['Phone number or password is wrong', 'ফোন নম্বর বা পাসওয়ার্ড ভুল'],
+  day_full: ['That day is full. Pick another', 'ওই দিনের সব সিরিয়াল শেষ। অন্য দিন বেছে নিন'],
+  plan_limit: ['Your plan does not cover this. Move to a larger plan', 'আপনার প্ল্যানে এটি নেই। বড় প্ল্যান নিন'],
+  out_of_stock: ['Not enough in stock that has not expired', 'মেয়াদ আছে এমন যথেষ্ট স্টক নেই'],
+  suspended: ['This clinic is paused. Contact DocConnect', 'এই ক্লিনিক সাময়িক বন্ধ। ডককানেক্টে যোগাযোগ করুন'],
+  dispensed: ['Medicines were already handed over, so this cannot change', 'ওষুধ দেওয়া হয়ে গেছে, তাই এটি বদলানো যাবে না'],
+  busy_vehicle: ['That ambulance is on another trip', 'ওই অ্যাম্বুলেন্স অন্য ট্রিপে আছে'],
   phone_used: ['That number already has an account. Sign in instead', 'এই নম্বরে অ্যাকাউন্ট আছে। সাইন ইন করুন'],
 };
 

@@ -152,10 +152,8 @@ test('a finished visit keeps its serial and a cancelled one gives it back', asyn
 
 test('people ahead are counted from the serial inside now', async () => {
   const { trackVisit } = await import('../src/lib/careStatus.ts');
-  const { slotKey } = await import('../src/lib/careSlots.ts');
   const { date, time } = openSlot(-2);
-  const taken = new Set(slotsOn(farhana, date).slice(0, 5).map((x) => slotKey('farhana', date, x)));
-  const visit = { doctorId: 'farhana', date, time, serial: 5, status: 'booked', mode: 'chamber' } as Visit;
-  const at = (serving: number) => trackVisit(visit, farhana, { status: 'chamber', session: date, serving, waiting: 0, delay: 0, video: false }, taken, farhana, Date.now()).ahead;
-  assert.deepEqual([at(1), at(2), at(4)], [4, 3, 1]);
+  const visit = { doctorId: 'farhana', chamberId: 'farhana-main', date, time, serial: 5, status: 'booked', mode: 'chamber' } as Visit;
+  const at = (serving: number, queue: number[]) => trackVisit(visit, farhana, { status: 'chamber', session: date, serving, waiting: 0, delay: 0, video: false }, queue, farhana, Date.now()).ahead;
+  assert.deepEqual([at(1, [1, 2, 3, 4, 5]), at(2, [2, 3, 4, 5]), at(4, [4, 5]), at(2, [2, 4, 5])], [4, 3, 1, 2]);
 });

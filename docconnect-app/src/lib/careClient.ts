@@ -1,15 +1,15 @@
-import { DEMO_IDS, careDoctor, careHospital } from '../data/careData.ts';
-import { demoTick, freshen, seedState } from './careDemo.ts';
+import { addSampleHistory, demoPerson, demoTick, freshen, seedState, upgrade } from './careDemo.ts';
 import { CareError, applyAction, viewFor } from './careEngine.ts';
-import type { Actor, CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
+import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
 
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
+export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org' | 'staff';
 export interface CareConnection {
   mode: 'server' | 'local';
   view: CareView | null;
   act: (action: CareAction) => Promise<CareView>;
-  auth: (path: 'login' | 'signup' | 'logout' | 'demo', body?: object) => Promise<CareView | null>;
+  auth: (path: AuthPath, body?: object) => Promise<CareView | null>;
   close: () => void;
 }
 
@@ -19,42 +19,46 @@ const newId = () => crypto.randomUUID();
 const KEY = 'docconnect.care.v1';
 const TICK_MS = 6_000;
 
-const localActor = (side: Role): Actor => ({
-  id: DEMO_IDS[side], role: side,
-  name: side === 'patient' ? 'Guest patient' : (side === 'doctor' ? careDoctor(DEMO_IDS.doctor) : careHospital(DEMO_IDS.hospital))!.name[0],
-});
+/** Private health records. They pass between open tabs but are never written
+ *  to disk, so closing the last tab clears them. */
+const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit'] as const satisfies (keyof CareState)[];
 
 const readLocal = (): CareState => {
   const now = Date.now();
   const seed = seedState(now);
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<CareState> | null;
+    for (const key of PRIVATE) if (stored) Object.assign(stored, { [key]: seed[key] });
     const sound = stored && Object.entries(seed).every(([k, v]) => {
       const own = stored[k as keyof CareState];
       return Array.isArray(v) ? Array.isArray(own) : typeof own === typeof v && own !== null;
     });
-    return sound ? freshen({ ...(stored as CareState), presence: { ...seed.presence, ...stored.presence }, beds: { ...seed.beds, ...stored.beds } }, now) : seed;
+    return sound ? upgrade(freshen({ ...(stored as CareState), presence: { ...seed.presence, ...stored.presence }, beds: { ...seed.beds, ...stored.beds } }, now)) : seed;
   } catch {
     return seed;
   }
 };
 
 const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection => {
-  const me = localActor(side);
+  let me = demoPerson(side);
   const channel = new BroadcastChannel(KEY);
   let state = readLocal();
+  /** Nothing worth telling a new tab until something has happened here. */
+  let changed = false;
 
   const publish = (next: CareState) => {
     state = next;
-    // What people write to a doctor is private health information. It is passed
-    // between open tabs but never written to disk.
-    try { localStorage.setItem(KEY, JSON.stringify({ ...next, messages: [] })); } catch { /* keep going in memory */ }
+    changed = true;
+    const { ...open } = next as Partial<CareState>;
+    for (const key of PRIVATE) delete open[key];
+    try { localStorage.setItem(KEY, JSON.stringify(open)); } catch { /* keep going in memory */ }
     channel.postMessage(next);
     onView(viewFor(state, me));
   };
   channel.onmessage = (e: MessageEvent<CareState | 'hello'>) => {
-    if (e.data === 'hello') { if (state.messages.length) channel.postMessage(state); return; }
+    if (e.data === 'hello') { if (changed) channel.postMessage(state); return; }
     state = e.data;
+    changed = true;
     onView(viewFor(state, me));
   };
   channel.postMessage('hello');
@@ -74,7 +78,12 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       publish(applyAction(state, action, me, { now: Date.now(), id: newId }));
       return viewFor(state, me);
     },
-    auth: async () => { throw new CareError('offline'); },
+    auth: async (path, body = {}) => {
+      if (path !== 'demo') throw new CareError('offline');
+      if ('sample' in body) publish(addSampleHistory(state, me, Date.now(), newId));
+      else { me = demoPerson(side, 'as' in body ? body.as : undefined); onView(viewFor(state, me)); }
+      return viewFor(state, me);
+    },
     close: () => { done.abort(); channel.close(); },
   };
 };
@@ -134,7 +143,7 @@ export const connect = async (side: Role, onView: (v: CareView | null) => void):
     if ((e as CareError).code !== 'signed_out') return connectLocal(side, onView);
   }
   try {
-    const { view } = (await call(side, 'POST', 'demo')) as { view: CareView };
+    const { view } = (await call(side, 'POST', 'demo', {})) as { view: CareView };
     return connectServer(side, view, onView);
   } catch {
     return connectServer(side, null, onView);

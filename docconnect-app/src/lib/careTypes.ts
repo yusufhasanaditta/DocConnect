@@ -1,4 +1,7 @@
-export type Role = 'patient' | 'doctor' | 'hospital';
+import type { ClinicAction, ClinicState, ClinicView, Vitals } from './clinicTypes.ts';
+
+/** staff: anyone a clinic employs. super: runs the platform, sees no patients. */
+export type Role = 'patient' | 'doctor' | 'hospital' | 'staff' | 'super';
 export interface Actor { id: string; role: Role; name: string }
 
 /** now: free to take someone. chamber: seeing a queue. off: outside hours. */
@@ -12,6 +15,8 @@ export interface Presence {
   video: boolean;
   /** Date of the session `serving` counts in. */
   session: string;
+  /** Which chamber that session is in; empty means the main one. */
+  chamberId?: string;
 }
 
 export type EmergencyState = 'open' | 'busy' | 'full';
@@ -40,6 +45,15 @@ export interface Visit {
   status: VisitStatus;
   referral?: string;
   createdAt: number;
+  chamberId: string;
+  /** The clinic whose desk handles this visit, empty for a private chamber. */
+  orgId: string;
+  /** Which of the account's people it is for, empty for the holder. */
+  personId: string;
+  arrived?: boolean;
+  /** Given a serial at the desk, after the bookable ones. */
+  walkIn?: boolean;
+  vitals?: Vitals;
 }
 
 export type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
@@ -62,7 +76,7 @@ export interface Review { id: string; doctorId: string; patientId: string; visit
 export interface SafetyAlert { id: string; doctorId: string; hospitalId: string; place: string; at: number; status: 'open' | 'coming' | 'closed' }
 export interface Follow { userId: string; targetId: string }
 
-export interface CareState {
+export interface CareState extends ClinicState {
   seededOn: string;
   presence: Record<string, Presence>;
   beds: Record<string, Beds>;
@@ -75,22 +89,25 @@ export interface CareState {
 }
 
 /** What one person is allowed to see. */
-export interface CareView extends Omit<CareState, 'follows' | 'seededOn'> {
+export interface CareView extends Omit<CareState, 'follows' | 'seededOn' | keyof ClinicState>, ClinicView {
   me: Actor;
   /** "doctor|date|time" of every booked slot, with no hint of whose it is. */
   taken: string[];
+  /** Live serials per "doctor|date|chamber", again with no names. */
+  queues: Record<string, number[]>;
   following: string[];
   followers: Record<string, number>;
 }
 
 export type CareAction =
-  | { type: 'visit.book'; doctorId: string; date: string; time: string; mode: VisitMode; referral?: string }
+  | ClinicAction
+  | { type: 'visit.book'; doctorId: string; date: string; time: string; mode: VisitMode; referral?: string; chamberId?: string; personId?: string }
   | { type: 'visit.cancel'; id: string }
   | { type: 'review.add'; visitId: string; stars: number; text: string }
   | { type: 'follow.toggle'; targetId: string }
   | { type: 'message.send'; doctorId: string; patientId: string; text: string }
   | { type: 'presence.set'; status: DoctorStatus; delay: number; video: boolean }
-  | { type: 'queue.next'; date: string }
+  | { type: 'queue.next'; date: string; chamberId?: string; visitId?: string }
   | { type: 'referral.send'; toId: string; urgency: Urgency; note: string }
   | { type: 'referral.answer'; id: string; step: 'accepted' | 'declined' | 'seen' }
   | { type: 'referral.reply'; id: string; text: string }
@@ -101,4 +118,5 @@ export type CareAction =
 
 export type CareErrorCode =
   | 'forbidden' | 'invalid' | 'not_found' | 'slot_taken' | 'on_leave' | 'already_booked' | 'bad_code' | 'identifies_patient'
-  | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used';
+  | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used'
+  | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle';
