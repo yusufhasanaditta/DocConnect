@@ -1,0 +1,51 @@
+import { AREAS, type CareDoctor, type Pair } from '../data/careData.ts';
+import type { DoctorStatus, EmergencyState, Presence, ReferralStep, SafetyAlert, Visit, VisitStatus } from './careTypes.ts';
+import { roadKm, travelMinutes, type Spot } from './geo.ts';
+import { slotKey, slotTime, slotsOn } from './careSlots.ts';
+
+export const DOCTOR_STATUS: Record<DoctorStatus, { label: Pair; tone: string }> = {
+  now: { label: ['Available now', 'এখন আছেন'], tone: 'now' },
+  chamber: { label: ['In chamber', 'চেম্বারে'], tone: 'busy' },
+  off: { label: ['Closed now', 'এখন বন্ধ'], tone: 'off' },
+  leave: { label: ['On leave', 'ছুটিতে'], tone: 'off' },
+};
+export const EMERGENCY_STATUS: Record<EmergencyState, { label: Pair; tone: string }> = {
+  open: { label: ['Taking patients', 'রোগী নিচ্ছে'], tone: 'now' },
+  busy: { label: ['Busy', 'ব্যস্ত'], tone: 'busy' },
+  full: { label: ['Full', 'পূর্ণ'], tone: 'full' },
+};
+export const VISIT_STATUS: Record<VisitStatus, { label: Pair; tone: string }> = {
+  booked: { label: ['Booked', 'বুক করা'], tone: 'now' },
+  serving: { label: ['Your turn', 'আপনার পালা'], tone: 'now' },
+  done: { label: ['Seen', 'দেখা হয়েছে'], tone: 'off' },
+  cancelled: { label: ['Cancelled', 'বাতিল'], tone: 'off' },
+};
+export const ALERT_STATUS: Record<SafetyAlert['status'], { label: string; tone: string }> = {
+  open: { label: 'Waiting', tone: 'full' }, coming: { label: 'Help coming', tone: 'busy' }, closed: { label: 'Closed', tone: 'off' },
+};
+export const REFERRAL_STEP: Record<ReferralStep, Pair> = {
+  sent: ['Sent', 'পাঠানো হয়েছে'], accepted: ['Accepted', 'গৃহীত'], booked: ['Visit booked', 'ভিজিট বুক হয়েছে'],
+  seen: ['Seen', 'দেখা হয়েছে'], replied: ['Reply received', 'উত্তর এসেছে'], declined: ['Declined', 'ফেরত'],
+};
+
+const RANK: Record<DoctorStatus, number> = { now: 0, chamber: 1, off: 2, leave: 3 };
+export const byAvailability = (presence: Record<string, Presence>, here: Spot) => (a: CareDoctor, b: CareDoctor) =>
+  RANK[presence[a.id].status] - RANK[presence[b.id].status] || roadKm(here, a) - roadKm(here, b);
+
+const MINUTE = 60_000;
+const EARLY_MIN = 10;
+
+/** Where a booked visit stands, the way a ride app tracks a car. */
+export const trackVisit = (visit: Visit, doctor: CareDoctor, p: Presence, taken: Set<string>, here: Spot, now: number) => {
+  const running = p.session === visit.date && p.status === 'chamber' && p.serving > 0;
+  // Taken slots include finished visits, so start from whoever is inside now.
+  const slots = slotsOn(doctor, visit.date);
+  const before = slots.filter((time, i) => time < visit.time && (!running || i + 1 >= p.serving) && taken.has(slotKey(visit.doctorId, visit.date, time))).length;
+  const ahead = visit.status === 'serving' ? 0 : running && p.serving < visit.serial ? Math.max(before, 1) : before;
+  const slot = slotTime(visit.date, visit.time) + p.delay * MINUTE;
+  const expected = running && slot - now < 6 * 60 * MINUTE ? Math.max(slot, now + ahead * doctor.step * MINUTE) : slot;
+  const travel = visit.mode === 'video' ? 0 : travelMinutes(roadKm(here, doctor));
+  return { running, ahead, expected, travel, leaveAt: expected - (travel + EARLY_MIN) * MINUTE };
+};
+
+export const areaName = (d: { area: keyof typeof AREAS }): Pair => AREAS[d.area].name;
