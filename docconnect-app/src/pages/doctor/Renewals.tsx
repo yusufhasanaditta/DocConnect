@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { CalendarPlus, FileBadge, PenLine, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, FileBadge, FileText, FileUp, PenLine, Plus, Trash2 } from 'lucide-react';
 import { EmptyState, Tag, TopBar } from '../../components/doctor/Primitives';
+import Sheet from '../../components/doctor/Sheet';
+import FileView from '../../components/health/FileView';
 import RenewalSheet from '../../components/doctor/RenewalSheet';
 import { useAppState } from '../../context/AppStateContext';
 import { useToast } from '../../hooks/useToast';
@@ -15,6 +17,7 @@ const Renewals = () => {
   const { state, update } = useAppState();
   const toast = useToast();
   const [editing, setEditing] = useState<{ item?: Renewal } | null>(null);
+  const [showing, setShowing] = useState<Renewal | null>(null);
   const items = [...state.renewals].sort((a, b) => a.expires.localeCompare(b.expires));
 
   const addToCalendar = (r: Renewal) => {
@@ -49,6 +52,7 @@ const Renewals = () => {
                         <CalendarPlus size={15} aria-hidden="true" /> Add to calendar
                       </button>
                     )}
+                    {r.fileId ? <button type="button" className="btn-accent-sm btn-accent-sm--quiet" onClick={() => setShowing(r)}><FileText size={15} aria-hidden="true" /> View</button> : <button type="button" className="btn-accent-sm btn-accent-sm--quiet" onClick={() => setEditing({ item: r })}><FileUp size={15} aria-hidden="true" /> Upload</button>}
                     <button type="button" className="icon-btn" aria-label={`Edit ${r.name}`} onClick={() => setEditing({ item: r })}><PenLine size={17} /></button>
                     {r.id === 'bmdc' ? null : (
                       <button type="button" className="icon-btn" aria-label={`Remove ${r.name}`} onClick={() => { update((s) => ({ renewals: s.renewals.filter((x) => x.id !== r.id) })); toast('Document removed'); }}>
@@ -64,6 +68,7 @@ const Renewals = () => {
           <EmptyState icon={<FileBadge size={26} />} title="No documents yet" note="Add your registration and certificates to be reminded in time." />
         )}
       </div>
+      {showing?.fileId ? <Sheet title={showing.name} onClose={() => setShowing(null)}><FileView id={showing.fileId} /></Sheet> : null}
       {editing && <RenewalSheet item={editing.item} onClose={() => setEditing(null)} />}
     </div>
   );

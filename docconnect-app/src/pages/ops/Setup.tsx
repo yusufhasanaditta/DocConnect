@@ -1,17 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Trash2 } from 'lucide-react';
-import { Chip } from '../../components/care/CareBits';
+import PlanPicker from '../../components/ops/PlanPicker';
 import OpsPage from '../../components/ops/OpsPage';
-import { MODULES, MODULE_IDS, ORG_TONES, PLANS, PLAN_IDS } from '../../data/plans';
+import { ORG_TONES } from '../../data/plans';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { useToast } from '../../hooks/useToast';
-import type { Module, PriceLine } from '../../lib/clinicTypes';
+import type { PriceLine } from '../../lib/clinicTypes';
 
 const split = (v: unknown) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
 const Setup = () => {
-  const { t, p, n, money } = useLang();
+  const { t } = useLang();
   const { act, org } = useOps();
   const toast = useToast();
   const [services, setServices] = useState<PriceLine[]>(org.services);
@@ -25,7 +25,6 @@ const Setup = () => {
     e.preventDefault();
     if (await act({ type: 'org.save', patch: { services } })) saved();
   };
-  const flip = (m: Module) => act({ type: 'org.save', patch: { modules: org.modules.includes(m) ? org.modules.filter((x) => x !== m) : [...org.modules, m] } });
   const edit = (i: number, next: Partial<PriceLine>) => setServices(services.map((s, k) => (k === i ? { ...s, ...next } : s)));
   return (
     <OpsPage title={t('Clinic setup', 'ক্লিনিক সেটআপ')}>
@@ -51,21 +50,7 @@ const Setup = () => {
             ))}
             <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setServices([...services, { id: crypto.randomUUID(), name: '', price: 0 }])}>{t('Add a service', 'সেবা যোগ')}</button><button type="submit" className="c-btn c-btn--primary">{t('Save', 'রাখুন')}</button></div>
           </form>
-          <section className="c-card">
-            <h2 className="c-h2">{t('Parts of the clinic', 'ক্লিনিকের অংশ')}</h2>
-            {MODULE_IDS.map((m) => <label key={m} className="c-switch"><span>{p(MODULES[m])}</span><input type="checkbox" checked={org.modules.includes(m)} onChange={() => flip(m)} /></label>)}
-          </section>
-          <section className="c-form">
-            <h2 className="c-h2">{t('Plan', 'প্ল্যান')}</h2>
-            {PLAN_IDS.map((id) => (
-              <article key={id} className="c-card">
-                <div className="c-head"><h2>{p(PLANS[id].name)}</h2><strong>{PLANS[id].price ? `${money(PLANS[id].price)} ${t('a month', 'মাসে')}` : t('Free', 'ফ্রি')}</strong></div>
-                <p className="c-sub">{p(PLANS[id].note)}. {t(`${PLANS[id].staff} staff`, `${n(PLANS[id].staff)} জন কর্মী`)}</p><br />
-                {org.plan === id ? <Chip tone="now" label={t('Your plan', 'আপনার প্ল্যান')} /> : <button type="button" className="c-btn c-btn--soft" onClick={async () => { if (await act({ type: 'org.plan', plan: id })) saved(); }}>{t('Switch to this', 'এটি নিন')}</button>}
-              </article>
-            ))}
-            <p className="c-hint">{t('Sample prices. Nothing is charged, because no payment gateway is connected.', 'নমুনা দাম। কোনো টাকা কাটা হয় না, কারণ পেমেন্ট গেটওয়ে যুক্ত নেই।')}</p>
-          </section>
+          <PlanPicker onSaved={saved} />
         </div>
       </div>
     </OpsPage>

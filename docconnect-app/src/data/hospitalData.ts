@@ -240,24 +240,23 @@ export interface HospitalPost {
   body: string;
   images: string[];
   likes: number;
-  comments: number;
 }
 
 export const HOSPITAL_POSTS: HospitalPost[] = [
   {
     id: 'hp1', state: 'Published', kind: 'Department Update', date: '20 Apr 2026',
     body: 'We are excited to announce the launch of our new Cardiac Cath Lab, equipped with advanced imaging technology and staffed around the clock.',
-    images: [IMG.surgery, IMG.hospitalLobby, IMG.ward], likes: 126, comments: 18,
+    images: [IMG.surgery, IMG.hospitalLobby, IMG.ward], likes: 15,
   },
   {
     id: 'hp2', state: 'Published', kind: 'Health Camp', date: '15 Apr 2026',
     body: 'Our free Diabetes Screening Camp was successfully held at Mirpur Community Centre. Thank you to all 12 volunteer doctors who joined.',
-    images: [IMG.camp, IMG.clinician], likes: 93, comments: 12,
+    images: [IMG.camp, IMG.clinician], likes: 10,
   },
   {
     id: 'hp3', state: 'Draft', kind: 'Achievement', date: 'Saved 24 Apr 2026',
     body: 'Nodi General Hospital has been awarded national accreditation for patient safety standards.',
-    images: [IMG.hospitalExterior], likes: 0, comments: 0,
+    images: [IMG.hospitalExterior], likes: 0,
   },
 ];
 

@@ -4,15 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/copy-ocr.mjs && vite",
     "start": "npm run build && node --run serve",
     "serve": "node server/demo.ts",
-    "build": "vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
+    "build": "node scripts/copy-ocr.mjs && vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "lint": "oxlint",
     "preview": "vite preview",
     "predeploy": "vite build --base=/DocConnect/ && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "deploy": "gh-pages -d dist",
-    "test": "node --test server/server.test.ts"
+    "test": "node --test server/server.test.ts server/clinic.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -23,6 +23,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
+    "tesseract.js": "^7.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

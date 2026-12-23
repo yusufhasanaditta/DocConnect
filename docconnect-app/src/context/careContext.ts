@@ -11,6 +11,10 @@ export interface CareContextValue {
   act: (action: CareAction) => Promise<CareView | undefined>;
   auth: CareConnection['auth'];
   addStaff: CareConnection['addStaff'];
+  addPatient: CareConnection['addPatient'];
+  findPhone: CareConnection['findPhone'];
+  upload: CareConnection['upload'];
+  fileUrl: CareConnection['fileUrl'];
 }
 
 export const CareContext = createContext<CareContextValue | null>(null);

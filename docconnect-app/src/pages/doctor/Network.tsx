@@ -1,137 +1,62 @@
-import { Check, ChevronRight, Clock, Hospital, UserCheck, UserPlus, Users, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Avatar, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
-import { DoctorCard } from '../../components/doctor/Cards';
+import { useState } from 'react';
+import { ChevronRight, Hospital, MessageCircle, UserPlus, Users } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import PersonRow from '../../components/doctor/PersonRow';
+import { EmptyState, SearchField, TopBar } from '../../components/doctor/Primitives';
 import { useInvitations, useMe } from '../../context/selectors';
+import type { Doctor } from '../../data/doctorData';
+import { useNetwork } from '../../hooks/useNetwork';
 import { useToast } from '../../hooks/useToast';
-import { DOCTORS } from '../../data/doctorData';
 
-/** Each stat carries an icon and its own tint so the row reads as three
- *  distinct things rather than three loose numbers. */
-const STATS = [
-  { value: '342', label: 'Connections', Icon: UserCheck, tint: 'orange' },
-  { value: '15', label: 'Following', Icon: Users, tint: 'green' },
-];
+const TABS = ['connected', 'following', 'invites', 'find'] as const;
+type Tab = (typeof TABS)[number];
 
+/** The real lists behind each number: who you are connected to, who you
+ *  follow, who is asking, and everyone else. */
 const Network = () => {
-  const navigate = useNavigate();
   const toast = useToast();
   const me = useMe();
+  const net = useNetwork();
   const { pending, answer } = useInvitations();
-
-  const resolve = (id: string, message: string) => {
-    answer(id);
-    toast(message);
-  };
-
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState('');
+  const tab = TABS.find((x) => x === params.get('tab')) ?? 'connected';
+  const names: Record<Tab, string> = { connected: `Connected ${net.connected.length}`, following: `Following ${net.following.length}`, invites: `Invites${pending.length ? ` ${pending.length}` : ''}`, find: 'Find' };
+  const match = (d: Doctor) => `${d.name} ${d.specialty} ${d.location}`.toLowerCase().includes(query.trim().toLowerCase());
   const city = me.location.split(',')[0];
-  const myYears = parseInt(me.yearsExp, 10) || 0;
-  const recommended = DOCTORS
-    .map((doctor) => {
-      if (doctor.location.startsWith(city)) return { doctor, rank: 0, reason: `Also in ${city}` };
-      if (Math.abs(doctor.years - myYears) <= 3) return { doctor, rank: 1, reason: 'Similar years of experience' };
-      return { doctor, rank: 2, reason: 'From your wider network' };
-    })
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 4);
+  const others = net.all.filter((d) => d.id !== me.id && !net.isConnected(d.id) && !pending.some((x) => x.id === d.id)).sort((a, b) => Number(b.location.startsWith(city)) - Number(a.location.startsWith(city)));
+  const list = (tab === 'connected' ? net.connected : tab === 'following' ? net.following : others).filter(match);
+  const resolve = (id: string, name: string, yes: boolean) => { answer(id, yes); toast(yes ? `You are now connected with ${name}` : 'Invitation declined'); };
+
+  const action = (d: Doctor) => {
+    if (tab === 'connected') return <Link to={`/app/chat/${d.id}`} className="c-btn c-btn--soft c-btn--icon" aria-label={`Message ${d.name}`}><MessageCircle size={19} /></Link>;
+    if (tab === 'following') return <button type="button" className="c-btn c-btn--soft" onClick={() => net.follow(d.id)}>Unfollow</button>;
+    const asked = net.asked.includes(d.id);
+    return <button type="button" className={`c-btn ${asked ? 'c-btn--soft' : 'c-btn--primary'}`} aria-pressed={asked} onClick={() => net.connect(d.id)}>{asked ? 'Requested' : 'Connect'}</button>;
+  };
 
   return (
     <div className="screen screen--wide">
-      <TopBar
-        title="My Network"
-        right={
-          <button type="button" className="icon-btn" onClick={() => navigate('/app/discover')} aria-label="Find doctors">
-            <UserPlus size={20} />
-          </button>
-        }
-      />
-
-      <div className="screen-pad" style={{ paddingTop: 14 }}>
-        <div className="stat-rail">
-          {[STATS[0], { value: String(pending.length), label: 'Invitations', Icon: Clock, tint: 'blue' }, STATS[1]].map((s) => (
-            <div key={s.label} className={`stat-tile tint-${s.tint}`}>
-              <span className="stat-tile-icon">
-                <s.Icon size={16} aria-hidden="true" />
-              </span>
-              <span className="stat-tile-value">{s.value}</span>
-              <span className="stat-tile-label">{s.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <SectionHeader title={`Invitations${pending.length ? ` (${pending.length})` : ''}`} />
-        {pending.length ? (
-          <div className="card-list">
+      <TopBar title="My network" right={<button type="button" className="icon-btn" onClick={() => setParams({ tab: 'find' })} aria-label="Find doctors"><UserPlus size={20} /></button>} />
+      <div className="screen-pad work-page">
+        <nav className="tabs-row" aria-label="My network">{TABS.map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => { setQuery(''); setParams({ tab: x }, { replace: true }); }}>{names[x]}</button>)}</nav>
+        {tab === 'invites' ? (pending.length ? (
+          <ul className="person-list">
             {pending.map((r) => (
-              <article key={r.id} className="invite-card">
-                <button
-                  type="button"
-                  className="invite-main"
-                  onClick={() => navigate(`/app/doctor/${r.id}`)}
-                >
-                  <Avatar src={r.avatar} name={r.name} size={46} />
-                  <span className="invite-body">
-                    <span className="invite-name">
-                      {r.name}
-                      <Verified size={13} />
-                    </span>
-                    <span className="invite-role">{r.specialty}</span>
-                    <span className="invite-mutual">{r.mutual} mutual connections</span>
-                  </span>
-                </button>
-                <div className="invite-actions">
-                  <button
-                    type="button"
-                    className="invite-btn invite-btn--ghost"
-                    onClick={() => resolve(r.id, 'Invitation ignored')}
-                  >
-                    <X size={15} aria-hidden="true" /> Ignore
-                  </button>
-                  <button
-                    type="button"
-                    className="invite-btn invite-btn--solid"
-                    onClick={() => resolve(r.id, `You are now connected with ${r.name}`)}
-                  >
-                    <Check size={15} aria-hidden="true" /> Accept
-                  </button>
-                </div>
-              </article>
+              <PersonRow key={r.id} doctor={{ ...net.all.find((d) => d.id === r.id)!, ...r }} note={`${r.mutual} mutual connections`}>
+                <button type="button" className="c-btn c-btn--quiet" onClick={() => resolve(r.id, r.name, false)}>Decline</button>
+                <button type="button" className="c-btn c-btn--primary" onClick={() => resolve(r.id, r.name, true)}>Accept</button>
+              </PersonRow>
             ))}
-          </div>
-        ) : (
-          <p className="inline-empty">No pending invitations.</p>
+          </ul>
+        ) : <EmptyState icon={<UserPlus size={26} />} title="No invitations waiting" note="When a colleague asks to connect, you answer here." />) : (
+          <>
+            <SearchField placeholder="Name, specialty or city" value={query} onChange={setQuery} />
+            {list.length ? <ul className="person-list">{list.map((d) => <PersonRow key={d.id} doctor={d} note={tab === 'following' && net.isConnected(d.id) ? 'Also connected' : undefined}>{action(d)}</PersonRow>)}</ul>
+              : <EmptyState icon={<Users size={26} />} title={query ? 'No doctor by that name' : 'Nobody here yet'} note={query ? 'Try part of the name, or the specialty.' : 'Use Find to look for colleagues.'} />}
+          </>
         )}
-
-        <button
-          type="button"
-          className="settings-row"
-          style={{ marginTop: 6 }}
-          onClick={() => navigate('/app/directory')}
-        >
-          <Hospital size={18} aria-hidden="true" />
-          <span>Browse doctors by department</span>
-          <ChevronRight size={17} aria-hidden="true" />
-        </button>
-
-        <SectionHeader title="Recommended for you" action="See all" onAction={() => navigate('/app/connections')} />
-        <div className="card-list">
-          {recommended.map(({ doctor, reason }) => (
-            <div key={doctor.id}>
-              <p className="rec-reason">{reason}</p>
-              <DoctorCard doctor={doctor} />
-            </div>
-          ))}
-        </div>
-
-        <div className="promo-banner" style={{ marginTop: 18 }}>
-          <span className="benefit-icon" style={{ margin: 0 }}>
-            <Users size={22} aria-hidden="true" />
-          </span>
-          <div style={{ flex: 1 }}>
-            <p className="promo-title">Know someone who should be here?</p>
-            <p className="promo-note">Browse the directory and connect with colleagues by department.</p>
-          </div>
-        </div>
+        <Link to="/app/directory" className="c-card c-link-row"><Hospital size={20} aria-hidden="true" /><span><strong>Directory</strong><small>Every hospital and department, and your own hospital</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
       </div>
     </div>
   );

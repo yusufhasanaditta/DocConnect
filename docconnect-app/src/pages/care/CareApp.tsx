@@ -18,7 +18,6 @@ import CareAmbulance from './CareAmbulance';
 import CareBlood from './CareBlood';
 import CareBook from './CareBook';
 import CareCall from './CareCall';
-import CareChat from './CareChat';
 import CareDoctorPage from './CareDoctorPage';
 import CareEmergency from './CareEmergency';
 import CareFamily from './CareFamily';
@@ -26,8 +25,10 @@ import CareFeed from './CareFeed';
 import CareHealth from './CareHealth';
 import CareHome from './CareHome';
 import CareHospitalPage from './CareHospitalPage';
-import CareMessages from './CareMessages';
+import CareNotes from './CareNotes';
 import CareNotices from './CareNotices';
+import CarePaper from './CarePaper';
+import CarePlaces from './CarePlaces';
 import CareReport from './CareReport';
 import CareRx from './CareRx';
 import CareSearch from './CareSearch';
@@ -35,7 +36,7 @@ import CareSymptoms from './CareSymptoms';
 import CareVisit from './CareVisit';
 import CareVisits from './CareVisits';
 
-const OWN_BOTTOM_BAR = [/^\/care\/(book|chat|call)\/[^/]+$/, /^\/care\/doctor\/[^/]+$/];
+const OWN_BOTTOM_BAR = [/^\/care\/(book|call)\/[^/]+$/, /^\/care\/(ambulance|places)$/, /^\/care\/doctor\/[^/]+$/];
 
 const CareShell = () => {
   const lang = useLang();
@@ -66,7 +67,7 @@ const CareShell = () => {
         />
       )}
       tabBar={<CareTabBar />}
-      inbox={<CareMessages />}
+      inbox={null}
     >
       <Routes>
         <Route index element={<CareHome />} />
@@ -87,8 +88,9 @@ const CareShell = () => {
         <Route path="ambulance" element={<CareAmbulance />} />
         <Route path="notifications" element={<CareNotices />} />
         <Route path="feed" element={<CareFeed />} />
-        <Route path="messages" element={<CareMessages />} />
-        <Route path="chat/:id" element={<CareChat />} />
+        <Route path="notes" element={<CareNotes />} />
+        <Route path="places" element={<CarePlaces />} />
+        <Route path="paper/:id" element={<CarePaper />} />
         <Route path="me" element={<CareAccount />} />
         <Route path="*" element={<NotFound home="/care" />} />
       </Routes>

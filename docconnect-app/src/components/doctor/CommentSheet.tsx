@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart, Send, Smile, X } from 'lucide-react';
 import { Avatar, Verified } from './Primitives';
-import { COMMENTS, type Comment } from '../../data/feedData';
-import { useMe } from '../../context/selectors';
+import type { Comment } from '../../data/feedData';
+import { useLocation } from 'react-router-dom';
+import { useHospital, useMe } from '../../context/selectors';
+import { usePostTalk } from '../../hooks/usePostTalk';
 import { DOCTORS } from '../../data/doctorData';
 
 const EMOJI = ['👍', '❤️', '🔥', '👏', '🙏', '💡', '🎉', '😊', '🩺', '💯', '🤝', '📌'];
 
 interface CommentSheetProps {
-  postId: string;
+  post: { id: string; likes: number };
   onClose: () => void;
-  onAdded: () => void;
 }
 
 /** Highlights only the mention token itself. The previous pattern allowed
@@ -86,9 +87,12 @@ const CommentRow = ({
   );
 };
 
-const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
-  const me = useMe();
-  const [items, setItems] = useState<Comment[]>(COMMENTS[postId] ?? []);
+const CommentSheet = ({ post, onClose }: CommentSheetProps) => {
+  const doctor = useMe();
+  const hospital = useHospital();
+  const inHospital = useLocation().pathname.startsWith('/hospital');
+  const me = inHospital ? { name: hospital.name, avatar: hospital.logo, title: 'Hospital' } : doctor;
+  const { comments: items, setComments: setItems, total } = usePostTalk(post);
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<{ name: string; id: string } | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -137,7 +141,7 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
     if (!text) return;
 
     const fresh: Comment = {
-      id: `new-${Date.now() % 100000}`,
+      id: crypto.randomUUID(),
       author: me.name,
       avatar: me.avatar,
       role: me.title,
@@ -149,16 +153,13 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
     // A reply nests under its parent; a top-level comment appends to the list.
     setItems(
       replyTo
-        ? items.map((c) => (c.id === replyTo.id ? { ...c, replies: [...(c.replies ?? []), fresh] } : c))
+        ? items.map((c) => (c.id === replyTo.id || c.replies?.some((r) => r.id === replyTo.id) ? { ...c, replies: [...(c.replies ?? []), fresh] } : c))
         : [...items, fresh]
     );
     setDraft('');
     setReplyTo(null);
     setMentionQuery(null);
-    onAdded();
   };
-
-  const total = items.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
 
   return (
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
@@ -171,7 +172,7 @@ const CommentSheet = ({ postId, onClose, onAdded }: CommentSheetProps) => {
       >
         <header className="sheet-head">
           <span className="sheet-grip" aria-hidden="true" />
-          <h2 className="sheet-title">{total} Comments</h2>
+          <h2 className="sheet-title">{total} {total === 1 ? 'comment' : 'comments'}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close comments">
             <X size={20} />
           </button>

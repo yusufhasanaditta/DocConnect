@@ -6,6 +6,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Verified } from './Primitives';
 import CommentSheet from './CommentSheet';
+import PersonRow from './PersonRow';
 import PostExtras from './PostExtras';
 import ReportFlow from './ReportFlow';
 import Sheet from './Sheet';
@@ -13,8 +14,9 @@ import { useAppState } from '../../context/AppStateContext';
 import { toggleId } from '../../context/appState';
 import { useToast } from '../../hooks/useToast';
 import { shareLink } from '../../lib/share';
-import { REACTORS } from '../../data/feedData';
-import { DOCTORS, ME } from '../../data/doctorData';
+import { useNetwork } from '../../hooks/useNetwork';
+import { usePostTalk } from '../../hooks/usePostTalk';
+import { ME } from '../../data/doctorData';
 import type { Post } from '../../data/doctorData';
 
 const AUDIENCE_ICON = { public: Globe, connections: Users, private: Lock };
@@ -38,7 +40,6 @@ const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string
   const AudienceIcon = AUDIENCE_ICON[post.audience ?? 'public'];
   const [reporting, setReporting] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [following, setFollowing] = useState(true);
   const [burst, setBurst] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -47,9 +48,11 @@ const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string
   const [editOpen, setEditOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(post.title);
   const [editBody, setEditBody] = useState(post.body);
-  const [commentCount, setCommentCount] = useState(post.comments);
 
-  const likes = post.likes + (liked ? 1 : 0);
+  const net = useNetwork();
+  const { total: commentCount, reactors } = usePostTalk(post);
+  const following = net.isFollowing(post.authorId);
+  const likes = reactors.length + (liked ? 1 : 0);
   const openAuthor = () => {
     if (inHospital) navigate(`/hospital/doctors/${post.authorId}`);
     else navigate(isMine ? '/app/profile' : `/app/doctor/${post.authorId}`);
@@ -97,7 +100,7 @@ const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string
       label: following ? `Unfollow ${post.author}` : `Follow ${post.author}`,
       note: following ? 'Stop seeing posts from this doctor' : 'See posts from this doctor',
       Icon: UserMinus,
-      run: () => setFollowing(!following),
+      run: () => net.follow(post.authorId),
     }] : []),
     ...(!isMine ? [{ label: 'Report post', note: 'Flag this for moderator review', Icon: Flag, run: () => setReporting(true), danger: true }] : []),
   ];
@@ -165,13 +168,13 @@ const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string
           <span className="fb-react-badge" aria-hidden="true">
             <Heart size={9} fill="currentColor" />
           </span>
-          {REACTORS.map((a, i) => (
-            <img key={i} className="fb-react-face" src={a} alt="" aria-hidden="true" loading="lazy" />
+          {reactors.slice(0, 3).map((d) => (
+            <img key={d.id} className="fb-react-face" src={d.avatar} alt="" aria-hidden="true" loading="lazy" />
           ))}
           <span className="fb-count-text">{likes}</span>
         </button>
         <button type="button" className="fb-count-link" onClick={() => setCommentsOpen(true)}>
-          {commentCount} comments
+          {commentCount} {commentCount === 1 ? 'comment' : 'comments'}
         </button>
       </div>
 
@@ -249,36 +252,22 @@ const PostCard = ({ post, onEdit, onDelete }: { post: Post; onEdit?: (id: string
 
       {commentsOpen && (
         <CommentSheet
-          postId={post.id}
+          post={post}
           onClose={() => setCommentsOpen(false)}
-          onAdded={() => setCommentCount((c) => c + 1)}
         />
       )}
 
       {likersOpen && (
-        <Sheet title="Liked by" onClose={() => setLikersOpen(false)}>
-          <div className="card-list" style={{ padding: '0 16px 16px' }}>
-            {DOCTORS.slice(0, 5).map((d) => (
-              <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--border-color)' }}>
-                <Avatar src={d.avatar} name={d.name} size={42} />
-                <div style={{ flex: 1 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14 }}>{d.name}</p>
-                  <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{d.specialty}</p>
-                </div>
-                {inHospital ? null : (
-                  <button
-                    type="button"
-                    className="btn-outline-gray"
-                    style={{ width: 'auto' }}
-                    aria-pressed={state.pendingConnections.includes(d.id)}
-                    onClick={() => update((s) => ({ pendingConnections: toggleId(s.pendingConnections, d.id) }))}
-                  >
-                    {state.pendingConnections.includes(d.id) ? 'Pending' : 'Connect'}
-                  </button>
-                )}
-              </div>
+        <Sheet title={`${likes} ${likes === 1 ? 'like' : 'likes'}`} onClose={() => setLikersOpen(false)}>
+          <ul className="person-list">
+            {liked ? <li className="person-row"><span className="person-you">You</span></li> : null}
+            {reactors.map((d) => (
+              <PersonRow key={d.id} doctor={d}>
+                {inHospital || d.id === ME.id ? null : net.isConnected(d.id) ? <span className="tag tone-success">Connected</span>
+                  : <button type="button" className="c-btn c-btn--soft" aria-pressed={net.asked.includes(d.id)} onClick={() => net.connect(d.id)}>{net.asked.includes(d.id) ? 'Requested' : 'Connect'}</button>}
+              </PersonRow>
             ))}
-          </div>
+          </ul>
         </Sheet>
       )}
 

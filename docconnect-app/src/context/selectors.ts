@@ -4,7 +4,7 @@ import {
   APPLICANTS, HOSPITAL, HOSPITAL_CONVERSATIONS, HOSPITAL_LOCUMS, HOSPITAL_NOTIFICATIONS, type Interview, type Stage,
 } from '../data/hospitalData';
 import { STORY_ITEMS, type Spotlight } from '../data/spotlightData';
-import { MY_WEEKLY_SHIFTS } from '../data/practiceData';
+import { useWeeklyShifts } from '../hooks/useWeeklyShifts';
 import { findConflicts } from '../lib/schedule';
 import { timeAgo } from '../lib/time';
 import { DEFAULT_HOSPITAL, DEFAULT_PROFILE, toggleId } from './appState';
@@ -13,7 +13,7 @@ import { useAppState } from './AppStateContext';
 /** The signed-in doctor with their own edits applied. */
 export const useMe = () => {
   const { state } = useAppState();
-  return { ...ME, ...DEFAULT_PROFILE, ...state.profile, availability: state.career };
+  return { ...ME, ...DEFAULT_PROFILE, ...state.profile, availability: state.career, connections: state.connections.length };
 };
 
 /** The hospital account with its own edits applied. */
@@ -43,7 +43,10 @@ export const useInvitations = () => {
   const { state, update } = useAppState();
   return {
     pending: CONNECTION_REQUESTS.filter((r) => !state.answeredInvites.includes(r.id)),
-    answer: (id: string) => update((s) => ({ answeredInvites: [...new Set([...s.answeredInvites, id])] })),
+    answer: (id: string, yes: boolean) => update((s) => ({
+      answeredInvites: [...new Set([...s.answeredInvites, id])],
+      connections: yes ? [...new Set([...s.connections, id])] : s.connections,
+    })),
   };
 };
 
@@ -121,6 +124,7 @@ export const useDiscoverableDoctors = (): Doctor[] => {
 
 export const useLocumBoard = () => {
   const { state, update } = useAppState();
+  const weekly = useWeeklyShifts();
   const requests = [...state.locumPosts, ...LOCUM_REQUESTS].map((l) => {
     const responded = state.locumResponses.includes(l.id);
     return { ...l, responded, responses: l.responses + (responded ? 1 : 0) };
@@ -130,7 +134,7 @@ export const useLocumBoard = () => {
   /** Responding holds the shift in the schedule, so it is refused when it
    *  clashes. Returns whatever it clashes with; empty means it went through. */
   const respond = (need: LocumNeed) => {
-    const clashes = findConflicts(need, MY_WEEKLY_SHIFTS, state.schedule);
+    const clashes = findConflicts(need, weekly, state.schedule);
     if (!clashes.length) {
       update((s) => ({
         locumResponses: [...s.locumResponses, need.id],

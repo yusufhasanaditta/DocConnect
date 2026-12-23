@@ -1,11 +1,11 @@
 import { useAppState } from '../context/AppStateContext';
-import { MY_WEEKLY_SHIFTS } from '../data/practiceData';
 import { taka } from '../lib/money';
 import { daysLate, lateLabel, payStatus, totalOf } from '../lib/pay';
 import { daysLeft, leftLabel, renewalStatus } from '../lib/renewals';
 import { bounds } from '../lib/schedule';
 import { LONG_STRETCH_HOURS, entriesFrom, workload } from '../lib/workload';
 import { useNow } from './useNow';
+import { useWeeklyShifts } from './useWeeklyShifts';
 
 export interface BriefItem {
   id: string;
@@ -29,8 +29,9 @@ const untilLabel = (ms: number) => {
 export const useBrief = () => {
   const { state } = useAppState();
   const now = useNow();
-  const upcoming = entriesFrom(new Date(now), 7, MY_WEEKLY_SHIFTS, state.schedule);
-  const shift = entriesFrom(new Date(now - 24 * HOUR_MS), 9, MY_WEEKLY_SHIFTS, state.schedule)
+  const weekly = useWeeklyShifts();
+  const upcoming = entriesFrom(new Date(now), 7, weekly, state.schedule);
+  const shift = entriesFrom(new Date(now - 24 * HOUR_MS), 9, weekly, state.schedule)
     .find((e) => bounds(e).to > now);
   const isOn = shift ? bounds(shift).from <= now : false;
 

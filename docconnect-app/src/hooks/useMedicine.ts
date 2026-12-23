@@ -10,7 +10,7 @@ export const useMedicine = () => {
   const now = useNow();
   return useMemo(() => {
     const today = dhakaDate(now);
-    const doses = view.me.role === 'patient' ? dosesOn(view.rxs, today, view.times, view.doses, now) : [];
+    const doses = view.me.role === 'patient' ? dosesOn(view.rxs, today, view.times, view.doses, now, view.doseShifts) : [];
     return { today, now, doses, taken: doses.filter((d) => d.state === 'taken').length, next: doses.find((d) => d.state === 'due') ?? doses.find((d) => d.state === 'later') };
-  }, [view.me.role, view.rxs, view.times, view.doses, now]);
+  }, [view.me.role, view.rxs, view.times, view.doses, view.doseShifts, now]);
 };

@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { pagesFor } from '../../components/ops/opsNav';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
+import Accounts from './Accounts';
 import Ambulances from './Ambulances';
 import AuditLog from './AuditLog';
 import Billing from './Billing';
@@ -16,7 +17,7 @@ import Setup from './Setup';
 import Wards from './Wards';
 
 const PAGES: Record<string, () => React.ReactNode> = {
-  '': Overview, front: FrontDesk, screen: QueueScreen, billing: Billing, lab: Lab, pharmacy: Pharmacy, ambulance: Ambulances, wards: Wards, people: People, setup: Setup, audit: AuditLog,
+  '': Overview, front: FrontDesk, screen: QueueScreen, billing: Billing, accounts: Accounts, lab: Lab, pharmacy: Pharmacy, ambulance: Ambulances, wards: Wards, people: People, setup: Setup, audit: AuditLog,
 };
 
 /** The same clinic workspace in three places: staff, hospital and a doctor's

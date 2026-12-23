@@ -1,11 +1,12 @@
-import { Ambulance, Bell, CalendarCheck, Droplet, HeartPulse, UsersRound, House, MessageCircle, Newspaper, Search, Siren, Stethoscope, UserRound } from 'lucide-react';
+import { Ambulance, Bell, CalendarCheck, Droplet, HeartPulse, Hospital, UsersRound, House, MessageSquareText, Newspaper, Search, Siren, Stethoscope, UserRound } from 'lucide-react';
 import type { Lang } from '../../hooks/usePrefs';
 import type { NavGroup } from '../shared/Sidebar';
 
 export const careNav = ({ t }: Lang): NavGroup[] => [
   { label: t('Find care', 'চিকিৎসা খুঁজুন'), items: [
-    { to: '/care', label: t('Nearby', 'কাছাকাছি'), Icon: House, end: true },
-    { to: '/care/search', label: t('Doctors and hospitals', 'ডাক্তার ও হাসপাতাল'), Icon: Search },
+    { to: '/care', label: t('Home', 'হোম'), Icon: House, end: true },
+    { to: '/care/search', label: t('Doctors', 'ডাক্তার'), Icon: Search },
+    { to: '/care/places', label: t('Hospitals and pharmacies', 'হাসপাতাল ও ফার্মেসি'), Icon: Hospital },
     { to: '/care/symptoms', label: t('Which doctor?', 'কোন ডাক্তার?'), Icon: Stethoscope },
     { to: '/care/emergency', label: t('Emergency', 'জরুরি'), Icon: Siren },
     { to: '/care/ambulance', label: t('Ambulance', 'অ্যাম্বুলেন্স'), Icon: Ambulance },
@@ -14,7 +15,7 @@ export const careNav = ({ t }: Lang): NavGroup[] => [
   { label: t('Mine', 'আমার'), items: [
     { to: '/care/health', label: t('My health', 'আমার স্বাস্থ্য'), Icon: HeartPulse },
     { to: '/care/visits', label: t('Visits', 'ভিজিট'), Icon: CalendarCheck },
-    { to: '/care/messages', label: t('Messages', 'বার্তা'), Icon: MessageCircle },
+    { to: '/care/notes', label: t('Notes from doctors', 'ডাক্তারের নোট'), Icon: MessageSquareText },
     { to: '/care/family', label: t('Family', 'পরিবার'), Icon: UsersRound },
     { to: '/care/notifications', label: t('Notifications', 'নোটিফিকেশন'), Icon: Bell },
     { to: '/care/feed', label: t('Health feed', 'স্বাস্থ্য ফিড'), Icon: Newspaper },

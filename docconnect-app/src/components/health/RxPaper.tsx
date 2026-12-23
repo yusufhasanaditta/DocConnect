@@ -34,6 +34,8 @@ const RxPaper = ({ rx }: { rx: Rx }) => {
                 <li key={`${i.drugId}-${k}`}>
                   <strong>{drugName(drug)}</strong><small>{drug.generic}</small>
                   <span>{n(doseText(i.dose))} {p(FORM_UNIT[drug.form])}, {p(FOOD_TEXT[i.food])}, {t(`${i.days} days`, `${n(i.days)} দিন`)}</span>
+                  {i.eat ? <em>{t('With', 'সাথে')}: {i.eat}</em> : null}
+                  {i.avoid ? <em className="paper-avoid">{t('Avoid', 'এড়াবেন')}: {i.avoid}</em> : null}
                   {i.note ? <em>{i.note}</em> : null}
                 </li>
               ) : null;

@@ -32,7 +32,7 @@ const CreatePost = () => {
   const save = (next: PostState) => {
     const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     const post: HospitalPost = {
-      ...(editing ?? { id: crypto.randomUUID(), likes: 0, comments: 0 }),
+      ...(editing ?? { id: crypto.randomUUID(), likes: 0 }),
       state: next, kind, body: text.trim(), images,
       date: next === 'Draft' ? `Saved ${today}` : editing?.state === 'Published' ? editing.date : today,
     };

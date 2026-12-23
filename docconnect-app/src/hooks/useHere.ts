@@ -12,12 +12,13 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 const FAR_KM = 60;
 
 export type LocateResult = 'ok' | 'denied' | 'far';
-export const locate = () => new Promise<LocateResult>((resolve) => {
+/** Doctors on DocConnect sit in Dhaka; the map of hospitals covers the country. */
+export const locate = (anywhere = false) => new Promise<LocateResult>((resolve) => {
   if (!('geolocation' in navigator)) { resolve('denied'); return; }
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
       const spot = { lat: coords.latitude, lng: coords.longitude };
-      const near = roadKm(spot, AREAS.farmgate) < FAR_KM;
+      const near = anywhere ? spot.lat > 20.5 && spot.lat < 26.7 && spot.lng > 88 && spot.lng < 92.7 : roadKm(spot, AREAS.farmgate) < FAR_KM;
       if (near) set(spot);
       resolve(near ? 'ok' : 'far');
     },

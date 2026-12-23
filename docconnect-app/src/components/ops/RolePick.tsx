@@ -6,6 +6,7 @@ import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { errorText } from '../../lib/careErrors';
 import { DEMO_STAFF } from '../../lib/clinicSeed';
+import { homeOf } from './opsNav';
 import { LangToggle, ThemeToggle } from '../care/PrefToggles';
 
 /** Language, colours, and who you are. Sample staff can swap jobs to see what
@@ -17,7 +18,7 @@ const RolePick = () => {
   const navigate = useNavigate();
   const isSample = DEMO_STAFF.some((x) => x.id === view.me.id);
   const swap = async (id: string) => {
-    try { await auth('demo', { as: id }); navigate('/desk'); } catch (e) { toast(p(errorText(e))); }
+    try { const next = await auth('demo', { as: id }); navigate(homeOf(next?.post?.job)); } catch (e) { toast(p(errorText(e))); }
   };
   const leave = () => auth('logout').then(() => navigate('/desk/start')).catch(() => toast(t('Could not sign out. Try again', 'সাইন আউট হয়নি। আবার চেষ্টা করুন')));
   return (

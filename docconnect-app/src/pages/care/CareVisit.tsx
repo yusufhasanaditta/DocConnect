@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus, Car, Check, MessageCircle, ScrollText, Star, Video } from 'lucide-react';
+import { CalendarPlus, Car, Check, ScrollText, Star, Video } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Bmdc, Chip, DoctorPhoto } from '../../components/care/CareBits';
 import VisitMap from '../../components/care/VisitMap';
@@ -97,7 +97,6 @@ const CareVisit = () => {
           </section>
           <div className="visit-actions">
             {isBooked ? <button type="button" className="c-btn c-btn--soft" onClick={() => downloadVisit(visit, doctor, chamber?.name)}><CalendarPlus size={17} aria-hidden="true" /> {t('Add to calendar', 'ক্যালেন্ডারে রাখুন')}</button> : null}
-            <Link to={`/care/chat/${doctor.id}`} className="c-btn c-btn--soft"><MessageCircle size={17} aria-hidden="true" /> {t('Message', 'বার্তা')}</Link>
             {isBooked ? <button type="button" className="c-btn c-btn--quiet c-danger" onClick={() => setCancelling(true)}>{t('Cancel visit', 'ভিজিট বাতিল')}</button>
               : isTurn ? null : <Link to={`/care/book/${doctor.id}`} className="c-btn c-btn--soft">{t('Book again', 'আবার বুক করুন')}</Link>}
           </div>

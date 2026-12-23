@@ -8,6 +8,7 @@ import Tabs from '../../components/doctor/Tabs';
 import { EducationRow, ExperienceRow } from '../../components/doctor/Timeline';
 import ReportFlow from '../../components/doctor/ReportFlow';
 import VerifiedIdBadge3D from '../../components/three/VerifiedIdBadge3D';
+import { useNetwork } from '../../hooks/useNetwork';
 import { toggleId } from '../../context/appState';
 import { useAppState } from '../../context/AppStateContext';
 import { useFeed } from '../../context/selectors';
@@ -61,6 +62,7 @@ const DoctorProfile = () => {
   const [tab, setTab] = useState<Tab>('Overview');
   const [moreOpen, setMoreOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const net = useNetwork();
   const doctor = findDoctor(id);
 
   if (id === ME.id) return <Navigate to="/app/profile" replace />;
@@ -74,6 +76,7 @@ const DoctorProfile = () => {
   }
 
   const following = state.followedDoctors.includes(doctor.id);
+  const connected = net.isConnected(doctor.id);
   const pending = state.pendingConnections.includes(doctor.id);
   const blocked = state.blockedDoctors.includes(doctor.id);
   const toggleFollow = () => update((s) => ({ followedDoctors: toggleId(s.followedDoctors, doctor.id) }));
@@ -83,6 +86,7 @@ const DoctorProfile = () => {
       blockedDoctors: toggleId(s.blockedDoctors, doctor.id),
       followedDoctors: s.followedDoctors.filter((x) => x !== doctor.id),
       pendingConnections: s.pendingConnections.filter((x) => x !== doctor.id),
+      connections: s.connections.filter((x) => x !== doctor.id),
     }));
     toast(blocked ? `${doctor.name} unblocked` : `${doctor.name} blocked`);
   };
@@ -95,14 +99,14 @@ const DoctorProfile = () => {
         if (message) toast(message);
       },
     },
+    ...(connected ? [{ label: 'Remove connection', Icon: UserMinus, run: () => net.disconnect(doctor.id) }] : []),
     ...(blocked ? [] : [{ label: following ? 'Unfollow' : 'Follow', Icon: following ? UserMinus : UserPlus, run: toggleFollow }]),
     { label: blocked ? 'Unblock' : 'Block', Icon: UserX, danger: true, run: toggleBlock },
     { label: 'Report profile', Icon: Flag, danger: true, run: () => setReportOpen(true) },
   ];
   const stats = [
     { value: String(doctor.years), label: 'Years Exp.' },
-    { value: (1204 + Number(following)).toLocaleString('en-US'), label: 'Followers' },
-    { value: '286', label: 'Connections' },
+    { value: String(posts.length), label: 'Posts' },
     { value: '54', label: 'Endorsements' },
   ];
 
@@ -165,9 +169,9 @@ const DoctorProfile = () => {
           <button type="button" className="btn-outline-gray" onClick={toggleBlock}>Unblock {doctor.name}</button>
         ) : (
           <>
-            <button type="button" className={pending ? 'btn-outline-gray' : 'btn-primary'} onClick={toggleConnect} aria-pressed={pending}>
-              {pending ? <Check size={17} aria-hidden="true" /> : <UserPlus size={17} aria-hidden="true" />}
-              {pending ? 'Pending' : 'Connect'}
+            <button type="button" className={pending || connected ? 'btn-outline-gray' : 'btn-primary'} onClick={connected ? () => setMoreOpen(true) : toggleConnect} aria-pressed={pending || connected}>
+              {pending || connected ? <Check size={17} aria-hidden="true" /> : <UserPlus size={17} aria-hidden="true" />}
+              {connected ? 'Connected' : pending ? 'Pending' : 'Connect'}
             </button>
             <button type="button" className={`btn-outline-gray${following ? ' is-active' : ''}`} onClick={toggleFollow} aria-pressed={following}>
               {following ? 'Following' : 'Follow'}

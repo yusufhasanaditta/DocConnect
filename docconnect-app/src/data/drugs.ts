@@ -5,8 +5,9 @@ import type { Pair } from './careData.ts';
 export type DrugClass =
   | 'penicillin' | 'cephalosporin' | 'macrolide' | 'quinolone' | 'sulfa' | 'nitroimidazole' | 'nsaid' | 'paracetamol' | 'ppi' | 'antacid' | 'statin'
   | 'ace' | 'arb' | 'ccb' | 'beta' | 'loop' | 'ksparing' | 'biguanide' | 'sulfonylurea' | 'dpp4' | 'antiplatelet' | 'anticoagulant' | 'nitrate'
-  | 'antihistamine' | 'leukotriene' | 'inhaler' | 'ssri' | 'opioid' | 'thyroid' | 'iron' | 'calcium' | 'vitamin' | 'steroid' | 'ors' | 'pde5' | 'cardiacglycoside';
-export type Form = 'tablet' | 'capsule' | 'syrup' | 'inhaler' | 'sachet';
+  | 'antihistamine' | 'leukotriene' | 'inhaler' | 'ssri' | 'opioid' | 'thyroid' | 'iron' | 'calcium' | 'vitamin' | 'steroid' | 'ors' | 'pde5' | 'cardiacglycoside'
+  | 'antifungal' | 'antiviral' | 'anthelmintic' | 'antiemetic' | 'antispasmodic' | 'laxative' | 'antidiarrhoeal' | 'h2blocker' | 'alphablocker' | 'thiazide' | 'sglt2' | 'insulin' | 'antiepileptic' | 'tca' | 'benzodiazepine' | 'tetracycline' | 'topical' | 'eyedrop' | 'tranexamic' | 'uricacid' | 'mucolytic';
+export type Form = 'tablet' | 'capsule' | 'syrup' | 'inhaler' | 'sachet' | 'drops' | 'cream' | 'injection';
 export interface Drug { id: string; generic: string; brand: string; strength: string; form: Form; cls: DrugClass; price: number; dose: [number, number, number]; days: number; food: 'before' | 'after' | 'any' }
 
 const d = (id: string, generic: string, brand: string, strength: string, form: Form, cls: DrugClass, price: number, dose: [number, number, number], days: number, food: Drug['food'] = 'after'): Drug =>
@@ -57,6 +58,57 @@ export const DRUGS: Drug[] = [
   d('vitb', 'Vitamin B complex', 'Bitamin B', '', 'tablet', 'vitamin', 2, [1, 0, 1], 30),
   d('ors', 'Oral rehydration salts', 'Jibon Jol', '10.25 g', 'sachet', 'ors', 6, [1, 1, 1], 3, 'any'),
   d('sild50', 'Sildenafil', 'Silbon', '50 mg', 'tablet', 'pde5', 30, [0, 0, 1], 4, 'any'),
+  d('para665', 'Paracetamol', 'Shanta XR', '665 mg', 'tablet', 'paracetamol', 2.2, [1, 1, 1], 5),
+  d('diclo50', 'Diclofenac', 'Diclokom', '50 mg', 'tablet', 'nsaid', 1.5, [1, 0, 1], 5),
+  d('keto10', 'Ketorolac', 'Ketobon', '10 mg', 'tablet', 'nsaid', 12, [1, 0, 1], 3),
+  d('amoxsyr', 'Amoxicillin', 'Shurokkha Kids', '125 mg/5 ml', 'syrup', 'penicillin', 70, [1, 1, 1], 7),
+  d('fluclox500', 'Flucloxacillin', 'Fluclojoy', '500 mg', 'capsule', 'penicillin', 14, [1, 1, 1], 7, 'before'),
+  d('cephra500', 'Cephradine', 'Cephrabon', '500 mg', 'capsule', 'cephalosporin', 15, [1, 1, 1], 7),
+  d('cefixsyr', 'Cefixime', 'Nirapod Kids', '100 mg/5 ml', 'syrup', 'cephalosporin', 195, [1, 0, 1], 7),
+  d('azisyr', 'Azithromycin', 'Triodin Kids', '200 mg/5 ml', 'syrup', 'macrolide', 130, [1, 0, 0], 3),
+  d('levoflox', 'Levofloxacin', 'Levosprohin', '500 mg', 'tablet', 'quinolone', 16, [1, 0, 0], 7),
+  d('doxy100', 'Doxycycline', 'Doxijoy', '100 mg', 'capsule', 'tetracycline', 2.2, [1, 0, 1], 7),
+  d('fluco150', 'Fluconazole', 'Flucobon', '150 mg', 'capsule', 'antifungal', 22, [1, 0, 0], 1, 'any'),
+  d('acic400', 'Aciclovir', 'Virokom', '400 mg', 'tablet', 'antiviral', 15, [1, 1, 1], 7, 'any'),
+  d('alben400', 'Albendazole', 'Krimibon', '400 mg', 'tablet', 'anthelmintic', 5, [0, 0, 1], 1),
+  d('famo20', 'Famotidine', 'Famobhalo', '20 mg', 'tablet', 'h2blocker', 3, [1, 0, 1], 14, 'any'),
+  d('panto40', 'Pantoprazole', 'Pantojol', '40 mg', 'tablet', 'ppi', 7, [1, 0, 0], 14, 'before'),
+  d('ondan8', 'Ondansetron', 'Bomibon', '8 mg', 'tablet', 'antiemetic', 10, [1, 0, 1], 3, 'before'),
+  d('domp10', 'Domperidone', 'Dompijoy', '10 mg', 'tablet', 'antiemetic', 3.5, [1, 1, 1], 5, 'before'),
+  d('tiem50', 'Tiemonium', 'Pettbhalo', '50 mg', 'tablet', 'antispasmodic', 7, [1, 1, 1], 3),
+  d('hyos10', 'Hyoscine butylbromide', 'Khichonil', '10 mg', 'tablet', 'antispasmodic', 8, [1, 1, 1], 3, 'any'),
+  d('lactu', 'Lactulose', 'Shohoj', '3.35 g/5 ml', 'syrup', 'laxative', 140, [0, 0, 3], 7, 'any'),
+  d('zinc20', 'Zinc sulphate', 'Jinkabon', '20 mg', 'tablet', 'vitamin', 2.5, [1, 0, 0], 10),
+  d('zincsyr', 'Zinc sulphate', 'Jinkabon Kids', '4.05 mg/5 ml', 'syrup', 'vitamin', 45, [2, 0, 2], 10),
+  d('hctz', 'Hydrochlorothiazide', 'Thiazikom', '25 mg', 'tablet', 'thiazide', 1.5, [1, 0, 0], 30, 'any'),
+  d('telmi40', 'Telmisartan', 'Telmibhalo', '40 mg', 'tablet', 'arb', 12, [1, 0, 0], 30, 'any'),
+  d('olme20', 'Olmesartan', 'Olmejoy', '20 mg', 'tablet', 'arb', 10, [1, 0, 0], 30, 'any'),
+  d('ateno50', 'Atenolol', 'Atenokom', '50 mg', 'tablet', 'beta', 1, [1, 0, 0], 30, 'any'),
+  d('propra10', 'Propranolol', 'Propranil', '10 mg', 'tablet', 'beta', 0.8, [1, 0, 1], 30, 'any'),
+  d('rosu10', 'Rosuvastatin', 'Rosubhalo', '10 mg', 'tablet', 'statin', 20, [0, 0, 1], 30, 'any'),
+  d('empa10', 'Empagliflozin', 'Empajoy', '10 mg', 'tablet', 'sglt2', 25, [1, 0, 0], 30, 'any'),
+  d('sita50', 'Sitagliptin', 'Sitabondhu', '50 mg', 'tablet', 'dpp4', 15, [1, 0, 1], 30, 'any'),
+  d('insmix', 'Insulin 30/70', 'Insujoy Mix', '100 IU/ml', 'injection', 'insulin', 415, [10, 0, 8], 30, 'before'),
+  d('tams04', 'Tamsulosin', 'Tamsobhalo', '0.4 mg', 'capsule', 'alphablocker', 10, [0, 0, 1], 30),
+  d('febu40', 'Febuxostat', 'Febukom', '40 mg', 'tablet', 'uricacid', 12, [1, 0, 0], 30, 'any'),
+  d('levet500', 'Levetiracetam', 'Levetijoy', '500 mg', 'tablet', 'antiepileptic', 25, [1, 0, 1], 30, 'any'),
+  d('preg75', 'Pregabalin', 'Pregabon', '75 mg', 'capsule', 'antiepileptic', 16, [0, 0, 1], 14, 'any'),
+  d('ami10', 'Amitriptyline', 'Amikom', '10 mg', 'tablet', 'tca', 1.2, [0, 0, 1], 30, 'any'),
+  d('clon05', 'Clonazepam', 'Clonashanti', '0.5 mg', 'tablet', 'benzodiazepine', 6, [0, 0, 1], 7, 'any'),
+  d('esci10', 'Escitalopram', 'Escibhalo', '10 mg', 'tablet', 'ssri', 10, [1, 0, 0], 30, 'any'),
+  d('txa500', 'Tranexamic acid', 'Roktobon', '500 mg', 'capsule', 'tranexamic', 20, [1, 1, 1], 4, 'any'),
+  d('ambro', 'Ambroxol', 'Koshbhalo', '15 mg/5 ml', 'syrup', 'mucolytic', 50, [2, 2, 2], 5),
+  d('deslo5', 'Desloratadine', 'Deslonil', '5 mg', 'tablet', 'antihistamine', 4, [0, 0, 1], 10, 'any'),
+  d('chlor4', 'Chlorpheniramine', 'Histabon', '4 mg', 'tablet', 'antihistamine', 0.5, [0, 0, 1], 5, 'any'),
+  d('budefo', 'Budesonide and formoterol', 'Shashkori Duo', '160/4.5 mcg', 'inhaler', 'inhaler', 750, [2, 0, 2], 30, 'any'),
+  d('d3', 'Vitamin D3', 'Roddur', '40,000 IU', 'capsule', 'vitamin', 35, [1, 0, 0], 1),
+  d('folic5', 'Folic acid', 'Folijoy', '5 mg', 'tablet', 'vitamin', 0.6, [1, 0, 0], 30, 'any'),
+  d('moxieye', 'Moxifloxacin eye drops', 'Chokhbhalo', '0.5%', 'drops', 'eyedrop', 140, [1, 1, 1], 7, 'any'),
+  d('tears', 'Carboxymethylcellulose eye drops', 'Chokhjol', '0.5%', 'drops', 'eyedrop', 170, [1, 1, 1], 30, 'any'),
+  d('clotri', 'Clotrimazole', 'Dadbon', '1%', 'cream', 'topical', 45, [1, 0, 1], 14, 'any'),
+  d('fusidic', 'Fusidic acid', 'Fusibon', '2%', 'cream', 'topical', 90, [1, 0, 1], 7, 'any'),
+  d('perme', 'Permethrin', 'Chulkanil', '5%', 'cream', 'topical', 75, [0, 0, 1], 1, 'any'),
+  d('beta', 'Betamethasone', 'Betaderm', '0.1%', 'cream', 'topical', 40, [1, 0, 1], 7, 'any'),
 ];
 const BY_ID = new Map(DRUGS.map((x) => [x.id, x]));
 export const drugOf = (id: string) => BY_ID.get(id);
@@ -71,6 +123,7 @@ export const findDrugs = (query: string, limit = 8) => {
 
 export const FORM_UNIT: Record<Form, Pair> = {
   tablet: ['tablet', 'ট্যাবলেট'], capsule: ['capsule', 'ক্যাপসুল'], syrup: ['spoon', 'চামচ'], inhaler: ['puff', 'পাফ'], sachet: ['sachet', 'প্যাকেট'],
+  drops: ['drop', 'ফোঁটা'], cream: ['thin layer', 'পাতলা প্রলেপ'], injection: ['unit', 'ইউনিট'],
 };
 export const FOOD_TEXT: Record<Drug['food'], Pair> = {
   before: ['30 min before food', 'খাওয়ার ৩০ মিনিট আগে'], after: ['After food', 'খাওয়ার পরে'], any: ['With or without food', 'খালি বা ভরা পেটে'],
@@ -117,6 +170,20 @@ export const INTERACTIONS: { a: Side; b: Side; level: 'stop' | 'care'; why: Pair
   { a: 'steroid', b: 'nsaid', level: 'care', why: ['Stomach bleeding is more likely', 'পেটে রক্তক্ষরণের সম্ভাবনা বাড়ে'] },
   { a: 'sulfonylurea', b: 'sulfa', level: 'care', why: ['Low blood sugar', 'রক্তে শর্করা কমে যেতে পারে'] },
   { a: 'sulfonylurea', b: 'quinolone', level: 'care', why: ['Low blood sugar', 'রক্তে শর্করা কমে যেতে পারে'] },
+  { a: 'insulin', b: 'sulfonylurea', level: 'care', why: ['Low blood sugar', 'রক্তে শর্করা কমে যেতে পারে'] },
+  { a: 'insulin', b: 'beta', level: 'care', why: ['Hides the signs of low blood sugar', 'শর্করা কমার লক্ষণ ঢেকে রাখে'] },
+  { a: 'opioid', b: 'benzodiazepine', level: 'stop', why: ['Breathing can slow dangerously', 'শ্বাস বিপজ্জনকভাবে ধীর হতে পারে'] },
+  { a: 'opioid', b: 'antiepileptic', level: 'care', why: ['Drowsiness and slow breathing', 'ঝিমুনি ও শ্বাস ধীর হতে পারে'] },
+  { a: 'ssri', b: 'tca', level: 'care', why: ['Serotonin syndrome, raises the tricyclic level', 'সেরোটোনিন সিনড্রোম, ট্রাইসাইক্লিকের মাত্রা বাড়ে'] },
+  { a: 'tetracycline', b: 'iron', level: 'care', why: ['Blocks absorption, keep 2 hours apart', 'শোষণে বাধা, ২ ঘণ্টা ব্যবধান রাখুন'] },
+  { a: 'tetracycline', b: 'calcium', level: 'care', why: ['Blocks absorption, keep 2 hours apart', 'শোষণে বাধা, ২ ঘণ্টা ব্যবধান রাখুন'] },
+  { a: 'tetracycline', b: 'antacid', level: 'care', why: ['Blocks absorption, keep 2 hours apart', 'শোষণে বাধা, ২ ঘণ্টা ব্যবধান রাখুন'] },
+  { a: '#domp10', b: 'macrolide', level: 'stop', why: ['Heart rhythm problem', 'হৃদস্পন্দনের সমস্যা'] },
+  { a: '#domp10', b: 'antifungal', level: 'stop', why: ['Heart rhythm problem', 'হৃদস্পন্দনের সমস্যা'] },
+  { a: 'quinolone', b: 'antiemetic', level: 'care', why: ['Both can affect heart rhythm', 'দুটিই হৃদস্পন্দনে প্রভাব ফেলে'] },
+  { a: 'anticoagulant', b: 'antifungal', level: 'stop', why: ['Raises INR, bleeding', 'আইএনআর বেড়ে রক্তক্ষরণ'] },
+  { a: 'statin', b: 'antifungal', level: 'care', why: ['Muscle damage is more likely', 'পেশির ক্ষতির সম্ভাবনা বাড়ে'] },
+  { a: 'thiazide', b: 'cardiacglycoside', level: 'care', why: ['Low potassium makes digoxin toxic', 'পটাশিয়াম কমে ডিগক্সিন বিষক্রিয়া'] },
 ];
 
 export interface RxWarning { level: 'stop' | 'care'; drugs: string[]; why: Pair }
@@ -134,8 +201,21 @@ export const checkRx = (ids: string[], allergies: string[]): RxWarning[] => {
   }
   list.forEach((x, i) => list.slice(i + 1).forEach((y) => {
     if (x.generic === y.generic) out.push({ level: 'stop', drugs: [x.brand, y.brand], why: ['Same medicine twice', 'একই ওষুধ দুইবার'] });
-    else if (x.cls === y.cls && ['nsaid', 'ppi', 'statin', 'antihistamine', 'macrolide', 'penicillin', 'cephalosporin'].includes(x.cls)) out.push({ level: 'care', drugs: [x.brand, y.brand], why: ['Two medicines of the same kind', 'একই ধরনের দুটি ওষুধ'] });
+    else if (x.cls === y.cls && ['nsaid', 'ppi', 'statin', 'antihistamine', 'macrolide', 'penicillin', 'cephalosporin', 'quinolone', 'arb', 'beta', 'dpp4', 'ssri'].includes(x.cls)) out.push({ level: 'care', drugs: [x.brand, y.brand], why: ['Two medicines of the same kind', 'একই ধরনের দুটি ওষুধ'] });
     for (const r of INTERACTIONS) if ((sits(r.a, x) && sits(r.b, y)) || (sits(r.a, y) && sits(r.b, x))) out.push({ level: r.level, drugs: [x.brand, y.brand], why: r.why });
   }));
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'stop' ? -1 : 1));
 };
+
+/** Shelves a doctor or pharmacist can narrow the list to. */
+export const DRUG_GROUPS: { id: string; name: Pair; classes: DrugClass[] }[] = [
+  { id: 'antibiotic', name: ['Antibiotic', 'অ্যান্টিবায়োটিক'], classes: ['penicillin', 'cephalosporin', 'macrolide', 'quinolone', 'sulfa', 'nitroimidazole', 'tetracycline'] },
+  { id: 'pain', name: ['Pain and fever', 'ব্যথা ও জ্বর'], classes: ['paracetamol', 'nsaid', 'opioid'] },
+  { id: 'stomach', name: ['Stomach', 'পেট'], classes: ['ppi', 'antacid', 'h2blocker', 'antiemetic', 'antispasmodic', 'laxative', 'antidiarrhoeal', 'ors', 'anthelmintic'] },
+  { id: 'heart', name: ['Heart and pressure', 'হার্ট ও প্রেসার'], classes: ['ace', 'arb', 'ccb', 'beta', 'loop', 'ksparing', 'thiazide', 'statin', 'antiplatelet', 'anticoagulant', 'nitrate', 'cardiacglycoside'] },
+  { id: 'sugar', name: ['Diabetes, thyroid', 'ডায়াবেটিস, থাইরয়েড'], classes: ['biguanide', 'sulfonylurea', 'dpp4', 'sglt2', 'insulin', 'thyroid'] },
+  { id: 'chest', name: ['Allergy and chest', 'অ্যালার্জি ও বুক'], classes: ['antihistamine', 'leukotriene', 'inhaler', 'mucolytic', 'steroid'] },
+  { id: 'mind', name: ['Nerves and sleep', 'স্নায়ু ও ঘুম'], classes: ['ssri', 'tca', 'benzodiazepine', 'antiepileptic'] },
+  { id: 'vitamin', name: ['Vitamins, iron', 'ভিটামিন, আয়রন'], classes: ['iron', 'calcium', 'vitamin'] },
+  { id: 'skin', name: ['Skin and eye', 'ত্বক ও চোখ'], classes: ['topical', 'eyedrop', 'antifungal', 'antiviral'] },
+];

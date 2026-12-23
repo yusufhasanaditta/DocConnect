@@ -60,6 +60,17 @@ export const RED_FLAGS: { id: string; name: Pair }[] = [
 const ALL = BODY_AREAS.flatMap((a) => a.symptoms);
 export const findSymptoms = (ids: string[]) => ALL.filter((x) => ids.includes(x.id));
 
+/** Plain words people type, in either language, beside the listed names. */
+const ALSO: Record<string, string> = {
+  thirst: 'sugar diabetes সুগার ডায়াবেটিস', pressure: 'bp blood pressure প্রেসার', fever: 'temperature hot জ্বর', headache: 'migraine মাইগ্রেন', worry: 'stress depression anxiety মানসিক', tooth: 'teeth gum দাঁত', throat: 'tonsil টনসিল',
+  exertion: 'heart chest pain বুকে ব্যথা হার্ট', palpitations: 'heart beat হার্ট', cough: 'cold কাশি', wheeze: 'asthma breath হাঁপানি শ্বাস', blurry: 'eye sight চোখ', redeye: 'eye চোখ', ear: 'কান', weight: 'thyroid থাইরয়েড',
+};
+export const searchSymptoms = (query: string) => {
+  const list = query.trim().toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  const hits = (x: Symptom) => { const text = `${x.name.join(' ')} ${ALSO[x.id] ?? ''}`.toLowerCase(); return list.filter((w) => text.includes(w)).length; };
+  return ALL.map((x) => [x, hits(x)] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([x]) => x);
+};
+
 /** Best matches first. A child sees a children's doctor whatever the symptom,
  *  except for teeth and eyes. */
 export const suggestSpecialties = (ids: string[], isChild: boolean): SpecialtyId[] => {

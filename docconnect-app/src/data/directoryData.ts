@@ -134,7 +134,8 @@ export const ALL_DEPARTMENTS = Array.from(
   new Set(DIRECTORY.flatMap((h) => h.departments.map((dep) => dep.name))),
 ).sort();
 
-const EVERY_DOCTOR = [...DOCTORS, ...DIRECTORY.flatMap((h) => h.departments.flatMap((dep) => dep.doctors))];
+/** Each doctor once; a full profile wins over a directory row. */
+export const EVERY_DOCTOR = [...DOCTORS, ...DIRECTORY.flatMap((h) => h.departments.flatMap((dep) => dep.doctors))].filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i);
 
 /** Directory rows link to profiles, so a lookup has to cover both sources.
  *  Verification links carry the BMDC number instead of the id. */

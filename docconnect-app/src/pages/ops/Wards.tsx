@@ -3,21 +3,21 @@ import { HeartPulse, Plus } from 'lucide-react';
 import Sheet from '../../components/doctor/Sheet';
 import FileSearch from '../../components/ops/FileSearch';
 import OpsPage from '../../components/ops/OpsPage';
+import StaySheet from '../../components/ops/StaySheet';
+import WardTasks from '../../components/ops/WardTasks';
 import VitalsFields from '../../components/practice/VitalsFields';
 import { careDoctor } from '../../data/careData';
-import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
-import type { PatientFile, Stay, Vitals, Ward, WardKind } from '../../lib/clinicTypes';
+import type { PatientFile, Vitals, Ward, WardKind } from '../../lib/clinicTypes';
 import type { Visit } from '../../lib/careTypes';
 
 const Wards = () => {
-  const { t, p, n, money, ago } = useLang();
+  const { t, p, n, money } = useLang();
   const { view, act, org, visits, can } = useOps();
-  const now = useNow();
   const [place, setPlace] = useState<{ ward: Ward; bed: number }>();
   const [file, setFile] = useState<PatientFile>();
-  const [stay, setStay] = useState<Stay>();
+  const [stay, setStay] = useState('');
   const [adding, setAdding] = useState(false);
   const [measuring, setMeasuring] = useState<Visit>();
   const [vitals, setVitals] = useState<Vitals>({});
@@ -36,6 +36,7 @@ const Wards = () => {
 
   return (
     <OpsPage title={t('Wards and beds', 'ওয়ার্ড ও বেড')} action={can('setup') && org.modules.includes('wards') ? <button type="button" className="c-btn c-btn--soft" onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" /> {t('Add a ward', 'ওয়ার্ড যোগ')}</button> : null}>
+      {view.stays.length ? <WardTasks onOpen={setStay} /> : null}
       {waiting.length ? (
         <section><h2 className="c-h2">{t('Vitals before the doctor', 'ডাক্তারের আগে ভাইটাল')}</h2>
           <ul className="ops-list">{waiting.map((v) => <li key={v.id}><b>{n(v.serial)}</b><div className="grow"><strong>{v.patientName}</strong><small>{p(careDoctor(v.doctorId)!.name)}{v.vitals?.bp ? `, ${t('BP', 'রক্তচাপ')} ${n(v.vitals.bp)}` : ''}</small></div><button type="button" className="c-btn c-btn--soft" onClick={() => { setMeasuring(v); setVitals(v.vitals ?? {}); }}><HeartPulse size={17} aria-hidden="true" /> {v.vitals ? t('Change', 'বদলান') : t('Measure', 'মাপুন')}</button></li>)}</ul></section>
@@ -48,7 +49,7 @@ const Wards = () => {
             <div className="beds" style={{ marginTop: 10 }}>
               {Array.from({ length: w.beds }, (_, i) => {
                 const s = stays.find((x) => x.bed === i + 1);
-                return <button key={i} type="button" className={`bed${s ? ' is-used' : ''}`} onClick={() => (s ? setStay(s) : setPlace({ ward: w, bed: i + 1 }))}><b>{n(i + 1)}</b><span>{s ? s.patientName : t('Free', 'খালি')}</span></button>;
+                return <button key={i} type="button" className={`bed${s ? ' is-used' : ''}`} onClick={() => (s ? setStay(s.id) : setPlace({ ward: w, bed: i + 1 }))}><b>{n(i + 1)}</b><span>{s ? s.patientName : t('Free', 'খালি')}</span></button>;
               })}
             </div>
           </section>
@@ -62,11 +63,7 @@ const Wards = () => {
           <form id="admit" onSubmit={admit}><label className="c-field"><span>{t('Reason', 'কারণ')}</span><input className="form-input" name="reason" maxLength={120} /></label></form>
         </Sheet>
       ) : null}
-      {stay ? (
-        <Sheet title={stay.patientName} onClose={() => setStay(undefined)} footer={<button type="button" className="c-btn c-btn--danger c-btn--block" onClick={async () => { if (await act({ type: 'stay.leave', id: stay.id })) setStay(undefined); }}>{t('Discharge and free the bed', 'ছাড়পত্র দিন, বেড খালি করুন')}</button>}>
-          <p className="c-body">{stay.reason || t('No reason noted', 'কারণ লেখা নেই')}</p><p className="c-sub">{t('Admitted', 'ভর্তি')} {ago(stay.at, now)}</p>
-        </Sheet>
-      ) : null}
+      {stay ? <StaySheet id={stay} onClose={() => setStay('')} /> : null}
       {measuring ? <Sheet title={measuring.patientName} onClose={() => setMeasuring(undefined)} footer={<button type="button" className="c-btn c-btn--primary c-btn--block" onClick={async () => { if (await act({ type: 'vitals.set', visitId: measuring.id, vitals })) setMeasuring(undefined); }}>{t('Save for the doctor', 'ডাক্তারের জন্য রাখুন')}</button>}><VitalsFields value={vitals} onChange={setVitals} /></Sheet> : null}
       {adding ? (
         <Sheet title={t('Add a ward', 'ওয়ার্ড যোগ')} onClose={() => setAdding(false)} footer={<button type="submit" form="ward" className="c-btn c-btn--primary c-btn--block">{t('Add', 'যোগ করুন')}</button>}>

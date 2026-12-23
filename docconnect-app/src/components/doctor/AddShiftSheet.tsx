@@ -1,20 +1,22 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Sheet from './Sheet';
-import { MY_WEEKLY_SHIFTS, SHIFT_KIND } from '../../data/practiceData';
+import { SHIFT_KIND } from '../../data/practiceData';
 import { useAppState } from '../../context/AppStateContext';
+import { useWeeklyShifts } from '../../hooks/useWeeklyShifts';
 import { useToast } from '../../hooks/useToast';
 import { findConflicts, formatShift, toDateKey, type ShiftKind } from '../../lib/schedule';
 
 /** Adds a one-off shift. A clash blocks saving, so nothing is ever booked twice. */
 const AddShiftSheet = ({ date, onClose }: { date: string; onClose: () => void }) => {
   const { state, update } = useAppState();
+  const weekly = useWeeklyShifts();
   const toast = useToast();
   const [form, setForm] = useState({ title: '', place: '', date, start: '16:00', end: '20:00' });
   const [kind, setKind] = useState<ShiftKind>('CHAMBER');
   const [error, setError] = useState('');
 
   const isTimed = Boolean(form.date && form.start && form.end) && form.start !== form.end;
-  const clashes = isTimed ? findConflicts(form, MY_WEEKLY_SHIFTS, state.schedule) : [];
+  const clashes = isTimed ? findConflicts(form, weekly, state.schedule) : [];
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
 
   const submit = (e: FormEvent) => {

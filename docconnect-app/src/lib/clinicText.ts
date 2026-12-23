@@ -20,7 +20,9 @@ export const ORG_STATE: Status<OrgState> = {
 };
 export const SEX: Record<Sex, Pair> = { female: ['Female', 'নারী'], male: ['Male', 'পুরুষ'], other: ['Other', 'অন্যান্য'] };
 export const RELATION: Record<Relation, Pair> = {
-  self: ['Me', 'আমি'], child: ['Child', 'সন্তান'], parent: ['Parent', 'মা বা বাবা'], spouse: ['Husband or wife', 'স্বামী বা স্ত্রী'], other: ['Other', 'অন্য কেউ'],
+  self: ['Me', 'আমি'], child: ['Child', 'সন্তান'], parent: ['Parent', 'মা বা বাবা'], spouse: ['Husband or wife', 'স্বামী বা স্ত্রী'], sibling: ['Brother or sister', 'ভাই বা বোন'], other: ['Other', 'অন্য কেউ'],
 };
 export const SLOT_NAME: Record<Slot3, Pair> = { morning: ['Morning', 'সকাল'], noon: ['Afternoon', 'দুপুর'], night: ['Night', 'রাত'] };
 export const PAY: Record<PayBy, Pair> = { cash: ['Cash', 'নগদ'], bkash: ['bKash', 'বিকাশ'], card: ['Card', 'কার্ড'] };
+/** What a bill really brought in: paid, less anything given back. */
+export const kept = (b: { paid: number; refunded: number }) => b.paid - b.refunded;

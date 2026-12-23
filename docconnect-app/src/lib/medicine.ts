@@ -1,6 +1,6 @@
 import { drugOf } from '../data/drugs.ts';
 import { dhakaDate, plusDays, slotTime } from './careSlots.ts';
-import type { DoseMark, DoseTimes, Rx, RxItem, Slot3 } from './clinicTypes.ts';
+import type { DoseMark, DoseShift, DoseTimes, Rx, RxItem, Slot3 } from './clinicTypes.ts';
 
 export const SLOTS: Slot3[] = ['morning', 'noon', 'night'];
 export const DEFAULT_TIMES: DoseTimes = { morning: '08:00', noon: '14:00', night: '21:00' };
@@ -24,9 +24,14 @@ const earlier = (hhmm: string, min: number) => {
 };
 export const doseKey = (rxId: string, index: number, date: string, slot: Slot3) => `${rxId}|${index}|${date}|${slot}`;
 
+/** Which line of which prescription, at which time of day: what a person moves
+ *  when one medicine suits them an hour later than the rest. */
+export const lineKey = (rxId: string, index: number, slot: Slot3) => `${rxId}|${index}|${slot}`;
+
 /** The timetable a prescription makes for one day. A dose that was already
  *  past when the doctor wrote it starts from the next one. */
-export const dosesOn = (rxs: Rx[], date: string, times: DoseTimes, marks: DoseMark[], now: number): Dose[] => {
+export const dosesOn = (rxs: Rx[], date: string, times: DoseTimes, marks: DoseMark[], now: number, shifts: DoseShift[] = []): Dose[] => {
+  const moved = new Map(shifts.map((s) => [s.line, s.time]));
   const marked = new Map(marks.map((m) => [m.key, m.status]));
   const out: Dose[] = [];
   for (const rx of rxs) rx.items.forEach((item, index) => {
@@ -35,7 +40,7 @@ export const dosesOn = (rxs: Rx[], date: string, times: DoseTimes, marks: DoseMa
     SLOTS.forEach((slot, i) => {
       const amount = item.dose[i];
       if (!amount) return;
-      const time = item.food === 'before' ? earlier(times[slot], BEFORE_FOOD_MIN) : times[slot];
+      const time = moved.get(lineKey(rx.id, index, slot)) ?? (item.food === 'before' ? earlier(times[slot], BEFORE_FOOD_MIN) : times[slot]);
       const at = slotTime(date, time);
       if (at < rx.at) return;
       const key = doseKey(rx.id, index, date, slot);
@@ -52,6 +57,6 @@ export const activeItems = (rxs: Rx[], today: string) =>
 /** Packs to hand over: counted pieces, or one bottle or inhaler. */
 export const quantityOf = (item: RxItem) => {
   const form = drugOf(item.drugId)?.form;
-  return form === 'syrup' || form === 'inhaler' ? 1 : Math.ceil(item.dose.reduce((a, b) => a + b, 0) * item.days);
+  return form && form !== 'tablet' && form !== 'capsule' && form !== 'sachet' ? 1 : Math.ceil(item.dose.reduce((a, b) => a + b, 0) * item.days);
 };
 export const doseText = (dose: RxItem['dose']) => dose.map((n) => (n === 0.5 ? '½' : String(n))).join('+');

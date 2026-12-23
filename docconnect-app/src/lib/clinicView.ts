@@ -1,21 +1,24 @@
 import { postOf } from './clinicEngine.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
-import type { Area, Chamber, ClinicView, LabJob, Org, Rx } from './clinicTypes.ts';
+import type { Area, Chamber, ClinicView, LabJob, Org, Paper, Rx, Trip } from './clinicTypes.ts';
 import { DEFAULT_TIMES } from './medicine.ts';
+import { personKey } from './person.ts';
+import { canCarry, isBusy } from './tripRules.ts';
+
+export { personKey };
 
 /** What each person may read of the clinic records. Everything not let through
  *  here never leaves the server. */
 
 const AUDIT_SHOWN = 300;
 /** Results are a draft until a pathologist signs them. */
-const unsigned = (l: LabJob): LabJob => (l.status === 'ready' ? l : { ...l, values: [], note: '' });
-const noResults = (l: LabJob): LabJob => ({ ...l, values: [], note: '' });
+const unsigned = (l: LabJob): LabJob => (l.status === 'ready' ? { ...l, told: '' } : { ...l, values: [], note: '', fileId: '', told: '' });
+const noResults = (l: LabJob): LabJob => ({ ...l, values: [], note: '', fileId: '', told: '' });
 /** A pharmacist needs the medicines, not the reason for them. */
 const forPharmacy = (r: Rx): Rx => ({ ...r, vitals: {}, complaints: '', findings: '', diagnosis: '', advice: '', tests: [] });
-const asOutsider = (o: Org, me: string): Org => ({ ...o, invites: o.invites.filter((d) => d === me), rooms: [], services: [] });
+const asOutsider = (o: Org, me: string): Org => ({ ...o, invites: o.invites.filter((d) => d === me), rooms: [], services: [], regNo: '', domain: '' });
 
-export const personKey = (v: { patientId: string; personId: string }) => v.personId || `self:${v.patientId}`;
 export const isOpenTo = (s: CareState, c: Chamber) => !c.orgId || s.orgs.find((o) => o.id === c.orgId)?.state === 'active';
 
 export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView => {
@@ -34,7 +37,15 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
   const myPatients = new Set(isDoctor ? s.visits.filter((v) => v.doctorId === me.id).map((v) => v.patientId) : []);
 
   const myVehicles = new Set(s.vehicles.filter((v) => ours(v) && (post!.job !== 'driver' || v.driverId === me.id)).map((v) => v.id));
-  const seesTrip = (t: { orgId: string; vehicleId: string }) => ours(t) && can('ambulance') && (post!.job !== 'driver' || myVehicles.has(t.vehicleId));
+  const seesTrip = (t: Trip) => ours(t) && can('ambulance') && (post!.job !== 'driver' || myVehicles.has(t.vehicleId));
+  // A driver on duty and free is offered calls, with no name or number on
+  // them until the call is taken.
+  const mine = s.vehicles.find((v) => v.driverId === me.id && v.on);
+  const onDuty = Boolean(mine) && s.shifts.some((x) => x.id === me.id) && !isBusy(s, mine!.id);
+  const offered = (t: Trip) => onDuty && t.status === 'asked' && (!t.orgId || ours(t)) && canCarry(mine!, t.kind);
+  const seesPaper = (p: Paper) => own(p) || (isDoctor && shared.has(personKey(p)));
+  const seesLab = (l: LabJob) => own(l) || (isDoctor && l.doctorId === me.id) || (ours(l) && can('lab', 'sign'));
+  const files = new Set([...s.papers.filter(seesPaper).map((p) => p.fileId), ...s.labs.filter((l) => seesLab(l) && (l.status === 'ready' || ours(l))).map((l) => l.fileId)]);
   const billArea = { desk: 'money', pharmacy: 'pharmacy', ambulance: 'ambulance' } as const;
   const myDonor = new Set(s.donors.filter((d) => d.userId === me.id).map((d) => d.id));
 
@@ -43,11 +54,11 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     orgs: s.orgs.filter((o) => o.state === 'active' || o.id === post?.orgId || o.invites.includes(me.id) || o.doctors.includes(me.id)).map((o) => (o.id === post?.orgId ? o : asOutsider(o, me.id))),
     staff: s.staff.filter((x) => ours(x) && (can('setup') || x.id === me.id || (x.job === 'driver' && can('ambulance') && post!.job !== 'driver'))),
     chambers: s.chambers.filter((c) => c.doctorId === me.id || ours(c) || (c.open && isOpenTo(s, c))),
-    persons: s.persons.filter((p) => p.ownerId === me.id || shared.has(p.id)).map((p) => (p.ownerId === me.id ? p : { ...p, contactPhone: '', contactName: '' })),
+    persons: s.persons.filter((p) => p.ownerId === me.id || shared.has(p.id)).map((p) => (p.ownerId === me.id ? p : { ...p, contactPhone: '', contactName: '', onSos: false, onSurgery: false })),
     files: s.files.flatMap((f) => {
       if (ours(f) && can('desk', 'care', 'money')) return [f];
       // The code opens the record, so nobody outside the desk sees it.
-      return own(f) || myPatients.has(f.patientId) ? [{ ...f, code: '', phone: own(f) ? f.phone : '' }] : [];
+      return own(f) || myPatients.has(f.patientId) ? [{ ...f, code: '' }] : [];
     }),
     rxs: s.rxs.flatMap((r) => {
       if (own(r) || (isDoctor && r.doctorId === me.id)) return [r];
@@ -60,19 +71,30 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
       return ours(l) && can('desk', 'money') ? [noResults(l)] : [];
     }),
     stock: s.stock.filter((x) => ours(x) && can('pharmacy')),
-    bills: s.bills.filter((b) => own(b) || (ours(b) && (can('money') || (can(billArea[b.kind]) && post!.job !== 'driver')))),
+    bills: s.bills.filter((b) => own(b) || (ours(b) && (can('money', 'books') || (can(billArea[b.kind]) && post!.job !== 'driver')))),
     orders: s.orders.filter((o) => own(o) || (ours(o) && can('pharmacy'))),
     vehicles: s.vehicles.filter((v) => can('ambulance') && myVehicles.has(v.id)),
-    trips: s.trips.filter((t) => own(t) || seesTrip(t)),
+    trips: s.trips.flatMap((t) => (own(t) || seesTrip(t) ? [t] : offered(t) ? [{ ...t, patientId: '', patientName: '', phone: '' }] : [])),
+    // Patients see that somebody is near, not who.
+    shifts: me.role === 'patient' ? s.shifts.map((x) => ({ ...x, id: '', since: 0 })) : s.shifts.filter((x) => x.id === me.id || (ours(x) && can('ambulance') && post!.job !== 'driver')),
     wards: s.wards.filter((w) => ours(w) && can('care', 'setup', 'desk')),
     stays: s.stays.filter((x) => ours(x) && can('care')),
+    given: s.given.filter((x) => ours(x) && can('care')),
+    wardNotes: s.wardNotes.filter((x) => ours(x) && can('care')),
+    expenses: s.expenses.filter((x) => ours(x) && can('books')),
+    stockMoves: s.stockMoves.filter((x) => ours(x) && can('pharmacy')).slice(0, 400),
+    papers: s.papers.filter(seesPaper),
+    notes: s.notes.filter((n) => n.doctorId === me.id),
+    sos: s.sos.filter((x) => x.ownerId === me.id),
+    uploads: s.uploads.filter((u) => u.ownerId === me.id || files.has(u.id)),
     doses: s.doses.filter((d) => d.ownerId === me.id),
+    doseShifts: s.doseShifts.filter((d) => d.ownerId === me.id),
     donors: me.role === 'patient' ? s.donors.filter((d) => d.on || d.userId === me.id).map((d) => (d.userId === me.id ? d : { ...d, phone: '', userId: '' })) : [],
     bloodAsks: s.bloodAsks.filter((b) => b.fromId === me.id || myDonor.has(b.donorId)),
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,
     tenants: me.role !== 'super' ? [] : s.orgs.map((o) => ({
-      id: o.id, name: o.name, kind: o.kind, area: o.area, plan: o.plan, state: o.state, since: o.since, doctors: o.doctors.length,
+      id: o.id, name: o.name, regNo: o.regNo, kind: o.kind, area: o.area, plan: o.plan, state: o.state, since: o.since, doctors: o.doctors.length,
       staff: s.staff.filter((x) => x.orgId === o.id && x.active).length, visits: s.visits.filter((v) => v.orgId === o.id).length,
     })),
   };

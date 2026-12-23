@@ -2,14 +2,21 @@ import { useState } from 'react';
 import { Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, EmptyState, FilterChips, TopBar, Verified } from '../../components/doctor/Primitives';
+import CommentSheet from '../../components/doctor/CommentSheet';
 import OptionSheet from '../../components/shared/OptionSheet';
 import { useAppState } from '../../context/AppStateContext';
 import { useHospital } from '../../context/selectors';
 import type { HospitalPost, PostState } from '../../data/hospitalData';
+import { usePostTalk } from '../../hooks/usePostTalk';
 import { useToast } from '../../hooks/useToast';
 
 const STATES: readonly PostState[] = ['Published', 'Draft'];
 const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+const CommentCount = ({ post, onOpen }: { post: HospitalPost; onOpen: () => void }) => {
+  const { total } = usePostTalk(post);
+  return <button type="button" className="fb-action" onClick={onOpen}><MessageSquare size={17} aria-hidden="true" /> {total}<span className="sr-only"> comments, open them</span></button>;
+};
 
 const Posts = () => {
   const navigate = useNavigate();
@@ -19,6 +26,7 @@ const Posts = () => {
   const [filter, setFilter] = useState<PostState | null>(null);
   const [menuFor, setMenuFor] = useState<HospitalPost | null>(null);
 
+  const [talking, setTalking] = useState<HospitalPost | null>(null);
   const posts = state.hospitalPosts;
   const results = posts.filter((p) => filter === null || p.state === filter);
 
@@ -71,7 +79,7 @@ const Posts = () => {
                     {p.state === 'Published' ? (
                       <>
                         <span className="fb-action"><Heart size={17} aria-hidden="true" /> {p.likes}<span className="sr-only"> likes</span></span>
-                        <span className="fb-action"><MessageSquare size={17} aria-hidden="true" /> {p.comments}<span className="sr-only"> comments</span></span>
+                        <CommentCount post={p} onOpen={() => setTalking(p)} />
                         <button type="button" className="fb-action" onClick={() => edit(p)}>Edit</button>
                       </>
                     ) : (
@@ -96,6 +104,7 @@ const Posts = () => {
         </button>
       </div>
 
+      {talking && <CommentSheet post={talking} onClose={() => setTalking(null)} />}
       {menuFor && (
         <OptionSheet
           title="Post options"

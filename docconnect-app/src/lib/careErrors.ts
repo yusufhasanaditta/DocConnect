@@ -20,6 +20,8 @@ const TEXT: Record<CareErrorCode, Pair> = {
   out_of_stock: ['Not enough in stock that has not expired', 'মেয়াদ আছে এমন যথেষ্ট স্টক নেই'],
   suspended: ['This clinic is paused. Contact DocConnect', 'এই ক্লিনিক সাময়িক বন্ধ। ডককানেক্টে যোগাযোগ করুন'],
   dispensed: ['Medicines were already handed over, so this cannot change', 'ওষুধ দেওয়া হয়ে গেছে, তাই এটি বদলানো যাবে না'],
+  name_used: ['That sign-in name is taken. Pick another', 'এই সাইন ইন নাম নেওয়া হয়েছে। অন্যটি দিন'],
+  too_big: ['That file is too large. 3 MB is the most', 'ফাইলটি বেশি বড়। সর্বোচ্চ ৩ এমবি'],
   busy_vehicle: ['That ambulance is on another trip', 'ওই অ্যাম্বুলেন্স অন্য ট্রিপে আছে'],
   phone_used: ['That number already has an account. Sign in instead', 'এই নম্বরে অ্যাকাউন্ট আছে। সাইন ইন করুন'],
 };

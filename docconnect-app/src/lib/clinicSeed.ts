@@ -4,7 +4,7 @@ import { labTest } from '../data/labTests.ts';
 import { JOBS, MODULE_IDS } from '../data/plans.ts';
 import { dhakaClock, dhakaDate, mainChamber, plusDays, slotsOn } from './careSlots.ts';
 import type { Visit } from './careTypes.ts';
-import type { Bill, Chamber, ClinicState, Job, LabJob, Org, PatientFile, Rx, RxItem, Staff, Stock, Trip } from './clinicTypes.ts';
+import type { Bill, Chamber, ClinicState, Expense, Job, LabJob, Org, PatientFile, Rx, RxItem, Staff, Stock, Stay, Trip, WardNote } from './clinicTypes.ts';
 
 /** Invented clinics, staff and patients. Ids start with "seed-" so that a real
  *  deployment can leave them out and a demo can renew them each day. */
@@ -13,9 +13,13 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 export const NODI = 'greenlife';
 export const OWN_CLINIC = 'farhana-clinic';
+export const SHOP = 'shefa-pharmacy';
+export const RIDES = 'jatra-ambulance';
 const service = (id: string, name: string, price: number) => ({ id, name, price });
 
+const domainOf = (name: string) => `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`;
 const hospitalOrg = (h: CareHospital, now: number): Org => ({
+  regNo: `DEMO-H-${h.id.toUpperCase()}`, domain: h.id === NODI ? 'nodihospital.com' : domainOf(h.name[0]),
   id: h.id, name: h.name[0], tagline: '', kind: 'hospital', area: h.area, lat: h.lat, lng: h.lng, tone: h.id === NODI ? 'blue' : 'teal', plan: 'hospital', state: 'active', ownerId: '',
   modules: [...MODULE_IDS], doctors: CARE_DOCTORS.filter((d) => d.hospitals.includes(h.id)).map((d) => d.id), invites: [],
   departments: h.departments.map((d) => SPECIALTIES[d][0]), rooms: ['Room 101', 'Room 102', 'Room 201', 'Room 202'],
@@ -27,13 +31,15 @@ const seedOrgs = (now: number): Org[] => {
   const main = careDoctor('farhana')!;
   return [
     ...CARE_HOSPITALS.map((h) => hospitalOrg(h, now)),
-    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: OWN_CLINIC, name: main.chamber[0], tagline: 'Evening consultations in Dhanmondi', kind: 'clinic', lat: main.lat, lng: main.lng, tone: 'teal', plan: 'solo', ownerId: main.id, modules: [], doctors: [main.id], departments: ['Medicine'], rooms: ['Room 1'], services: [service('reg', 'Registration', 50), service('sugar', 'Blood sugar strip', 80), service('ecg', 'ECG', 400)], since: now - 90 * DAY },
-    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: 'padma-clinic', name: 'Padma Family Clinic', kind: 'clinic', area: 'mirpur', lat: 23.809, lng: 90.366, tone: 'forest', plan: 'clinic', state: 'checking', modules: ['lab'], doctors: [], departments: ['Medicine', 'Child health'], rooms: [], since: now - 5 * HOUR },
+    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: OWN_CLINIC, regNo: 'DEMO-C-0001', domain: 'dhanmondichamber.com', name: main.chamber[0], tagline: 'Evening consultations in Dhanmondi', kind: 'clinic', lat: main.lat, lng: main.lng, tone: 'teal', plan: 'solo', ownerId: main.id, modules: [], doctors: [main.id], departments: ['Medicine'], rooms: ['Room 1'], services: [service('reg', 'Registration', 50), service('sugar', 'Blood sugar strip', 80), service('ecg', 'ECG', 400)], since: now - 90 * DAY },
+    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: 'padma-clinic', regNo: 'DEMO-C-0002', domain: 'padmaclinic.com', name: 'Padma Family Clinic', kind: 'clinic', area: 'mirpur', lat: 23.809, lng: 90.366, tone: 'forest', plan: 'clinic', state: 'checking', modules: ['lab'], doctors: [], departments: ['Medicine', 'Child health'], rooms: [], since: now - 5 * HOUR },
+    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: SHOP, regNo: 'DEMO-P-0001', domain: 'shefapharmacy.com', name: 'Shefa Pharmacy', tagline: 'Open 8 am to midnight', kind: 'pharmacy', area: 'mohammadpur', lat: 23.7586, lng: 90.3607, tone: 'forest', plan: 'pharmacy', modules: ['pharmacy'], doctors: [], departments: [], rooms: [], services: [], since: now - 60 * DAY },
+    { ...hospitalOrg(CARE_HOSPITALS[0], now), id: RIDES, regNo: 'DEMO-A-0001', domain: 'jatraambulance.com', name: 'Jatra Ambulance', tagline: '', kind: 'ambulance', area: 'farmgate', lat: 23.7561, lng: 90.3872, tone: 'brick', plan: 'ambulance', modules: ['ambulance'], doctors: [], departments: [], rooms: [], services: [], since: now - 45 * DAY },
   ];
 };
 
 const seedChambers = (): Chamber[] => CARE_DOCTORS.flatMap((d) => {
-  const place = { doctorId: d.id, limit: 0, leave: [], open: true };
+  const place = { doctorId: d.id, limit: 0, leave: [], extra: {}, open: true };
   const main: Chamber = { ...place, id: mainChamber(d.id), orgId: d.id === 'farhana' ? OWN_CLINIC : '', name: d.chamber[0], nameBn: d.chamber[1], area: d.area, lat: d.lat, lng: d.lng, fee: d.fee, days: d.days, start: d.start, end: d.end, step: d.step };
   const h = CARE_HOSPITALS.find((x) => x.id === d.hospitals[0])!;
   // Hospital hours sit on free days, or in the half of the day that is free.
@@ -47,12 +53,15 @@ const seedChambers = (): Chamber[] => CARE_DOCTORS.flatMap((d) => {
 });
 
 const STAFF: [id: string, org: string, name: string, job: Job][] = [
-  ['rina', NODI, 'Rina Begum', 'reception'], ['sohel', NODI, 'Sohel Rana', 'reception'], ['mitu', NODI, 'Mitu Akter', 'lab'], ['anwar', NODI, 'Dr. Anwar Hossain', 'pathologist'],
+  ['aditya', NODI, 'Aditya Sen', 'admin'], ['rina', NODI, 'Rina Begum', 'reception'], ['sohel', NODI, 'Sohel Rana', 'reception'], ['mitu', NODI, 'Mitu Akter', 'lab'], ['anwar', NODI, 'Dr. Anwar Hossain', 'pathologist'],
   ['jamal', NODI, 'Jamal Uddin', 'pharmacist'], ['salma', NODI, 'Salma Khatun', 'nurse'], ['biplob', NODI, 'Biplob Das', 'accountant'], ['kabir', NODI, 'Kabir Mia', 'driver'], ['babul', NODI, 'Babul Hossain', 'driver'],
-  ['shila', OWN_CLINIC, 'Shila Rani', 'reception'],
+  ['shila', OWN_CLINIC, 'Shila Rani', 'reception'], ['nayeem', OWN_CLINIC, 'Dr. Nayeem Hasan', 'assistant'],
+  ['parvin', SHOP, 'Parvin Sultana', 'admin'], ['tuhin', SHOP, 'Tuhin Ahmed', 'pharmacist'],
+  ['liton', RIDES, 'Liton Sheikh', 'driver'], ['moushumi', RIDES, 'Moushumi Akter', 'admin'],
 ];
 const staffId = (key: string) => `seed-s-${key}`;
-export const DEMO_STAFF = STAFF.map(([id, orgId, name, job]) => ({ id: staffId(id), orgId, name, job }));
+const DOMAINS: Record<string, string> = { [NODI]: 'nodihospital.com', [OWN_CLINIC]: 'dhanmondichamber.com', [SHOP]: 'shefapharmacy.com', [RIDES]: 'jatraambulance.com' };
+export const DEMO_STAFF = STAFF.map(([id, orgId, name, job]) => ({ id: staffId(id), orgId, name, job, username: `${id}@${DOMAINS[orgId]}` }));
 
 const file = (n: number, name: string, birthYear: number, sex: PatientFile['sex'], blood: string, now: number, orgId = NODI): PatientFile => ({
   id: `seed-f${n}`, orgId, name, phone: `0170000000${n}`, birthYear, sex, blood, code: `PT-DEMO000${n}`, patientId: `file-seed-f${n}`, at: now - n * DAY,
@@ -90,7 +99,7 @@ const seedDay = (now: number, files: PatientFile[]) => {
   ];
   const lab = (n: number, r: Rx, testId: string, status: LabJob['status'], values: string[] = []): LabJob => ({
     id: `seed-l${n}`, code: `L-DEM0${n}`, testId, orgId: NODI, rxId: r.id, doctorId: r.doctorId, patientId: r.patientId, personId: '', patientName: r.patientName, status, values, note: '',
-    signedBy: status === 'ready' ? 'Dr. Anwar Hossain' : '', at: r.at, readyAt: status === 'ready' ? now - 20 * 60_000 : 0, seen: false,
+    signedBy: status === 'ready' ? 'Dr. Anwar Hossain' : '', at: r.at, readyAt: status === 'ready' ? now - 20 * 60_000 : 0, seen: false, fileId: '', told: '',
   });
   const labs = [
     lab(1, rxs[0], 'hba1c', 'ready', ['8.4']), lab(2, rxs[0], 'creat', 'entered', ['1.1']), lab(3, rxs[0], 'urine', 'ordered'),
@@ -102,42 +111,65 @@ const seedDay = (now: number, files: PatientFile[]) => {
 /** One drug missing, one batch expired, a few low or near their date. */
 const seedStock = (now: number): Stock[] => {
   const today = dhakaDate(now);
-  return DRUGS.filter((d) => d.id !== 'dig').map((d, i) => ({
-    id: `seed-k-${d.id}`, orgId: NODI, drugId: d.id, batch: `B${2400 + i}`, price: d.price,
+  const shelf = (orgId: string, tag: string) => DRUGS.filter((d) => d.id !== 'dig').map((d, i) => ({
+    id: `seed-k-${tag}${d.id}`, orgId, cost: Math.round(d.price * 82) / 100, drugId: d.id, batch: `B${2400 + i}`, price: d.price,
     expiry: plusDays(today, d.id === 'cefix200' ? -4 : i % 9 === 4 ? 21 : 240 + i * 11),
     qty: i % 11 === 5 ? 6 : d.form === 'syrup' || d.form === 'inhaler' ? 24 : 180 + ((i * 37) % 240),
   }));
+  return [...shelf(NODI, ''), ...shelf(SHOP, 'p-').filter((_, i) => i % 7 !== 3)];
 };
 
 const seedBills = (now: number): Bill[] => {
   const bill = (n: number, orgId: string, daysAgo: number, label: string, amount: number, kind: Bill['kind'], patientName: string): Bill => ({
-    id: `seed-b${n}`, no: 1000 + n, orgId, kind, patientId: '', patientName, lines: [{ label, amount }], discount: 0, total: amount, by: n % 3 === 0 ? 'bkash' : n % 5 === 0 ? 'card' : 'cash',
-    trx: n % 3 === 0 ? `DEMO${n}TRX` : '', staff: kind === 'pharmacy' ? 'Jamal Uddin' : 'Rina Begum', at: now - daysAgo * DAY - (28 - n) % 4 * 60_000,
+    id: `seed-b${n}`, no: 1000 + n, orgId, kind, patientId: '', patientName, lines: [{ label, amount }], discount: 0, total: amount, paid: n === 24 || n === 26 ? Math.round(amount / 2) : amount, refunded: 0, refundWhy: '', by: n % 3 === 0 ? 'bkash' : n % 5 === 0 ? 'card' : 'cash',
+    trx: n % 3 === 0 ? `DEMO${n}TRX` : '', staff: orgId === SHOP ? 'Tuhin Ahmed' : orgId === RIDES ? 'Liton Sheikh' : kind === 'pharmacy' ? 'Jamal Uddin' : 'Rina Begum', at: now - daysAgo * DAY - (28 - n) % 4 * 60_000,
   });
   const names = ['Abdul Karim', 'Rokeya Khatun', 'Tanvir Alam', 'Sumaiya Islam', 'Nurul Haque'];
   return Array.from({ length: 28 }, (_, i) => {
     const kind = i % 4 === 3 ? 'pharmacy' : 'desk';
     return bill(i + 1, NODI, 6 - Math.floor(i / 4), kind === 'pharmacy' ? 'Medicines' : ['Doctor fee', 'Blood tests', 'Wound dressing'][i % 3], 400 + ((i * 431) % 2600), kind, names[i % 5]);
-  }).concat(Array.from({ length: 7 }, (_, i) => bill(40 + i, OWN_CLINIC, i, 'Doctor fee', 3000 + ((i * 1700) % 6000), 'desk', names[i % 5])));
+  }).concat(Array.from({ length: 7 }, (_, i) => bill(40 + i, OWN_CLINIC, i, 'Doctor fee', 3000 + ((i * 1700) % 6000), 'desk', names[i % 5])))
+    .concat(Array.from({ length: 21 }, (_, i) => bill(60 + i, SHOP, i % 7, 'Medicines', 120 + ((i * 389) % 1900), 'pharmacy', i % 3 ? 'Walk-in' : names[i % 5])))
+    .concat(Array.from({ length: 9 }, (_, i) => bill(90 + i, RIDES, i % 6, 'Ambulance, Dhaka Metro CHA 71-0003', 900 + ((i * 310) % 1700), 'ambulance', names[i % 5])));
 };
+
+/** A call no service was picked for, so any driver on duty may take it. */
+const CALLS: [name: string, pickup: string, from: keyof typeof AREAS, to: string, area: keyof typeof AREAS, kind: Trip['kind'], fare: number][] = [
+  ['Shahida Parvin', 'House 22, Road 4, Mohammadpur', 'mohammadpur', 'Nodi General Hospital', 'dhanmondi', 'basic', 620],
+  ['Golam Mostafa', 'Block C, Road 11, Banani', 'gulshan', 'Nodi General Hospital', 'dhanmondi', 'ac', 1560],
+  ['Rehana Akter', 'Section 10, Mirpur', 'mirpur', 'Nodi General Hospital', 'dhanmondi', 'ac', 1410],
+];
+export const openCall = (id: string, now: number, n: number): Trip => {
+  const [patientName, pickup, from, toName, to, kind, fare] = CALLS[n % CALLS.length];
+  return { id, orgId: '', patientId: 'seed-p10', patientName, phone: '01700000010', pickup, lat: AREAS[from].lat, lng: AREAS[from].lng, kind, vehicleId: '', driver: '', driverId: '', plate: '', status: 'asked', fare, toName, toLat: AREAS[to].lat, toLng: AREAS[to].lng, stars: 0, at: now, since: now };
+};
+/** What a driver has behind them: rated trips to add up. */
+const doneTrips = (now: number): Trip[] => Array.from({ length: 9 }, (_, i) => ({
+  ...openCall(`seed-t${20 + i}`, now - (i % 6) * DAY - 3 * HOUR, i), orgId: RIDES, vehicleId: 'seed-v-3', driver: 'Liton Sheikh', driverId: staffId('liton'), plate: 'Dhaka Metro CHA 71-0003', status: 'done' as const, fare: 900 + ((i * 310) % 1700), stars: i % 4 === 3 ? 4 : 5,
+}));
 
 const seedTrips = (now: number): Trip[] => [{
   id: 'seed-t1', orgId: NODI, patientId: 'seed-p9', patientName: 'Hasina Banu', phone: '01700000009', pickup: 'House 14, Road 7, Dhanmondi', lat: AREAS.dhanmondi.lat, lng: AREAS.dhanmondi.lng,
-  kind: 'ac', vehicleId: '', driver: '', plate: '', status: 'asked', fare: 1020, at: now - 90_000, since: now - 90_000,
-}];
+  kind: 'ac', vehicleId: '', driver: '', plate: '', status: 'asked', fare: 1020, toName: 'Nodi General Hospital', toLat: 23.7527, toLng: 90.3816, driverId: '', stars: 0, at: now - 90_000, since: now - 90_000,
+}, openCall('seed-t2', now, 0)];
 
 export const seedClinic = (now: number): ClinicState & { visits: Visit[] } => {
   const files = seedFiles(now);
-  const staff: Staff[] = DEMO_STAFF.map((x) => ({ ...x, areas: JOBS[x.job].areas, active: true }));
+  const staff: Staff[] = DEMO_STAFF.map((x) => ({ ...x, areas: x.id === staffId('biplob') ? [...JOBS[x.job].areas, 'refund'] : JOBS[x.job].areas, active: true }));
   const vehicle = (n: number, plate: string, kind: Trip['kind'], driver: string) => ({ id: `seed-v-${n}`, orgId: NODI, plate, kind, driverId: staffId(driver), on: true });
+  const task = (n: number, kind: WardNote['kind'], stayId: string, text: string, vitals: WardNote['vitals'] = {}): WardNote => ({ id: `seed-n${n}`, orgId: NODI, stayId, kind, text, vitals, done: false, by: 'Salma Khatun', at: now - n * 40 * 60_000 });
+  const spent = (n: number, kind: Expense['kind'], label: string, amount: number): Expense => ({ id: `seed-e${n}`, orgId: NODI, kind, label, amount, date: plusDays(dhakaDate(now), -n), by: 'Biplob Das', at: now - n * DAY });
   const ward = (n: number, name: string, kind: 'icu' | 'ward' | 'cabin', beds: number, price: number) => ({ id: `seed-d${n}`, orgId: NODI, name, kind, beds, price });
-  const stay = (n: number, w: number, bed: number, f: PatientFile, reason: string) => ({ id: `seed-y${n}`, orgId: NODI, wardId: `seed-d${w}`, bed, fileId: f.id, patientName: f.name, reason, at: now - n * 20 * HOUR });
+  const stay = (n: number, w: number, bed: number, f: PatientFile, reason: string, chart: Stay['chart']): Stay => ({ chart, id: `seed-y${n}`, orgId: NODI, wardId: `seed-d${w}`, bed, fileId: f.id, patientName: f.name, reason, at: now - n * 20 * HOUR });
   const donor = (n: number, name: string, group: string, area: keyof typeof AREAS, daysAgo: number) => ({ id: `seed-g${n}`, userId: `seed-g${n}`, name, group, area, phone: `0170000001${n}`, lastGave: plusDays(dhakaDate(now), -daysAgo), on: true });
   return {
     orgs: seedOrgs(now), staff, chambers: seedChambers(), persons: [], files, ...seedDay(now, files), stock: seedStock(now), bills: seedBills(now), orders: [],
-    vehicles: [vehicle(1, 'Dhaka Metro CHA 71-0001', 'ac', 'kabir'), vehicle(2, 'Dhaka Metro CHA 71-0002', 'icu', 'babul')], trips: seedTrips(now),
+    vehicles: [vehicle(1, 'Dhaka Metro CHA 71-0001', 'ac', 'kabir'), vehicle(2, 'Dhaka Metro CHA 71-0002', 'icu', 'babul'), { ...vehicle(3, 'Dhaka Metro CHA 71-0003', 'ac', 'liton'), orgId: RIDES }], trips: [...seedTrips(now), ...doneTrips(now)],
     wards: [ward(1, 'ICU', 'icu', 12, 12000), ward(2, 'Medicine ward', 'ward', 24, 1200), ward(3, 'Cabins', 'cabin', 8, 4500)],
-    stays: [stay(1, 1, 3, files[4], 'Chest pain, under watch'), stay(2, 2, 7, files[1], 'Dengue, day 4')],
+    stays: [stay(1, 1, 3, files[4], 'Chest pain, under watch', [{ id: 'c1', drugId: 'asp75', dose: [0, 1, 0], note: '' }, { id: 'c2', drugId: 'ator20', dose: [0, 0, 1], note: '' }, { id: 'c3', drugId: 'biso25', dose: [1, 0, 0], note: 'Hold if pulse is under 55' }]), stay(2, 2, 7, files[1], 'Dengue, day 4', [{ id: 'c4', drugId: 'para500', dose: [1, 1, 1], note: 'No NSAIDs' }, { id: 'c5', drugId: 'ors', dose: [1, 1, 1], note: '' }])],
+    given: [], shifts: [], stockMoves: [], doseShifts: [], papers: [], notes: [], sos: [], uploads: [],
+    wardNotes: [task(1, 'vitals', 'seed-y2', '', { bp: '100/70', pulse: 96, temp: 101.2, spo2: 97 }), task(2, 'task', 'seed-y2', 'Repeat platelet count at 6 pm'), task(3, 'task', 'seed-y1', 'ECG before the evening round'), task(4, 'handover', '', 'Bed 7 fever still rising, keep fluids going. ICU bed 3 stable since noon.')],
+    expenses: [spent(1, 'expense', 'Electricity bill', 48500), spent(2, 'expense', 'Reagents for the lab', 36200), spent(3, 'salary', 'Rina Begum, reception', 22000), spent(3.5, 'salary', 'Salma Khatun, nurse', 28000)].map((e, i) => ({ ...e, id: `seed-e${i}`, date: plusDays(dhakaDate(now), -i - 1) })),
     doses: [], doseTimes: [], bloodAsks: [],
     donors: [donor(1, 'Arif Hossain', 'O+', 'dhanmondi', 140), donor(2, 'Mahfuza Akter', 'B+', 'mohammadpur', 200), donor(3, 'Shuvo Roy', 'O-', 'farmgate', 40), donor(4, 'Nadia Karim', 'A+', 'gulshan', 180), donor(5, 'Imtiaz Ahmed', 'AB-', 'uttara', 300), donor(6, 'Pavel Rahman', 'B-', 'mirpur', 125)],
     audit: [{ id: 'seed-a1', orgId: NODI, who: 'Rina Begum', what: 'desk.book', about: 'Serial 24 for Dr. Farhana Islam', at: now - 15 * 60_000 }, { id: 'seed-a2', orgId: NODI, who: 'Dr. Anwar Hossain', what: 'lab.step', about: 'L-DEM01: ready', at: now - 20 * 60_000 }],
@@ -156,6 +188,6 @@ export const sampleHistory = (now: number, id: () => string, me: { id: string; n
     ...base, id: id(), code: `RX-${id().replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`, visitId: visit.id, date, vitals: { bp: '130/85', pulse: 78, temp: 99.4, weight: 64 }, complaints: 'Fever and body ache for three days', findings: 'Throat red, chest clear',
     diagnosis: 'Viral fever with throat infection', items: [item('para500'), item('azi500', '', { days: 5 }), item('eso20')], tests: ['cbc'], advice: 'Rest and drink plenty of water. Come back if the fever lasts five days.', followUp: 7, openTo: [], dispensed: false, at,
   };
-  const lab: LabJob = { ...base, id: id(), code: `L-${id().slice(0, 5).toUpperCase()}`, testId: 'cbc', orgId: NODI, rxId: rx.id, status: 'ready', values: labTest('cbc')!.fields.map((f, i) => ['13.1', '11.8', '236', '18'][i] ?? String(f.low ?? 0)), note: 'White cells slightly raised.', signedBy: 'Dr. Anwar Hossain', at, readyAt: at + 5 * HOUR, seen: true };
+  const lab: LabJob = { ...base, id: id(), code: `L-${id().slice(0, 5).toUpperCase()}`, testId: 'cbc', orgId: NODI, rxId: rx.id, status: 'ready', values: labTest('cbc')!.fields.map((f, i) => ['13.1', '11.8', '236', '18'][i] ?? String(f.low ?? 0)), note: 'White cells slightly raised.', signedBy: 'Dr. Anwar Hossain', at, readyAt: at + 5 * HOUR, seen: true, fileId: '', told: '' };
   return { visit, rx, lab };
 };

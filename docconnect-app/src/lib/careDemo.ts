@@ -1,9 +1,9 @@
 import { CARE_DOCTORS, DEMO_IDS, careDoctor, careHospital } from '../data/careData.ts';
 import { DEMO_DOCTOR_IDS, DEMO_HOSPITAL_IDS } from './careEngine.ts';
 import { dhakaDate, mainChamber, plusDays, slotTime, slotsOn } from './careSlots.ts';
-import { DEMO_STAFF, NODI, OWN_CLINIC, sampleHistory, seedClinic } from './clinicSeed.ts';
+import { DEMO_STAFF, NODI, OWN_CLINIC, RIDES, openCall, sampleHistory, seedClinic } from './clinicSeed.ts';
 import type { Actor, Beds, CareState, DoctorStatus, Presence, Referral, ReferralStep, Review, Role, Visit } from './careTypes.ts';
-import type { ClinicState, OrderStatus, TripStatus } from './clinicTypes.ts';
+import type { ClinicState, OrderStatus, Trip, TripStatus } from './clinicTypes.ts';
 
 /** Invented starting data, and the small changes that keep a demo moving.
  *  A real deployment uses neither. */
@@ -77,22 +77,40 @@ export const seedState = (now: number): CareState => {
 const isSample = (x: object) => 'id' in x && typeof x.id === 'string' && x.id.startsWith('seed-');
 const own = <T extends object>(list: T[]) => list.filter((x) => !isSample(x));
 /** Lists where a demo gets new samples each day and people keep their own. */
-const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit'] as const satisfies (keyof CareState)[];
+const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses'] as const satisfies (keyof CareState)[];
 
 /** Yesterday's sample queue is no use today. Swaps the samples, keeps the rest. */
 export const freshen = (s: CareState, now: number): CareState => {
   if (s.seededOn === dhakaDate(now)) return s;
   const fresh = seedState(now);
   const lists = Object.fromEntries(RENEWED.map((k) => [k, [...own<object>(s[k]), ...fresh[k]]]));
-  return { ...s, seededOn: fresh.seededOn, presence: fresh.presence, beds: fresh.beds, alerts: s.alerts.filter((a) => a.status !== 'closed'), ...lists } as CareState;
+  // Sample clinics added since this state was first saved.
+  const orgs = [...s.orgs, ...fresh.orgs.filter((o) => !s.orgs.some((x) => x.id === o.id))];
+  return { ...s, orgs, seededOn: fresh.seededOn, presence: fresh.presence, beds: fresh.beds, alerts: s.alerts.filter((a) => a.status !== 'closed'), ...lists } as CareState;
 };
 
 /** What a real deployment starts from: the directory, and no invented people. */
 export const withoutSamples = (s: CareState): CareState =>
   ({ ...s, ...Object.fromEntries(RENEWED.map((k) => [k, own<object>(s[k])])) }) as CareState;
 
+/** Fills in what records saved by an older version do not have yet. */
+const fill = <T extends object>(list: T[], rest: (x: T) => Partial<T>): T[] => list.map((x) => ({ ...rest(x), ...x }));
+export const upgrade = (old: CareState): CareState => {
+  const s = withChambers(old);
+  if (s.orgs.every((o) => o.domain) && s.bills.every((b) => b.paid !== undefined)) return s;
+  return {
+    ...s,
+    orgs: fill(s.orgs, (o) => ({ regNo: '', domain: `${o.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30)}.com` })),
+    staff: fill(s.staff, (x) => ({ username: `${x.id.slice(0, 8)}@${s.orgs.find((o) => o.id === x.orgId)?.domain ?? 'clinic.com'}` })),
+    chambers: fill(s.chambers, () => ({ extra: {} })), persons: fill(s.persons, () => ({ phone: '', onSos: false, onSurgery: false })),
+    labs: fill(s.labs, () => ({ fileId: '', told: '' })), stock: fill(s.stock, () => ({ cost: 0 })), orders: fill(s.orders, () => ({ mode: 'home' })),
+    bills: fill(s.bills, (b) => ({ paid: b.total, refunded: 0, refundWhy: '' })), stays: fill(s.stays, () => ({ chart: [] })),
+    trips: fill(s.trips, (t) => ({ toName: '', toLat: t.lat, toLng: t.lng, driverId: '', stars: 0 })), bloodAsks: s.bloodAsks.map((b) => ({ ...b, phone: '' })),
+  };
+};
+
 /** Visits saved before chambers existed belong to the doctor's main one. */
-export const upgrade = (s: CareState): CareState => (s.visits.every((v) => v.chamberId) ? s : {
+const withChambers = (s: CareState): CareState => (s.visits.every((v) => v.chamberId) ? s : {
   ...s, visits: s.visits.map((v) => (v.chamberId ? v : { ...v, chamberId: mainChamber(v.doctorId), orgId: s.chambers.find((c) => c.id === mainChamber(v.doctorId))?.orgId ?? '', personId: '' })),
 });
 
@@ -117,15 +135,20 @@ const REPLY_AFTER = 4_000;
  *  waits a while first, so that its own staff can answer. */
 const NEXT_TRIP: Partial<Record<TripStatus, TripStatus>> = { asked: 'coming', coming: 'arrived', arrived: 'riding', riding: 'done' };
 const NEXT_ORDER: Partial<Record<OrderStatus, OrderStatus>> = { placed: 'packed', packed: 'out', out: 'delivered' };
-const TRIP_WAIT: Partial<Record<TripStatus, number>> = { asked: 8_000, coming: 60_000, arrived: 15_000, riding: 60_000 };
+const TRIP_WAIT: Partial<Record<TripStatus, number>> = { asked: 12_000, coming: 60_000, arrived: 15_000, riding: 60_000 };
+/** Longer when a person in the demo could be the one to answer. */
 const STAFFED_WAIT = 4 * 60_000;
 const moveClinics = (s: CareState, now: number): Partial<ClinicState> => {
   const patch: Partial<ClinicState> = {};
-  const trips = s.trips.map((t) => {
+  const staffed = (t: Trip) => t.orgId === NODI || s.shifts.some((x) => x.id === t.driverId) || (!t.orgId && s.shifts.length > 0);
+  const moved = s.trips.map((t) => {
     const status = NEXT_TRIP[t.status];
-    if (!status || isSample(t) || now - t.since < (t.orgId === NODI ? STAFFED_WAIT : TRIP_WAIT[t.status]!)) return t;
-    return { ...t, status, since: now, driver: t.driver || 'Sample driver', plate: t.plate || 'Dhaka Metro CHA 00-0000' };
+    if (!status || isSample(t) || now - t.since < (staffed(t) ? STAFFED_WAIT : TRIP_WAIT[t.status]!)) return t;
+    return { ...t, status, since: now, orgId: t.orgId || RIDES, driver: t.driver || 'Sample driver', plate: t.plate || 'Dhaka Metro CHA 00-0000' };
   });
+  // Somebody is at the wheel and nothing is ringing: send them a sample call.
+  const ring = s.shifts.length > 0 && !moved.some((t) => t.status === 'asked' && !t.orgId) && Math.random() < 0.3;
+  const trips = ring ? [openCall(`seed-t${now}`, now, Math.floor(now / 1000)), ...moved] : moved;
   if (trips.some((t, i) => t !== s.trips[i])) patch.trips = trips;
   const orders = s.orders.map((o) => {
     const status = NEXT_ORDER[o.status];
@@ -137,14 +160,14 @@ const moveClinics = (s: CareState, now: number): Partial<ClinicState> => {
   }
   const asks = s.bloodAsks.map((b) => {
     const donor = b.status === 'asked' && now - b.at > REPLY_AFTER ? s.donors.find((d) => d.id === b.donorId && isSample(d)) : undefined;
-    return donor ? { ...b, status: 'yes' as const, phone: donor.phone } : b;
+    return donor ? { ...b, status: 'yes' as const } : b;
   });
   if (asks.some((b, i) => b !== s.bloodAsks[i])) patch.bloodAsks = asks;
   return patch;
 };
 
 /** One small change to the people and hospitals nobody is signed in as. */
-export const demoTick = (s: CareState, now: number, id: () => string): CareState => {
+export const demoTick = (s: CareState, now: number): CareState => {
   const doctorId = pick(DEMO_DOCTOR_IDS);
   const p = s.presence[doctorId];
   const moved: Presence = p.status === 'chamber'
@@ -154,18 +177,11 @@ export const demoTick = (s: CareState, now: number, id: () => string): CareState
   const b = s.beds[hospitalId];
   const icuFree = step(b.icuFree, b.icuTotal);
 
-  // Messages and referrals to an unattended account get an honest answer.
-  const last = new Map(s.messages.map((m) => [`${m.doctorId}|${m.patientId}`, m]));
-  const replies = [...last.values()]
-    .filter((m) => m.from === 'patient' && m.doctorId !== DEMO_IDS.doctor && now - m.at > REPLY_AFTER)
-    .map((m) => ({ ...m, id: id(), from: 'doctor' as const, at: now, text: 'This is a sample account, so nobody is reading here. Message Dr. Farhana Islam and open the doctor app in another tab to see a real conversation.' }));
-
   return {
     ...s,
     presence: { ...s.presence, [doctorId]: moved },
     beds: { ...s.beds, [hospitalId]: { ...b, icuFree, wardFree: step(b.wardFree, b.wardTotal), emergency: b.emergency === 'full' ? 'full' : icuFree ? 'open' : 'busy', updatedAt: now } },
     ...moveClinics(s, now),
-    messages: replies.length ? [...s.messages, ...replies] : s.messages,
     referrals: s.referrals.map((r) => (r.toId !== DEMO_IDS.doctor && r.steps.length === 1 && now - r.steps[0].at > REPLY_AFTER
       ? { ...r, steps: [...r.steps, { step: 'accepted', at: now }] } : r)),
   };

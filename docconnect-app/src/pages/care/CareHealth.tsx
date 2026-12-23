@@ -1,9 +1,11 @@
-import { FileText, FlaskConical, Pill, QrCode, ScrollText } from 'lucide-react';
+import { CalendarCheck, Camera, FlaskConical, Pill, QrCode, ScrollText, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
+import PaperForm from '../../components/health/PaperForm';
+import { PaperThumb, RxThumb } from '../../components/health/RxThumb';
 import TodayDoses from '../../components/health/TodayDoses';
-import { careDoctor } from '../../data/careData';
+import { SPECIALTIES, careDoctor } from '../../data/careData';
 import { labTest } from '../../data/labTests';
 import { useCare } from '../../context/careContext';
 import { useLang } from '../../hooks/usePrefs';
@@ -14,6 +16,7 @@ import { errorText } from '../../lib/careErrors';
 
 const TABS = ['today', 'rx', 'reports', 'timeline'] as const;
 type Tab = (typeof TABS)[number];
+interface Moment { id: string; at: string; to: string; Icon: LucideIcon; kind: string; title: string; note: string }
 
 /** Links a clinic's paper card to this account. */
 const LinkCard = () => {
@@ -33,41 +36,48 @@ const LinkCard = () => {
   );
 };
 
+/** The whole story by month, each entry saying what it was and who. */
+const Story = ({ moments }: { moments: Moment[] }) => {
+  const { t, day, dateOf } = useLang();
+  const months = [...new Set(moments.map((m) => m.at.slice(0, 7)))];
+  if (!moments.length) return <p className="c-sub">{t('Your visits, prescriptions and reports line up here by date.', 'ভিজিট, প্রেসক্রিপশন ও রিপোর্ট তারিখ ধরে এখানে সাজানো থাকবে।')}</p>;
+  return (
+    <div className="story">
+      {months.map((month) => (
+        <section key={month}>
+          <h2>{dateOf(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
+          <ol>{moments.filter((m) => m.at.startsWith(month)).map(({ id, at, to, Icon, kind, title, note }) => (
+            <li key={id}><span className="story-icon"><Icon size={18} aria-hidden="true" /></span><Link to={to} className="c-card"><small>{day(at)}, {kind}</small><strong>{title}</strong>{note ? <span>{note}</span> : null}</Link></li>
+          ))}</ol>
+        </section>
+      ))}
+    </div>
+  );
+};
+
 const CareHealth = () => {
   const { t, p, n, day } = useLang();
-  const { view, auth } = useCare();
+  const { view, auth, signedIn } = useCare();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState<'rx' | 'report'>();
   const tab = TABS.find((x) => x === params.get('tab')) ?? 'today';
   const names: Record<Tab, string> = { today: t('Today', 'আজ'), rx: t('Prescriptions', 'প্রেসক্রিপশন'), reports: t('Reports', 'রিপোর্ট'), timeline: t('Timeline', 'সময়রেখা') };
   const rxs = [...view.rxs].sort((a, b) => b.at - a.at);
   const labs = [...view.labs].sort((a, b) => b.at - a.at);
-  const isNew = !rxs.length && !labs.length;
+  const papers = [...view.papers].sort((a, b) => b.date.localeCompare(a.date));
+  const [rxPapers, reportPapers] = [papers.filter((x) => x.kind === 'rx'), papers.filter((x) => x.kind === 'report')];
+  const isNew = !rxs.length && !labs.length && !papers.length;
   const sample = () => auth('demo', { sample: true }).catch((e) => toast(p(errorText(e))));
 
-  const story = [
-    ...view.visits.filter((v) => v.status === 'done').map((v) => ({ id: v.id, at: v.date, to: `/care/visits/${v.id}`, title: p(careDoctor(v.doctorId)?.name ?? ['', '']), note: view.rxs.find((r) => r.visitId === v.id)?.diagnosis || t('Visit', 'ভিজিট') })),
-    ...labs.filter((l) => l.status === 'ready').map((l) => ({ id: l.id, at: dhakaDate(l.readyAt), to: `/care/report/${l.id}`, title: p(labTest(l.testId)!.name), note: t('Report ready', 'রিপোর্ট তৈরি') })),
+  const moments: Moment[] = [
+    ...view.visits.filter((v) => v.status === 'done').map((v) => { const d = careDoctor(v.doctorId); return { id: v.id, at: v.date, to: `/care/visits/${v.id}`, Icon: CalendarCheck, kind: t('Saw a doctor', 'ডাক্তার দেখানো'), title: p(d?.name ?? ['', '']), note: d ? p(SPECIALTIES[d.specialty]) : '' }; }),
+    ...rxs.map((r) => ({ id: r.id, at: r.date, to: `/care/rx/${r.id}`, Icon: ScrollText, kind: t('Prescription', 'প্রেসক্রিপশন'), title: r.diagnosis || p(careDoctor(r.doctorId)?.name ?? ['', '']), note: t(`${r.items.length} medicines`, `${n(r.items.length)}টি ওষুধ`) })),
+    ...labs.filter((l) => l.status === 'ready').map((l) => ({ id: l.id, at: dhakaDate(l.readyAt), to: `/care/report/${l.id}`, Icon: FlaskConical, kind: t('Report', 'রিপোর্ট'), title: p(labTest(l.testId)!.name), note: l.patientName })),
+    ...papers.map((x) => ({ id: x.id, at: x.date, to: `/care/paper/${x.id}`, Icon: Camera, kind: x.kind === 'rx' ? t('Paper prescription', 'কাগজের প্রেসক্রিপশন') : t('Paper report', 'কাগজের রিপোর্ট'), title: x.title, note: x.doctor || x.place })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  const list = {
-    rx: rxs.map((r) => (
-      <Link key={r.id} to={`/care/rx/${r.id}`} className="c-card c-row line-item">
-        <span className="line-icon"><ScrollText size={22} aria-hidden="true" /></span>
-        <div className="c-row-main"><h3>{r.diagnosis || t('Prescription', 'প্রেসক্রিপশন')}</h3><p>{p(careDoctor(r.doctorId)?.name ?? ['', ''])}, {day(r.date)}</p></div>
-        <div className="c-row-side"><strong>{n(r.items.length)}</strong><span>{t(r.items.length === 1 ? 'medicine' : 'medicines', 'ওষুধ')}</span></div>
-      </Link>
-    )),
-    reports: labs.map((l) => {
-      const row = (
-        <>
-          <span className="line-icon"><FlaskConical size={22} aria-hidden="true" /></span>
-          <div className="c-row-main"><h3>{p(labTest(l.testId)!.name)}</h3><p>{l.patientName}, {day(dhakaDate(l.at))}</p><div className="c-chips"><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></div></div>
-        </>
-      );
-      return l.status === 'ready' ? <Link key={l.id} to={`/care/report/${l.id}`} className="c-card c-row line-item">{row}</Link> : <div key={l.id} className="c-card c-row line-item">{row}</div>;
-    }),
-  };
+  const scan = (kind: 'rx' | 'report') => <button type="button" className="scan-card" disabled={!signedIn} onClick={() => setAdding(kind)}><Camera size={24} aria-hidden="true" /><span><strong>{kind === 'rx' ? t('Add a paper prescription', 'কাগজের প্রেসক্রিপশন যোগ করুন') : t('Add a paper report', 'কাগজের রিপোর্ট যোগ করুন')}</strong><small>{t('Take a photo and we turn it into text you can edit', 'ছবি তুলুন, লেখা হয়ে যাবে, পরে বদলাতেও পারবেন')}</small></span></button>;
 
   return (
     <div className="screen care-screen">
@@ -76,25 +86,41 @@ const CareHealth = () => {
         <nav className="tabs-row" aria-label={t('My health', 'আমার স্বাস্থ্য')}>
           {TABS.map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setParams({ tab: x }, { replace: true })}>{names[x]}</button>)}
         </nav>
-        {isNew ? (
+        {isNew && tab !== 'timeline' ? (
           <div className="c-empty">
             <Pill size={28} aria-hidden="true" />
             <h2>{t('Your prescriptions live here', 'আপনার প্রেসক্রিপশন এখানে থাকবে')}</h2>
             <p>{t('When a doctor on DocConnect writes one, your medicine times, reports and visit history fill in by themselves.', 'ডককানেক্টের ডাক্তার প্রেসক্রিপশন দিলে ওষুধের সময়, রিপোর্ট ও ভিজিটের ইতিহাস নিজে থেকেই আসবে।')}</p>
-            <Link to="/care/search" className="c-btn c-btn--primary">{t('Find a doctor', 'ডাক্তার খুঁজুন')}</Link>
-            <button type="button" className="c-btn c-btn--soft" onClick={sample}>{t('Try with a sample prescription', 'নমুনা প্রেসক্রিপশন দিয়ে দেখুন')}</button>
+            <button type="button" className="c-btn c-btn--primary" onClick={sample}>{t('Try with a sample prescription', 'নমুনা প্রেসক্রিপশন দিয়ে দেখুন')}</button>
+            <Link to="/care/search" className="c-btn c-btn--soft">{t('Find a doctor', 'ডাক্তার খুঁজুন')}</Link>
           </div>
         ) : null}
         {tab === 'today' && !isNew ? <TodayDoses /> : null}
-        {tab === 'rx' || tab === 'reports' ? (
-          <div className="c-list">{list[tab]}{!isNew && !list[tab].length ? <p className="c-sub">{t('Nothing here yet.', 'এখনো কিছু নেই।')}</p> : null}</div>
+        {tab === 'rx' ? <>{scan('rx')}<div className="rx-grid">{rxs.map((r) => <RxThumb key={r.id} rx={r} />)}{rxPapers.map((x) => <PaperThumb key={x.id} paper={x} />)}</div></> : null}
+        {tab === 'reports' ? (
+          <>
+            {scan('report')}
+            <div className="c-list">
+              {labs.map((l) => {
+                const row = (
+                  <>
+                    <span className="line-icon"><FlaskConical size={22} aria-hidden="true" /></span>
+                    <div className="c-row-main"><h3>{p(labTest(l.testId)!.name)}</h3><p>{l.patientName}, {day(dhakaDate(l.at))}</p><div className="c-chips"><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></div></div>
+                  </>
+                );
+                return l.status === 'ready' ? <Link key={l.id} to={`/care/report/${l.id}`} className="c-card c-row line-item">{row}</Link> : <div key={l.id} className="c-card c-row line-item">{row}</div>;
+              })}
+              {reportPapers.map((x) => <Link key={x.id} to={`/care/paper/${x.id}`} className="c-card c-row line-item"><span className="line-icon"><Camera size={22} aria-hidden="true" /></span><div className="c-row-main"><h3>{x.title}</h3><p>{x.place || t('From paper', 'কাগজ থেকে')}, {day(x.date)}</p></div></Link>)}
+            </div>
+          </>
         ) : null}
-        {tab === 'timeline' ? <ol className="visit-story">{story.map((s) => <li key={s.id}><time dateTime={s.at}>{day(s.at)}</time><Link to={s.to} className="c-link-row"><FileText size={18} aria-hidden="true" /><span><strong>{s.title}</strong><small>{s.note}</small></span></Link></li>)}</ol> : null}
+        {tab === 'timeline' ? <Story moments={moments} /> : null}
         <section>
           <h2 className="c-h2 c-inline"><QrCode size={18} aria-hidden="true" /> {t('Been to a clinic desk?', 'ক্লিনিকের ডেস্কে গিয়েছিলেন?')}</h2>
           <LinkCard />
         </section>
       </div>
+      {adding ? <PaperForm kind={adding} onClose={() => setAdding(undefined)} /> : null}
     </div>
   );
 };

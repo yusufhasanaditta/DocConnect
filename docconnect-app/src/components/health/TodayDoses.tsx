@@ -8,7 +8,7 @@ import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { SLOT_NAME } from '../../lib/clinicText';
 import type { DoseTimes } from '../../lib/clinicTypes';
-import { SLOTS, activeItems, type Dose } from '../../lib/medicine';
+import { SLOTS, activeItems, lineKey, type Dose } from '../../lib/medicine';
 import { downloadMedicineCalendar } from '../../lib/medicineCalendar';
 import { Chip } from '../care/CareBits';
 
@@ -33,9 +33,31 @@ const TimesSheet = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
+/** One medicine at its own hour, every day it runs. Alarms follow. */
+const DoseTimeSheet = ({ dose, onClose }: { dose: Dose; onClose: () => void }) => {
+  const { t, p, time } = useLang();
+  const { view, act } = useCare();
+  const drug = drugOf(dose.item.drugId)!;
+  const line = lineKey(dose.rx.id, dose.rx.items.indexOf(dose.item), dose.slot);
+  const isMoved = view.doseShifts.some((x) => x.line === line);
+  const save = async (value: string) => { if (await act({ type: 'dose.shift', line, time: value })) onClose(); };
+  const move = (by: number) => { const m = (Number(dose.time.slice(0, 2)) * 60 + Number(dose.time.slice(3)) + by + 1440) % 1440; void save(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); };
+  return (
+    <Sheet title={drugName(drug)} onClose={onClose} footer={<button type="submit" form="dose-time" className="c-btn c-btn--primary c-btn--block">{t('Save time', 'সময় রাখুন')}</button>}>
+      <form id="dose-time" className="c-form" onSubmit={(e) => { e.preventDefault(); void save(String(new FormData(e.currentTarget).get('time'))); }}>
+        <label className="c-field"><span>{p(SLOT_NAME[dose.slot])}</span><input className="form-input dose-clock" type="time" name="time" defaultValue={dose.time} required /></label>
+        <div className="pick-grid">{([[-60, t('1 hour earlier', '১ ঘণ্টা আগে')], [30, t('30 min later', '৩০ মিনিট পরে')], [60, t('1 hour later', '১ ঘণ্টা পরে')]] as const).map(([by, label]) => <button key={by} type="button" className="pick" onClick={() => move(by)}>{label}</button>)}</div>
+        {isMoved ? <button type="button" className="c-btn c-btn--quiet" onClick={() => save('')}>{t(`Back to the usual ${time(view.times[dose.slot])}`, `আগের সময়ে ফেরান, ${time(view.times[dose.slot])}`)}</button> : null}
+        <p className="c-hint">{t('Changes this medicine every day, and its reminder with it. Ask your doctor before moving insulin, heart or seizure medicine by more than an hour.', 'প্রতিদিন এই ওষুধের সময় ও রিমাইন্ডার বদলাবে। ইনসুলিন, হার্ট বা খিঁচুনির ওষুধ এক ঘণ্টার বেশি সরানোর আগে ডাক্তারকে জিজ্ঞাসা করুন।')}</p>
+      </form>
+    </Sheet>
+  );
+};
+
 const DoseRow = ({ dose }: { dose: Dose }) => {
   const { t, p, n, time } = useLang();
   const { act } = useCare();
+  const [moving, setMoving] = useState(false);
   const drug = drugOf(dose.item.drugId);
   if (!drug) return null;
   const isTaken = dose.state === 'taken';
@@ -46,13 +68,15 @@ const DoseRow = ({ dose }: { dose: Dose }) => {
       <div className="dose-main">
         <strong>{drugName(drug)}</strong>
         <small>{n(dose.amount)} {p(FORM_UNIT[drug.form])}, {p(FOOD_TEXT[dose.item.food])}</small>
+        {dose.item.avoid ? <small className="dose-avoid">{t('Avoid', 'এড়াবেন')}: {dose.item.avoid}</small> : null}
       </div>
       <div className="dose-side">
-        <span>{time(dose.time)}</span>
+        <button type="button" className="dose-time" onClick={() => setMoving(true)} aria-label={t(`Change ${time(dose.time)}`, `${time(dose.time)} বদলান`)}><Clock3 size={14} aria-hidden="true" /> {time(dose.time)}</button>
         {dose.state === 'missed' ? <Chip tone="full" label={t('Missed', 'বাদ গেছে')} /> : null}
         {dose.state === 'skipped' ? <button type="button" onClick={() => mark('clear')}>{t('Skipped, undo', 'বাদ, ফেরান')}</button> : null}
         {dose.state === 'due' ? <button type="button" onClick={() => mark('skipped')}>{t('Skip', 'বাদ দিন')}</button> : null}
       </div>
+      {moving ? <DoseTimeSheet dose={dose} onClose={() => setMoving(false)} /> : null}
     </li>
   );
 };
@@ -94,7 +118,7 @@ const TodayDoses = () => {
         <section className="c-card">
           <button type="button" className="c-link-row" onClick={() => setEditing(true)}><Clock3 size={20} aria-hidden="true" /><span><strong>{t('Change times', 'সময় বদলান')}</strong><small>{SLOTS.map((s) => time(view.times[s])).join(', ')}</small></span></button>
           {permission === 'default' ? <button type="button" className="c-link-row" onClick={askReminder}><BellRing size={20} aria-hidden="true" /><span><strong>{t('Remind me here', 'এখানে মনে করিয়ে দিন')}</strong><small>{t('Works while DocConnect is open', 'ডককানেক্ট খোলা থাকলে কাজ করে')}</small></span></button> : null}
-          <button type="button" className="c-link-row" onClick={() => running.forEach((rx) => downloadMedicineCalendar(rx, view.times, now))}><CalendarPlus size={20} aria-hidden="true" /><span><strong>{t('Add alarms to my calendar', 'ক্যালেন্ডারে অ্যালার্ম দিন')}</strong><small>{t('Rings even when this app is closed', 'অ্যাপ বন্ধ থাকলেও বাজবে')}</small></span></button>
+          <button type="button" className="c-link-row" onClick={() => running.forEach((rx) => downloadMedicineCalendar(rx, view.times, now, view.doseShifts))}><CalendarPlus size={20} aria-hidden="true" /><span><strong>{t('Add alarms to my calendar', 'ক্যালেন্ডারে অ্যালার্ম দিন')}</strong><small>{t('Rings even when this app is closed', 'অ্যাপ বন্ধ থাকলেও বাজবে')}</small></span></button>
         </section>
       ) : null}
       {editing ? <TimesSheet onClose={() => setEditing(false)} /> : null}

@@ -1,4 +1,5 @@
-import { AVATARS } from './doctorData';
+import { EVERY_DOCTOR } from './directoryData';
+import { AVATARS, type Doctor } from './doctorData';
 
 export interface Comment {
   id: string;
@@ -50,7 +51,30 @@ export const COMMENTS: Record<string, Comment[]> = {
       text: 'Congratulations! Well deserved.', time: '20h', likes: 15,
     },
   ],
+  p4: [
+    { id: 'c7', author: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, role: 'Pediatrician', text: 'I can take the children from 10 AM to noon.', time: '1d', likes: 5 },
+    { id: 'c8', author: 'Dr. Rezaul Karim', avatar: AVATARS.rezaul, role: 'Anesthesiologist', text: 'Is there parking near the centre for a van with supplies?', time: '20h', likes: 1 },
+  ],
+  me1: [
+    { id: 'c9', author: 'Dr. Tania Rahman', avatar: AVATARS.tania, role: 'Cardiologist', text: 'The question about weight gain comes up every single week. Saving this.', time: '2d', likes: 6 },
+    { id: 'c10', author: 'Dr. Tahmid Islam', avatar: AVATARS.tahmid, role: 'Cardiologist', text: 'Could you add a line on night-time lows? Families ask me that most.', time: '2d', likes: 4 },
+    { id: 'c11', author: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, role: 'Pediatrician', text: 'A version for parents of children with type 1 would help us a lot.', time: '1d', likes: 3 },
+  ],
+  hp1: [
+    { id: 'c12', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, role: 'Cardiologist', text: 'Is the lab taking outside referrals at night?', time: '2d', likes: 4 },
+    { id: 'c13', author: 'Dr. Tania Rahman', avatar: AVATARS.tania, role: 'Cardiologist', text: 'Good news for the whole area.', time: '2d', likes: 2 },
+  ],
+  hp2: [
+    { id: 'c14', author: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, role: 'Dermatologist', text: 'Happy to join the next one.', time: '4d', likes: 3 },
+  ],
 };
 
-/** Who reacted, shown as the stacked faces under a post. */
-export const REACTORS = [AVATARS.sadia, AVATARS.adnan, AVATARS.tania];
+export const commentTotal = (list: Comment[]): number => list.reduce((n, c) => n + 1 + commentTotal(c.replies ?? []), 0);
+
+/** The doctors behind a like count, so the number and the list agree. Likes
+ *  on the sample posts are kept under the size of the directory. */
+export const reactorsOf = (post: { id: string; likes: number; authorId?: string }): Doctor[] => {
+  const pool = EVERY_DOCTOR.filter((d) => d.id !== post.authorId);
+  const from = [...post.id].reduce((n, ch) => n + ch.charCodeAt(0) * 3, 0) % pool.length;
+  return [...pool.slice(from), ...pool.slice(0, from)].slice(0, post.likes);
+};

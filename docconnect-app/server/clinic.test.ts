@@ -26,6 +26,8 @@ const client = (side: Role) => {
   const act = (body: unknown) => send('POST', 'act', body);
   return {
     act, post: (path: string, body: unknown = {}) => send('POST', path, body),
+    get: (path: string) => fetch(`${base}/api/${path}`, { headers: { 'x-side': side, cookie } }),
+    file: (name: string, bytes: Uint8Array) => fetch(`${base}/api/file?name=${name}`, { method: 'POST', headers: { 'x-side': side, cookie }, body: bytes as BodyInit }),
     view: async () => (await send('GET', 'view')).body as CareView,
     /** Must work, and answers with the new view. */
     ok: async (body: unknown) => { const r = await act(body); assert.equal(r.status, 200, `${(body as { type: string }).type}: ${JSON.stringify(r.body).slice(0, 80)}`); return r.body as CareView; },
@@ -149,18 +151,20 @@ test('booking a chamber uses its own hours, fee and limit', async () => {
 test('a clinic signs up, adds staff and waits for a check', async () => {
   const owner = client('staff');
   const password = crypto.randomUUID();
-  const signup = { name: 'Shapla Clinic', kind: 'clinic', area: 'uttara', owner: 'Clinic Owner', phone: '01700000055', password };
+  const signup = { name: 'Shapla Clinic', kind: 'clinic', area: 'uttara', owner: 'Clinic Owner', phone: '01700000055', regNo: 'TL-2026-118', password };
+  assert.equal((await owner.post('org', { ...signup, regNo: '' })).status, 400);
   assert.equal((await owner.post('org', { ...signup, area: 'nowhere' })).status, 400);
   assert.equal((await owner.post('org', signup)).status, 200);
   const view = await owner.view();
   assert.deepEqual([view.post?.job, view.orgs.find((o) => o.id === view.post?.orgId)?.state], ['admin', 'checking']);
   assert.deepEqual([view.files.length, view.bills.length, view.staff.length], [0, 0, 1]);
-  const added = await owner.post('staff', { name: 'New Receptionist', job: 'reception', phone: '01700000056' });
+  const added = await owner.post('staff', { name: 'New Receptionist', job: 'reception', username: 'nila' });
+  assert.equal((await owner.post('staff', { name: 'Same Name', job: 'nurse', username: 'nila' })).status, 409);
   assert.equal(added.status, 200);
   const staff = client('staff');
-  assert.equal((await staff.post('login', { phone: '01700000056', password: added.body.password })).status, 200);
+  assert.equal((await staff.post('login', { user: 'nila@shaplaclinic.com', password: added.body.password })).status, 200);
   assert.equal((await staff.view()).post?.job, 'reception');
-  assert.equal((await staff.post('staff', { name: 'Not Allowed', job: 'admin', phone: '01700000057' })).status, 403);
+  assert.equal((await staff.post('staff', { name: 'Not Allowed', job: 'admin', username: 'x' })).status, 403);
 
   const patient = await demo('patient');
   const seen = async () => (await patient.view()).orgs.some((o) => o.name === 'Shapla Clinic');
@@ -185,7 +189,8 @@ test('a clinic signs up, adds staff and waits for a check', async () => {
 test('plans limit a clinic and stock refuses what it does not have', async () => {
   const [doctor, pharmacist] = [await demo('doctor'), await demo('staff', 'jamal')];
   await doctor.refused({ type: 'org.save', patch: { modules: ['lab'] } }, 402);
-  await doctor.refused({ type: 'org.invite', doctorId: 'tania' }, 402);
+  await doctor.ok({ type: 'org.invite', doctorId: 'tania' });
+  await doctor.refused({ type: 'org.invite', doctorId: 'imran' }, 402);
   await doctor.ok({ type: 'org.plan', plan: 'clinic' });
   await doctor.ok({ type: 'org.save', patch: { modules: ['lab'] } });
   await doctor.refused({ type: 'org.plan', plan: 'solo' }, 402);
@@ -203,7 +208,7 @@ test('beds, ambulance and medicine delivery', async () => {
   await admin.refused({ type: 'stay.admit', wardId: 'seed-d1', bed: 5, fileId: (await admin.view()).files[3].id, reason: '' }, 409);
   assert.equal((await patient.view()).beds.greenlife.icuFree, before - 1);
 
-  const trip = (await patient.ok({ type: 'trip.ask', orgId: 'greenlife', kind: 'ac', pickup: 'Road 2', lat: 23.74, lng: 90.37, phone: '01700000066' })).trips[0];
+  const trip = (await patient.ok({ type: 'trip.ask', orgId: 'greenlife', kind: 'ac', pickup: 'Road 2', lat: 23.74, lng: 90.37, phone: '01700000066', to: { name: 'Nodi General Hospital', lat: 23.7527, lng: 90.3816 } })).trips[0];
   await admin.ok({ type: 'trip.assign', id: trip.id, vehicleId: 'seed-v-1' });
   await admin.refused({ type: 'trip.assign', id: 'seed-t1', vehicleId: 'seed-v-1' }, 409);
   for (const status of ['arrived', 'riding', 'done']) await driver.ok({ type: 'trip.step', id: trip.id, status });
@@ -219,7 +224,7 @@ test('beds, ambulance and medicine delivery', async () => {
   assert.ok((await patient.view()).rxs[0].dispensed);
 });
 
-test('a donor stays private until they say yes', async () => {
+test('a donor\'s number is never given out, even after a yes', async () => {
   const [donor, asker] = [await demo('patient'), await demo('patient')];
   await donor.ok({ type: 'donor.set', group: 'AB-', area: 'badda', phone: '01700000088', lastGave: '', on: true });
   const listed = (await asker.view()).donors.find((d) => d.area === 'badda')!;
@@ -228,7 +233,81 @@ test('a donor stays private until they say yes', async () => {
   assert.equal(ask.phone, '');
   await asker.refused({ type: 'blood.answer', id: ask.id, yes: true }, 403);
   await donor.ok({ type: 'blood.answer', id: ask.id, yes: true });
-  assert.equal((await asker.view()).bloodAsks[0].phone, '01700000088');
+  const after = await asker.view();
+  assert.equal(after.bloodAsks[0].status, 'yes');
+  assert.ok(!JSON.stringify(after).includes('01700000088'));
+});
+
+test('a sample sign-in name opens its own job, a wrong one opens nothing', async () => {
+  const c = client('staff');
+  assert.equal((await c.post('login', { user: 'biplob@nodihospital.com', password: 'any password' })).status, 200);
+  assert.equal((await c.view()).post?.job, 'accountant');
+  assert.equal((await client('staff').post('login', { user: 'nobody@nodihospital.com', password: 'any password' })).status, 401);
+});
+
+test('a driver on duty takes an open call and is paid for the ride', async () => {
+  const [driver, patient, other] = [await demo('staff', 'liton'), await demo('patient'), await demo('patient')];
+  const ask = { type: 'trip.ask', orgId: '', kind: 'basic', pickup: 'Road 9', lat: 23.76, lng: 90.36, phone: '01700000067', to: { name: 'Hospital', lat: 23.75, lng: 90.38 } };
+  const trip = (await patient.ok(ask)).trips[0];
+  assert.ok(!(await driver.view()).trips.some((t) => t.id === trip.id));
+  await driver.refused({ type: 'trip.take', id: trip.id }, 403);
+  await driver.ok({ type: 'drive.set', on: true, lat: 23.756, lng: 90.387 });
+  const offer = (await driver.view()).trips.find((t) => t.id === trip.id)!;
+  assert.deepEqual([offer.patientName, offer.phone, offer.patientId], ['', '', '']);
+  await driver.ok({ type: 'trip.take', id: trip.id });
+  assert.equal((await driver.view()).trips.find((t) => t.id === trip.id)?.phone, '01700000067');
+  for (const status of ['arrived', 'riding', 'done']) await driver.ok({ type: 'trip.step', id: trip.id, status });
+  await other.refused({ type: 'trip.rate', id: trip.id, stars: 1 }, 403);
+  await patient.ok({ type: 'trip.rate', id: trip.id, stars: 5 });
+  await patient.refused({ type: 'trip.rate', id: trip.id, stars: 1 }, 403);
+});
+
+test('reception opens a patient account from a name and a number', async () => {
+  const [desk, nurse] = [await demo('staff', 'rina'), await demo('staff', 'salma')];
+  const form = { name: 'Rokeya Sultana', phone: '01711112222', birthYear: 1988, sex: 'female', blood: 'O+' };
+  assert.equal((await nurse.post('patient', form)).status, 403);
+  const made = await desk.post('patient', form);
+  assert.ok(made.body.password.length >= 8);
+  const own = client('patient');
+  assert.equal((await own.post('login', { phone: form.phone, password: made.body.password })).status, 200);
+  assert.equal((await own.view()).files[0].name, form.name);
+  assert.equal((await desk.post('phone', { phone: form.phone })).body.files.length, 1);
+  // The number has an account now; a second card must not hand it over.
+  assert.equal((await desk.post('patient', { ...form, name: 'Another Person' })).body.password, '');
+});
+
+test('dues, refunds and expenses need the right hands', async () => {
+  const [money, desk] = [await demo('staff', 'biplob'), await demo('staff', 'rina')];
+  const due = (await money.view()).bills.find((b) => b.paid < b.total)!;
+  await desk.refused({ type: 'expense.add', kind: 'expense', label: 'Tea', amount: 100, date: due.at ? '2026-01-01' : '' }, 403);
+  await desk.refused({ type: 'bill.refund', id: due.id, amount: 1, why: 'x' }, 403);
+  await money.refused({ type: 'bill.pay', id: due.id, amount: due.total }, 400);
+  await money.ok({ type: 'bill.pay', id: due.id, amount: due.total - due.paid });
+  await money.ok({ type: 'bill.refund', id: due.id, amount: 5, why: 'Test repeated' });
+  await money.refused({ type: 'bill.refund', id: due.id, amount: due.total, why: 'Too much' }, 400);
+  await money.ok({ type: 'expense.add', kind: 'expense', label: 'Tea', amount: 100, date: '2026-01-01' });
+});
+
+test('an uploaded paper opens for its owner only, and only if it is a picture or a PDF', async () => {
+  const [mine, other] = [await demo('patient'), await demo('patient')];
+  const send = (c: typeof mine, bytes: Uint8Array) => c.file('rx.pdf', bytes);
+  assert.equal((await send(mine, new TextEncoder().encode('<script>alert(1)</script>'))).status, 400);
+  const up = await send(mine, new TextEncoder().encode('%PDF-1.4 test'));
+  assert.equal(up.status, 200);
+  const { id } = await up.json() as { id: string };
+  await mine.ok({ type: 'paper.save', paper: { personId: '', kind: 'rx', title: 'Old prescription', date: '2026-01-05', doctor: '', place: '', items: [{ name: 'Napa 500', dose: '1+0+1', days: 5, note: '' }], results: [], text: '', fileId: id } });
+  assert.equal((await mine.get(`file?id=${id}`)).status, 200);
+  assert.equal((await other.get(`file?id=${id}`)).status, 404);
+  assert.equal((await other.view()).papers.length, 0);
+});
+
+test('a nurse ticks the chart and patients cannot message doctors', async () => {
+  const [nurse, patient] = [await demo('staff', 'salma'), await demo('patient')];
+  const stay = (await nurse.view()).stays.find((s) => s.chart.length)!;
+  const line = stay.chart.find((l) => l.dose[0])!;
+  const after = await nurse.ok({ type: 'chart.mark', stayId: stay.id, lineId: line.id, slot: 'morning', status: 'refused' });
+  assert.equal(after.given[0].status, 'refused');
+  await patient.refused({ type: 'message.send', patientId: 'x', text: 'Hello doctor' }, 403);
 });
 
 test('a real server starts with no invented people', () => {

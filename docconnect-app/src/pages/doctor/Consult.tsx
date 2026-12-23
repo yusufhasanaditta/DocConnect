@@ -1,35 +1,38 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { CheckCircle2, MessageCircle, OctagonAlert, Printer, TriangleAlert, UserRoundCheck, Video } from 'lucide-react';
+import { CheckCircle2, FolderOpen, OctagonAlert, Printer, TriangleAlert, UserRoundCheck, Video } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../components/doctor/Primitives';
 import Printable from '../../components/health/Printable';
 import RxPaper from '../../components/health/RxPaper';
 import DrugSearch from '../../components/practice/DrugSearch';
 import PatientFacts from '../../components/practice/PatientFacts';
+import PrivateNote from '../../components/practice/PrivateNote';
+import RxSuggest from '../../components/practice/RxSuggest';
 import RxItemCard from '../../components/practice/RxItemCard';
 import VitalsFields from '../../components/practice/VitalsFields';
 import { checkRx, drugOf } from '../../data/drugs';
 import { LAB_TESTS } from '../../data/labTests';
-import { RX_TEMPLATES } from '../../data/rxTemplates';
+import { FOOD_ADVICE, type RxTemplate } from '../../data/rxTemplates';
 import { useCare } from '../../context/careContext';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import type { RxItem } from '../../lib/clinicTypes';
 import type { Visit } from '../../lib/careTypes';
-import { personKey } from '../../lib/clinicView';
+import { personKey } from '../../lib/person';
 import { activeItems } from '../../lib/medicine';
 import { dhakaDate } from '../../lib/careSlots';
 import NotFound from '../NotFound';
 
-const itemFor = (drugId: string): RxItem | undefined => {
-  const d = drugOf(drugId);
-  return d && { drugId, dose: d.dose, days: d.days, food: d.food, note: '' };
-};
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 const Editor = ({ visit, onSaved }: { visit: Visit; onSaved: () => void }) => {
   const { t, p } = useLang();
+  const itemFor = (drugId: string): RxItem | undefined => {
+    const d = drugOf(drugId);
+    const food = d && FOOD_ADVICE[d.cls];
+    return d && { drugId, dose: d.dose, days: d.days, food: d.food, note: '', eat: food?.eat ? p(food.eat) : '', avoid: food?.avoid ? p(food.avoid) : '' };
+  };
   const { view, act } = useCare();
   const toast = useToast();
   const old = view.rxs.find((r) => r.visitId === visit.id);
@@ -50,8 +53,7 @@ const Editor = ({ visit, onSaved }: { visit: Visit; onSaved: () => void }) => {
   const stops = warnings.filter((w) => w.level === 'stop').map((w) => w.drugs.join('+') + w.why[0]).join('|');
 
   const add = (id: string) => setItems((list) => { const next = itemFor(id); return !next || list.some((i) => i.drugId === id) ? list : [...list, next]; });
-  const use = (id: string) => {
-    const x = RX_TEMPLATES.find((r) => r.id === id)!;
+  const use = (x: RxTemplate) => {
     x.drugs.forEach(add);
     setTests((list) => [...new Set([...list, ...x.tests])]);
     setWords((w) => ({ ...w, diagnosis: w.diagnosis || x.diagnosis, advice: w.advice || x.advice }));
@@ -76,12 +78,9 @@ const Editor = ({ visit, onSaved }: { visit: Visit; onSaved: () => void }) => {
         {area('findings', t('Findings', 'পরীক্ষায় পাওয়া'), 600)}
         <label className="c-field"><span>{t('Diagnosis', 'রোগ নির্ণয়')}</span><input className="form-input" maxLength={200} value={words.diagnosis} onChange={(e) => setWords({ ...words, diagnosis: e.target.value })} /></label>
       </section>
-      <section>
-        <h2 className="c-h2">{t('Start from a template', 'টেমপ্লেট থেকে শুরু')}</h2>
-        <div className="pick-grid">{RX_TEMPLATES.map((x) => <button key={x.id} type="button" className="pick" onClick={() => use(x.id)}>{p(x.name)}</button>)}</div>
-      </section>
+      <RxSuggest typed={`${words.complaints} ${words.diagnosis}`} allergies={person?.allergies ?? []} running={running} onUse={use} />
       <section className="c-form">
-        <DrugSearch label={t('Add a medicine', 'ওষুধ যোগ করুন')} onPick={(d) => add(d.id)} />
+        <DrugSearch label={t('Add a medicine', 'ওষুধ যোগ করুন')} onPick={(d) => add(d.id)} filters flag={(d) => { const w = checkRx([d.id, ...written, ...running], person?.allergies ?? []).find((y) => y.level === 'stop' && y.drugs.includes(d.brand)); return w ? p(w.why) : ''; }} />
         {warnings.length ? (
           <ul className="warn" role="alert">
             {warnings.map((w) => <li key={w.drugs.join() + w.why[0]} className={w.level === 'stop' ? 'is-stop' : ''}>{w.level === 'stop' ? <OctagonAlert size={19} aria-hidden="true" /> : <TriangleAlert size={19} aria-hidden="true" />}<span><strong>{w.level === 'stop' ? t('Do not combine', 'একসঙ্গে নয়') : t('Take care', 'সতর্ক থাকুন')}: {w.drugs.join(', ')}</strong>{p(w.why)}</span></li>)}
@@ -121,7 +120,7 @@ const Consult = () => {
 
   return (
     <div className="screen screen--wide">
-      <TopBar title={t('Consultation', 'কনসালটেশন')} onBack={() => navigate('/app/patients')} right={<Link to={`/app/patients/${visit.patientId}`} className="icon-btn" aria-label={t('Message the patient', 'রোগীকে বার্তা')}><MessageCircle size={20} /></Link>} />
+      <TopBar title={t('Consultation', 'কনসালটেশন')} onBack={() => navigate('/app/patients')} right={<Link to={`/app/patients/${encodeURIComponent(personKey(visit))}`} className="icon-btn" aria-label={t('Open the patient record', 'রোগীর রেকর্ড খুলুন')}><FolderOpen size={20} /></Link>} />
       <div className="screen-pad work-page">
         <div className="consult">
           <div className="c-form">
@@ -138,6 +137,7 @@ const Consult = () => {
                   <button type="button" className="c-btn c-btn--soft" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button>
                 </div>
                 <Printable><RxPaper rx={rx} /></Printable>
+                <PrivateNote key={rx.id} about={rx.id} />
               </>
             ) : (
               <>

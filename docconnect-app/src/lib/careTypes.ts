@@ -119,4 +119,4 @@ export type CareAction =
 export type CareErrorCode =
   | 'forbidden' | 'invalid' | 'not_found' | 'slot_taken' | 'on_leave' | 'already_booked' | 'bad_code' | 'identifies_patient'
   | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used'
-  | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle';
+  | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle' | 'name_used' | 'too_big';

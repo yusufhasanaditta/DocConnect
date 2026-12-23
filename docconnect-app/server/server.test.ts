@@ -117,7 +117,7 @@ test('each side can only do its own work', async () => {
 
 test('bad input is refused, not stored', async () => {
   const patient = await demo('patient');
-  for (const bad of [{ type: 'nope' }, { ...openSlot(4), time: '03:00' }, { ...openSlot(4), date: '2020-01-01' }, { type: 'message.send', doctorId: 'farhana', text: 'x'.repeat(1001) }]) {
+  for (const bad of [{ type: 'nope' }, { ...openSlot(4), time: '03:00' }, { ...openSlot(4), date: '2020-01-01' }, { type: 'donor.set', group: 'Z', area: 'nowhere', phone: '1', lastGave: '', on: true }]) {
     assert.equal((await patient.post('act', bad)).status, 400, JSON.stringify(bad).slice(0, 60));
   }
   const crossSite = await fetch(`${base}/api/act?side=patient`, { method: 'POST', body: '{}' });

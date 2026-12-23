@@ -22,7 +22,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const INBOX = /^\/(app|hospital|care)\/(messages|chat\/[^/]+)$/;
+const INBOX = /^\/(app|hospital)\/(messages|chat\/[^/]+)$/;
 
 /** The frame both apps share: bottom tabs on a phone, a sidebar from tablet
  *  width up, and an inbox that splits in two on a desktop. */

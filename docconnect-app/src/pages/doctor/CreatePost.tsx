@@ -32,7 +32,7 @@ const toPost = (d: ComposerDraft, me: ReturnType<typeof useMe>): Post => {
     createdAt: new Date().toISOString(), time: 'Just now',
     kind: d.kind, title: d.title.trim(),
     body: isCase ? d.question.trim() : d.text.trim(),
-    likes: 0, comments: 0, audience: d.audience,
+    likes: 0, audience: d.audience,
     images: d.images.length ? d.images : undefined,
     location: d.location || undefined,
     video: d.video || undefined,

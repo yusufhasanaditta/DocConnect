@@ -1,4 +1,4 @@
-import { CalendarCheck, HeartPulse, House, MessageCircle, Siren } from 'lucide-react';
+import { CalendarCheck, HeartPulse, House, Siren, UserRound } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useLang } from '../../hooks/usePrefs';
 
@@ -13,13 +13,13 @@ const CareTabBar = () => {
   );
   return (
     <nav className="tabbar care-tabs" aria-label={t('Main', 'প্রধান')}>
-      {tab('/care', t('Nearby', 'কাছাকাছি'), House, true)}
+      {tab('/care', t('Home', 'হোম'), House, true)}
       {tab('/care/health', t('Health', 'স্বাস্থ্য'), HeartPulse)}
       <NavLink to="/care/emergency" className="sos-tab">
         <Siren size={24} aria-hidden="true" /><span className="sr-only">{t('Emergency', 'জরুরি')}</span>
       </NavLink>
       {tab('/care/visits', t('Visits', 'ভিজিট'), CalendarCheck)}
-      {tab('/care/messages', t('Messages', 'বার্তা'), MessageCircle)}
+      {tab('/care/me', t('Account', 'অ্যাকাউন্ট'), UserRound)}
     </nav>
   );
 };

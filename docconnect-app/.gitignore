@@ -27,3 +27,6 @@ dist-ssr
 .env*
 
 server/data/
+
+# Copied from node_modules by scripts/copy-ocr.mjs
+public/ocr/*.js

@@ -106,6 +106,7 @@ const ProfilePage = ({ onPreview }: { onPreview: () => void }) => {
         <button type="button" className="btn-outline-gray preview-open" onClick={onPreview}>
           <Eye size={17} aria-hidden="true" /> Preview as Patient
         </button>
+        <button type="button" className="c-btn c-btn--soft card-edit" onClick={() => navigate('/app/profile/edit')}><Pencil size={16} aria-hidden="true" /> Edit what the card shows</button>
         <VerifiedIdBadge3D name={me.name} specialty={me.title} bmdc={me.bmdc} />
         <StatusCards />
       </div>

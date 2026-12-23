@@ -1,4 +1,4 @@
-import { Briefcase, Home, MessageCircle, Plus, Users } from 'lucide-react';
+import { Home, MessageCircle, Plus, UserRoundCheck, Users } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useInbox } from '../../context/selectors';
 
@@ -6,8 +6,8 @@ import { useInbox } from '../../context/selectors';
  *  an inbox you check, not a place you work from. */
 const TABS = [
   { to: '/app', label: 'Home', Icon: Home, end: true },
+  { to: '/app/patients', label: 'Patients', Icon: UserRoundCheck, end: false },
   { to: '/app/network', label: 'Network', Icon: Users, end: false },
-  { to: '/app/jobs', label: 'Jobs', Icon: Briefcase, end: false },
   { to: '/app/messages', label: 'Messages', Icon: MessageCircle, end: false, badge: true },
 ];
 

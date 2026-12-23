@@ -1,12 +1,15 @@
 import { addSampleHistory, demoPerson, demoTick, freshen, seedState, upgrade } from './careDemo.ts';
 import { CareError, applyAction, viewFor } from './careEngine.ts';
-import type { Job } from './clinicTypes.ts';
+import { addPatient, addUpload, findByPhone, staffByName, type FoundPatient, type NewPatient } from './accounts.ts';
+import { JOBS } from '../data/plans.ts';
+import { newOrg } from './clinicEngine.ts';
+import type { Job, OrgKind } from './clinicTypes.ts';
 import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
 
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
 export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org';
-export interface NewStaff { name: string; job: Job; phone: string }
+export interface NewStaff { name: string; job: Job; username: string; password?: string }
 export interface CareConnection {
   mode: 'server' | 'local';
   view: CareView | null;
@@ -15,18 +18,26 @@ export interface CareConnection {
   /** Adds a member of staff and returns their first password. Empty when there
    *  is no server to sign in to. */
   addStaff: (body: NewStaff) => Promise<string>;
+  /** Opens a card, and a patient account when the number has none yet. */
+  addPatient: (body: NewPatient) => Promise<{ fileId: string; password: string }>;
+  /** Today's serials and cards that belong to a mobile number. */
+  findPhone: (phone: string) => Promise<FoundPatient>;
+  /** Stores a picture or PDF and returns its id. */
+  upload: (file: Blob, name: string) => Promise<string>;
+  /** An address that opens a stored file, or undefined once it is gone. */
+  fileUrl: (id: string) => Promise<string | undefined>;
   close: () => void;
 }
 
 const newId = () => crypto.randomUUID();
 
 /* In the browser ----------------------------------------------------------- */
-const KEY = 'docconnect.care.v1';
+const KEY = 'docconnect.care.v2';
 const TICK_MS = 6_000;
 
 /** Private health records. They pass between open tabs but are never written
  *  to disk, so closing the last tab clears them. */
-const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit'] as const satisfies (keyof CareState)[];
+const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads'] as const satisfies (keyof CareState)[];
 
 const readLocal = (): CareState => {
   const now = Date.now();
@@ -60,8 +71,12 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
     channel.postMessage(next);
     onView(viewFor(state, me));
   };
-  channel.onmessage = (e: MessageEvent<CareState | 'hello'>) => {
-    if (e.data === 'hello') { if (changed) channel.postMessage(state); return; }
+  /** Bytes stay in memory, shared with other open tabs and gone after. */
+  const blobs = new Map<string, Blob>();
+  const urls = new Map<string, string>();
+  channel.onmessage = (e: MessageEvent<CareState | 'hello' | { blob: Blob; id: string }>) => {
+    if (e.data === 'hello') { if (changed) channel.postMessage(state); for (const [id, blob] of blobs) channel.postMessage({ id, blob }); return; }
+    if ('blob' in e.data) { blobs.set(e.data.id, e.data.blob); return; }
     state = e.data;
     changed = true;
     onView(viewFor(state, me));
@@ -72,7 +87,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
   // When it closes, the next tab waiting for the lock takes over.
   const done = new AbortController();
   navigator.locks?.request(KEY, { signal: done.signal }, () => new Promise<void>((release) => {
-    const tick = window.setInterval(() => publish(demoTick(state, Date.now(), newId)), TICK_MS);
+    const tick = window.setInterval(() => publish(demoTick(state, Date.now())), TICK_MS);
     done.signal.addEventListener('abort', () => { window.clearInterval(tick); release(); });
   })).catch(() => { /* Closed while still waiting. */ });
 
@@ -84,16 +99,49 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       return viewFor(state, me);
     },
     auth: async (path, body = {}) => {
+      // No server means no real accounts. A sample sign-in name still works, so
+      // each job can be tried the way its owner would sign in.
+      const sample = path === 'login' && 'user' in body ? staffByName(state, String(body.user)) ?? state.staff.find((x) => x.active && x.username === String(body.user).trim().toLowerCase()) : undefined;
+      if (sample) { me = { id: sample.id, role: 'staff', name: sample.name }; onView(viewFor(state, me)); return viewFor(state, me); }
+      if (path === 'login' && 'user' in body) throw new CareError('wrong_login');
+      if (path === 'org' && side === 'staff') {
+        const clock = { now: Date.now(), id: newId };
+        const f = body as Record<string, unknown>;
+        const org = newOrg(clock, state, { name: f.name, kind: f.kind as OrgKind, area: f.area, regNo: f.regNo, modules: f.modules });
+        const id = newId();
+        const name = String(f.owner).trim().slice(0, 60);
+        me = { id, role: 'staff', name };
+        publish({ ...state, orgs: [...state.orgs, org], staff: [...state.staff, { id, orgId: org.id, name, job: 'admin', areas: JOBS.admin.areas, active: true, username: `admin@${org.domain}` }] });
+        return viewFor(state, me);
+      }
       if (path !== 'demo') throw new CareError('offline');
       if ('sample' in body) publish(addSampleHistory(state, me, Date.now(), newId));
       else { me = demoPerson(side, 'as' in body ? body.as : undefined); onView(viewFor(state, me)); }
       return viewFor(state, me);
     },
-    addStaff: async ({ name, job }) => {
-      publish(applyAction(state, { type: 'staff.add', name, job }, me, { now: Date.now(), id: newId }));
+    addStaff: async ({ name, job, username }) => {
+      publish(applyAction(state, { type: 'staff.add', name, job, username }, me, { now: Date.now(), id: newId }));
       return '';
     },
-    close: () => { done.abort(); channel.close(); },
+    addPatient: async (body) => {
+      const { state: next, fileId } = addPatient(state, body, me, { now: Date.now(), id: newId });
+      publish(next);
+      return { fileId, password: '' };
+    },
+    findPhone: async (phone) => findByPhone(state, me, phone, Date.now()),
+    upload: async (blob, name) => {
+      const { state: next, id } = addUpload(state, me, { name, mime: blob.type, size: blob.size }, { now: Date.now(), id: newId });
+      blobs.set(id, blob);
+      channel.postMessage({ id, blob });
+      publish(next);
+      return id;
+    },
+    fileUrl: async (id) => {
+      const blob = blobs.get(id);
+      if (blob && !urls.has(id)) urls.set(id, URL.createObjectURL(blob));
+      return urls.get(id);
+    },
+    close: () => { done.abort(); channel.close(); urls.forEach((u) => URL.revokeObjectURL(u)); },
   };
 };
 
@@ -101,7 +149,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
 const call = async (side: Role, method: 'GET' | 'POST', path: string, body?: object): Promise<unknown> => {
   let res: Response;
   try {
-    res = await fetch(`/api/${path}`, { method, headers: { 'X-Side': side }, body: body && JSON.stringify(body) });
+    res = await fetch(`/api/${path}`, { method, headers: { 'X-Side': side }, body: body instanceof Blob ? body : body && JSON.stringify(body) });
   } catch {
     throw new CareError('offline');
   }
@@ -145,6 +193,18 @@ const connectServer = (side: Role, first: CareView | null, onView: (v: CareView 
       onView(data.view);
       return data.password;
     },
+    addPatient: async (body) => {
+      const data = (await call(side, 'POST', 'patient', body)) as { password: string; fileId: string; view: CareView };
+      onView(data.view);
+      return data;
+    },
+    findPhone: async (phone) => (await call(side, 'POST', 'phone', { phone })) as FoundPatient,
+    upload: async (blob, name) => {
+      const data = (await call(side, 'POST', `file?name=${encodeURIComponent(name)}`, blob)) as { id: string; view: CareView };
+      onView(data.view);
+      return data.id;
+    },
+    fileUrl: async (id) => `/api/file?side=${side}&id=${encodeURIComponent(id)}`,
     close: () => events?.close(),
   };
 };

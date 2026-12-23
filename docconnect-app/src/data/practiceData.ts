@@ -31,20 +31,10 @@ export const MY_FEE: ConsultationFee = { amount: 1000, currency: 'BDT' };
 export const MY_AVERAGE_WAIT_MINUTES = 25;
 export const MY_LOCUM_PREFERENCES = { cities: ['Dhaka'], minimumNoticeHours: 12 } satisfies Omit<LocumPreferences, 'isOpenToLocum'>;
 
-const DUTY: WeeklyShift[] = ([0, 1, 2, 3, 4] as const).map((weekday) => ({
+export const DUTY: WeeklyShift[] = ([0, 1, 2, 3, 4] as const).map((weekday) => ({
   id: `duty-${weekday}`, kind: 'DUTY', title: 'Medicine ward and OPD', place: 'Nodi General Hospital',
   weekday, start: '09:00', end: '15:00',
 }));
-
-const CHAMBER_SHIFTS: WeeklyShift[] = MY_CHAMBERS.flatMap((c) =>
-  c.slots.map((s) => ({
-    id: s.slotId, kind: 'CHAMBER' as const, title: c.name, place: c.address,
-    weekday: s.weekday, start: s.startTime, end: s.endTime,
-  }))
-);
-
-/** Everything that repeats weekly: hospital duty and published chamber hours. */
-export const MY_WEEKLY_SHIFTS = [...DUTY, ...CHAMBER_SHIFTS];
 
 const fromToday = (days: number) => toDateKey(addDays(new Date(), days));
 

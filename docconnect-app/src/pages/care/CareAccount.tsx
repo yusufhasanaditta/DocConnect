@@ -7,6 +7,7 @@ import { useCare } from '../../context/careContext';
 import { useLang, usePrefs } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { REFERRAL_STEP } from '../../lib/careStatus';
+import { uidOf } from '../../lib/person';
 import { setPrefs, type Prefs } from '../../lib/prefs';
 
 const CareAccount = () => {
@@ -27,6 +28,7 @@ const CareAccount = () => {
     <div className="screen care-screen">
       <div className="care-pad account-grid">
         <h1 className="c-h1">{isGuest || mode === 'local' ? t('Account', 'অ্যাকাউন্ট') : view.me.name}</h1>
+        <p className="uid-card"><small>{t('Your DocConnect ID', 'আপনার ডককানেক্ট আইডি')}</small><b>{uidOf(view.me.id)}</b><span>{t('Give this at a desk instead of spelling your name.', 'ডেস্কে নামের বদলে এটি বলুন।')}</span></p>
         <section className="c-card">
           {mode === 'local' ? (
             <>
@@ -41,7 +43,7 @@ const CareAccount = () => {
           ) : (
             <>
               <h2 className="c-h2">{t('Signed in', 'সাইন ইন করা আছে')}</h2>
-              <p className="c-body">{t('Your visits and messages follow you to any device you sign in on.', 'যে ডিভাইসে সাইন ইন করবেন, সেখানেই ভিজিট ও বার্তা পাবেন।')}</p>
+              <p className="c-body">{t('Your visits and records follow you to any device you sign in on.', 'যে ডিভাইসে সাইন ইন করবেন, সেখানেই ভিজিট ও রেকর্ড পাবেন।')}</p>
               <button type="button" className="c-btn c-btn--soft" onClick={() => auth('logout').catch(() => toast(t('Could not sign out. Try again', 'সাইন আউট হয়নি। আবার চেষ্টা করুন')))}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button>
             </>
           )}

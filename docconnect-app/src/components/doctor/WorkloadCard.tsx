@@ -1,5 +1,5 @@
 import { useAppState } from '../../context/AppStateContext';
-import { MY_WEEKLY_SHIFTS } from '../../data/practiceData';
+import { useWeeklyShifts } from '../../hooks/useWeeklyShifts';
 import { useNow } from '../../hooks/useNow';
 import { LONG_STRETCH_HOURS, REST_HOURS, entriesFrom, workload } from '../../lib/workload';
 
@@ -10,8 +10,9 @@ const at = (ms: number) =>
  *  without a real break. Facts only; the doctor decides what is too much. */
 const WorkloadCard = () => {
   const { state } = useAppState();
+  const weekly = useWeeklyShifts();
   const now = useNow();
-  const { hours, longest } = workload(entriesFrom(new Date(now), 7, MY_WEEKLY_SHIFTS, state.schedule));
+  const { hours, longest } = workload(entriesFrom(new Date(now), 7, weekly, state.schedule));
   if (!longest) return null;
   const isLong = longest.hours >= LONG_STRETCH_HOURS;
 

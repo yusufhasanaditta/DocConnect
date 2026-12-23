@@ -20,6 +20,7 @@ const PersonForm = ({ person, relation, onClose }: { person?: Person; relation: 
     const done = await act({ type: 'person.save', person: {
       id: person?.id, relation: isSelf ? 'self' : (text('relation') as Relation), name: text('name'), birthYear: Number(text('birthYear')), sex: text('sex') as Sex, blood: text('blood'),
       allergies: f.getAll('allergies').map(String), conditions: text('conditions'), contactName: text('contactName'), contactPhone: text('contactPhone'), share: f.has('share'),
+      phone: text('phone'), onSos: f.has('onSos'), onSurgery: f.has('onSurgery'),
     } });
     setBusy(false);
     if (done) onClose();
@@ -29,6 +30,14 @@ const PersonForm = ({ person, relation, onClose }: { person?: Person; relation: 
       <form id="person" className="c-form" onSubmit={submit}>
         <label className="c-field"><span>{t('Name', 'নাম')}</span><input className="form-input" name="name" required maxLength={60} defaultValue={person?.name ?? (isSelf && !view.me.id.startsWith('guest-') ? view.me.name : '')} /></label>
         {isSelf ? null : <label className="c-field"><span>{t('Who is this?', 'সম্পর্ক')}</span><select className="form-input" name="relation" defaultValue={person?.relation ?? relation}>{(Object.keys(RELATION) as Relation[]).filter((r) => r !== 'self').map((r) => <option key={r} value={r}>{p(RELATION[r])}</option>)}</select></label>}
+        <label className="c-field"><span>{t('Mobile number', 'মোবাইল নম্বর')}</span><input className="form-input" name="phone" type="tel" inputMode="numeric" required={!isSelf} pattern="01[3-9][0-9]{8}" defaultValue={person?.phone} placeholder="01XXXXXXXXX" /></label>
+        {isSelf ? null : (
+          <fieldset>
+            <legend>{t('Tell them when I need help', 'আমার বিপদে জানাবেন')}</legend>
+            <label className="c-switch"><span>{t('In an emergency', 'জরুরি অবস্থায়')}</span><input type="checkbox" name="onSos" defaultChecked={person?.onSos ?? true} /></label>
+            <label className="c-switch"><span>{t('Before a major operation', 'বড় অপারেশনের আগে')}</span><input type="checkbox" name="onSurgery" defaultChecked={person?.onSurgery ?? false} /></label>
+          </fieldset>
+        )}
         <div className="time-grid person-grid">
           <label className="c-field"><span>{t('Birth year', 'জন্ম সাল')}</span><input className="form-input" name="birthYear" type="number" inputMode="numeric" min={1906} max={new Date().getFullYear()} required defaultValue={person?.birthYear} /></label>
           <label className="c-field"><span>{t('Sex', 'লিঙ্গ')}</span><select className="form-input" name="sex" defaultValue={person?.sex ?? 'female'}>{(Object.keys(SEX) as Sex[]).map((s) => <option key={s} value={s}>{p(SEX[s])}</option>)}</select></label>

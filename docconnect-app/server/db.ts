@@ -19,6 +19,8 @@ export const openDb = (file: string, demo: boolean) => {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, phone TEXT UNIQUE, role TEXT NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, role TEXT NOT NULL, name TEXT NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, bytes BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS aliases (name TEXT PRIMARY KEY, user_id TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS care (key TEXT PRIMARY KEY, json TEXT NOT NULL);
   `);
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
@@ -51,6 +53,11 @@ export const openDb = (file: string, demo: boolean) => {
   return {
     getState: () => state,
     save,
+    /** A second name the same person can sign in with. */
+    addAlias: async (userId: string, name: string) => { db.prepare('INSERT OR IGNORE INTO aliases (name, user_id) VALUES (?, ?)').run(name, userId); },
+    idByPhone: (phone: string) => (db.prepare("SELECT id FROM users WHERE phone = ? AND role = 'patient'").get(phone) as { id: string } | undefined)?.id,
+    putFile: (id: string, bytes: Uint8Array) => { db.prepare('INSERT INTO files (id, bytes) VALUES (?, ?)').run(id, bytes); },
+    getFile: (id: string) => (db.prepare('SELECT bytes FROM files WHERE id = ?').get(id) as { bytes: Uint8Array } | undefined)?.bytes,
     /** Undefined when the phone number already has an account. */
     addUser: async (phone: string, password: string, name: string, role: Role, id: string = randomUUID()): Promise<Actor | undefined> => {
       const { salt, hash } = await hashPassword(password);
@@ -58,7 +65,7 @@ export const openDb = (file: string, demo: boolean) => {
       return added.changes ? { id, role, name } : undefined;
     },
     checkUser: async (phone: string, password: string): Promise<Actor | undefined> => {
-      const user = db.prepare('SELECT id, role, name, salt, hash FROM users WHERE phone = ?').get(phone) as UserRow | undefined;
+      const user = db.prepare('SELECT id, role, name, salt, hash FROM users WHERE phone = ?1 OR id = (SELECT user_id FROM aliases WHERE name = ?1)').get(phone) as UserRow | undefined;
       // Same work for an unknown number, so timing does not reveal who has an account.
       const { hash } = await hashPassword(password, user?.salt ?? 'no-such-user');
       return user && timingSafeEqual(Buffer.from(hash), Buffer.from(user.hash)) ? { id: user.id, role: user.role, name: user.name } : undefined;

@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from '../../components/shared/AppShell';
 import { commandsFromNav } from '../../components/shared/commands';
 import DoctorSidebar from '../../components/doctor/DoctorSidebar';
@@ -32,14 +32,13 @@ import ChangePassword from './ChangePassword';
 import Directory from './Directory';
 import Saved from './Saved';
 import EditProfile from './EditProfile';
-import Connections from './Connections';
 import Search from './Search';
 import HospitalProfile from './HospitalProfile';
 import StoryComposer from './StoryComposer';
 import HelpCenter from './HelpCenter';
 import PostInsights from './PostInsights';
 import Patients from './Patients';
-import PatientChat from './PatientChat';
+import PatientPage from './PatientPage';
 import Chambers from './Chambers';
 import Consult from './Consult';
 import LabInbox from './LabInbox';
@@ -63,7 +62,6 @@ import { DOCTORS, JOBS } from '../../data/doctorData';
  *  /app/profile/edit. */
 const OWN_BOTTOM_BAR = [
   /^\/app\/chat\/[^/]+$/,
-  /^\/app\/patients\/[^/]+$/,
   /^\/app\/create$/,
   /^\/app\/submitted$/,
   /^\/app\/story\/new$/,
@@ -125,7 +123,7 @@ const DoctorApp = () => (
       <Route path="settings/password" element={<ChangePassword />} />
       <Route path="saved" element={<Saved />} />
       <Route path="profile/edit" element={<EditProfile />} />
-      <Route path="connections" element={<Connections />} />
+      <Route path="connections" element={<Navigate to="/app/network" replace />} />
       <Route path="directory" element={<Directory />} />
       <Route path="search" element={<Search />} />
       <Route path="hospital/:id" element={<HospitalProfile />} />
@@ -133,7 +131,7 @@ const DoctorApp = () => (
       <Route path="help" element={<HelpCenter />} />
       <Route path="posts/:id/insights" element={<PostInsights />} />
       <Route path="patients" element={<Patients />} />
-      <Route path="patients/:id" element={<PatientChat />} />
+      <Route path="patients/:id" element={<PatientPage />} />
       <Route path="consult/:id" element={<Consult />} />
       <Route path="record/:kind/:id" element={<RecordPaper />} />
       <Route path="labs" element={<LabInbox />} />

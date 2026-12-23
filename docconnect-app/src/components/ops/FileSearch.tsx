@@ -13,7 +13,7 @@ const FileSearch = ({ picked, onPick, canAdd = true }: { picked?: PatientFile; o
   const [adding, setAdding] = useState(false);
   const q = query.trim().toLowerCase();
   const found = q.length < 2 ? [] : view.files.filter((f) => f.orgId === org.id && `${f.phone} ${f.name} ${f.code}`.toLowerCase().includes(q)).slice(0, 6);
-  if (picked) return <div className="found"><button type="button" aria-pressed="true" onClick={() => onPick(undefined)}><span><strong>{picked.name}</strong><small>{n(picked.phone)}, {n(new Date().getFullYear() - picked.birthYear)} {t('years', 'বছর')}{picked.blood ? `, ${picked.blood}` : ''}</small></span><small>{t('Change', 'বদলান')}</small></button></div>;
+  if (picked) return <div className="found"><button type="button" aria-pressed="true" onClick={() => onPick(undefined)}><span><strong>{picked.name}</strong><small>{n(picked.phone)}{picked.birthYear ? `, ${n(new Date().getFullYear() - picked.birthYear)} ${t('years', 'বছর')}` : ''}{picked.blood ? `, ${picked.blood}` : ''}</small></span><small>{t('Change', 'বদলান')}</small></button></div>;
   return (
     <div className="c-form">
       <label className="c-field"><span>{t('Find by phone, name or card', 'ফোন, নাম বা কার্ড দিয়ে খুঁজুন')}</span><input className="form-input" type="search" value={query} onChange={(e) => { setQuery(e.target.value); setAdding(false); }} placeholder="017..." autoComplete="off" /></label>

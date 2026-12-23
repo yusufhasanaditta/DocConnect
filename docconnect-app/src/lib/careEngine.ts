@@ -78,18 +78,13 @@ const callNext = (s: CareState, a: Extract<CareAction, { type: 'queue.next' }>, 
 };
 
 const sendMessage = (s: CareState, a: Extract<CareAction, { type: 'message.send' }>, actor: Actor, c: Clock): Partial<CareState> => {
-  const doctorId = actor.role === 'doctor' ? actor.id : a.doctorId;
-  const patientId = actor.role === 'patient' ? actor.id : a.patientId;
-  if ((actor.role !== 'patient' && actor.role !== 'doctor') || !careDoctor(doctorId)) fail('forbidden');
-  // A doctor may answer, but cannot open a conversation with someone new.
-  const known = s.messages.find((m) => m.doctorId === doctorId && m.patientId === patientId)
-    ?? s.visits.find((v) => v.doctorId === doctorId && v.patientId === patientId);
-  if (actor.role === 'doctor' && !known) fail('forbidden');
-  const patientName = actor.role === 'patient' ? actor.name : known?.patientName ?? '';
+  // Notes go one way, from the doctor to somebody they have seen. Patients
+  // cannot write to doctors: the spam buried the messages that mattered.
+  need(actor, 'doctor');
+  const { patientId } = a;
+  const known = s.visits.find((v) => v.doctorId === actor.id && v.patientId === patientId) ?? fail('forbidden');
   return {
-    messages: [...s.messages, {
-      id: c.id(), doctorId, patientId, patientName, from: actor.role as 'patient' | 'doctor', text: text(a.text, 1000), at: c.now,
-    }],
+    messages: [...s.messages, { id: c.id(), doctorId: actor.id, patientId, patientName: known.patientName, from: 'doctor', text: text(a.text, 1000), at: c.now }],
   };
 };
 
@@ -228,7 +223,7 @@ export const adoptGuest = (s: CareState, guest: Actor, user: Actor): CareState =
     follows: s.follows.map((f) => (f.userId === guest.id ? { ...f, userId: user.id } : f)),
     rxs: named(s.rxs), labs: named(s.labs), bills: named(s.bills), orders: named(s.orders), trips: named(s.trips), files: move(s.files),
     persons: owned(s.persons.filter((p) => !(hasSelf && p.id === `self:${guest.id}`))).map((p) => (p.id === `self:${guest.id}` ? { ...p, id: `self:${user.id}` } : p)),
-    doses: owned(s.doses), doseTimes: owned(s.doseTimes.filter((t) => !(hasTimes && t.ownerId === guest.id))),
+    doses: owned(s.doses), doseShifts: owned(s.doseShifts), sos: owned(s.sos), uploads: owned(s.uploads), papers: move(s.papers), doseTimes: owned(s.doseTimes.filter((t) => !(hasTimes && t.ownerId === guest.id))),
     donors: s.donors.map((d) => (d.userId === guest.id ? { ...d, userId: user.id } : d)),
     bloodAsks: s.bloodAsks.map((b) => (b.fromId === guest.id ? { ...b, fromId: user.id, fromName: user.name } : b)),
   };

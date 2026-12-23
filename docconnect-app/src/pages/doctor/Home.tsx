@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import CmeCard from '../../components/doctor/CmeCard';
 import DelayWidget from '../../components/doctor/DelayWidget';
 import FeedSection from '../../components/doctor/FeedSection';
+import ChamberToday from '../../components/practice/ChamberToday';
 import CareStrip from '../../components/care/CareStrip';
 import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
 import QuickTiles from '../../components/doctor/QuickTiles';
@@ -48,8 +49,9 @@ const Home = () => {
         <h1 className="sr-only">Home</h1>
         <div className="home-main">
           {hello}
-          <TodayCard />
+          <ChamberToday />
           <CareStrip />
+          <TodayCard />
           <StoryRail />
           <FeedSection />
         </div>
@@ -82,8 +84,9 @@ const Home = () => {
           </div>
         )}
         {hello}
-        <TodayCard />
+        <ChamberToday />
         <CareStrip />
+        <TodayCard />
         {status}
         <section className="home-section">
           <SectionHeader title="Quick Actions" action="See all" onAction={() => navigate('/app/quick-actions')} />

@@ -6,6 +6,8 @@ export interface Renewal {
   name: string;
   /** YYYY-MM-DD, copied by the doctor from the document itself. */
   expires: string;
+  /** A scan the doctor keeps with it. */
+  fileId?: string;
 }
 
 export const REMIND_DAYS = 90;

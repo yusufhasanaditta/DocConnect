@@ -2,6 +2,7 @@ import {
   AVAILABILITY, CERTIFICATES, EDUCATION, ENDORSEMENTS, EXPERIENCE, HIGHLIGHTS, LANGUAGES, ME, MY_POSTS,
   POST_KIND_FILTERS, type Availability, type BodyRegion, type CmeActivity, type LocumNeed, type Post, type PostKind,
 } from '../data/doctorData';
+import type { Comment } from '../data/feedData';
 import { MY_PAY, MY_RENEWALS } from '../data/practiceData';
 import { IMG } from '../data/spotlightData';
 import {
@@ -107,6 +108,10 @@ export interface AppState {
   likedPosts: string[];
   savedPosts: string[];
   pendingConnections: string[];
+  /** Doctors who agreed to connect. */
+  connections: string[];
+  /** Whole comment list of a post once somebody has added to it. */
+  postComments: Record<string, Comment[]>;
   /** Invitations already accepted or declined. */
   answeredInvites: string[];
   followedDoctors: string[];
@@ -148,8 +153,10 @@ export const DEFAULT_STATE: AppState = {
   likedPosts: [],
   savedPosts: [],
   pendingConnections: [],
+  connections: ['tania', 'adnan', 'mashrur', 'pop-m1', 'cc-o1'],
+  postComments: {},
   answeredInvites: [],
-  followedDoctors: [],
+  followedDoctors: ['tahmid', 'nusrat', 'tania', 'pop-c2'],
   blockedDoctors: [],
   savedJobs: [],
   followedHospitals: [],
@@ -210,6 +217,8 @@ const GUARDS: { [K in keyof AppState]: Guard<AppState[K]> } = {
   likedPosts: strings,
   savedPosts: strings,
   pendingConnections: strings,
+  connections: strings,
+  postComments: (v): v is AppState['postComments'] => isRecord(v) && Object.values(v).every(listOf(shape<Comment>({ id: 'string', author: 'string', avatar: 'string', role: 'string', text: 'string', time: 'string', likes: 'number' }))),
   answeredInvites: strings,
   followedDoctors: strings,
   blockedDoctors: strings,
@@ -228,7 +237,7 @@ const GUARDS: { [K in keyof AppState]: Guard<AppState[K]> } = {
   pollVotes: (v): v is Record<string, number> => isRecord(v) && Object.values(v).every((n) => typeof n === 'number'),
   hospitalProfile: partialOf(DEFAULT_HOSPITAL),
   hospitalPosts: listOf((v): v is HospitalPost =>
-    shape<HospitalPost>({ id: 'string', state: 'string', kind: 'string', date: 'string', body: 'string', likes: 'number', comments: 'number' })(v)
+    shape<HospitalPost>({ id: 'string', state: 'string', kind: 'string', date: 'string', body: 'string', likes: 'number' })(v)
     && strings(v.images)),
   hospitalLocums: listOf(shape<LocumRequest>({ id: 'string', role: 'string', when: 'string', department: 'string', rate: 'string', responses: 'number', state: 'string' })),
   locumDecisions: (v): v is AppState['locumDecisions'] =>

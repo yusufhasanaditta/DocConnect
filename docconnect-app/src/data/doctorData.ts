@@ -37,7 +37,6 @@ export const ME = {
   bmdc: 'A-123456',
   yearsExp: '6+',
   affiliations: 2,
-  connections: 342,
   endorsements: 78,
   about:
     'Consultant Physician with 6+ years of experience in internal medicine and chronic disease management. Passionate about patient care and continuous learning.',
@@ -101,7 +100,6 @@ export interface Post {
   title: string;
   body: string;
   likes: number;
-  comments: number;
   media?: 'ecg' | 'child' | 'camp';
   images?: string[];
   location?: string;
@@ -132,25 +130,25 @@ export const POSTS: Post[] = [
     id: 'p1', authorId: 'mashrur', author: 'Dr. Mashrur Rahman', avatar: AVATARS.mashrur, specialty: 'Cardiologist', time: '2h',
     kind: 'Case Discussion', title: 'Interesting case of atypical chest pain',
     body: '45 years old male patient presented with atypical chest pain radiating to the left arm, with a normal initial ECG. Serial troponins told a different story.',
-    likes: 124, comments: 18, media: 'ecg',
+    likes: 14, media: 'ecg',
   },
   {
     id: 'p2', authorId: 'nusrat', author: 'Dr. Nusrat Jahan', avatar: AVATARS.nusrat, specialty: 'Pediatrician', time: '4h',
     kind: 'Article', title: 'New insights in pediatric asthma management',
     body: 'Recent guidance shifts the emphasis toward as-needed ICS-formoterol for mild asthma in older children. A short summary of what changed and why.',
-    likes: 96, comments: 12, media: 'child',
+    likes: 11, media: 'child',
   },
   {
     id: 'p3', authorId: 'adnan', author: 'Dr. Adnan Ahmed', avatar: AVATARS.adnan, specialty: 'Orthopedic Surgeon', time: '1d',
     kind: 'Achievement', title: 'Completed 500th arthroscopic procedure',
     body: 'Grateful to the team at Chattogram Medical for their support over the last six years.',
-    likes: 210, comments: 34,
+    likes: 17,
   },
   {
     id: 'p4', authorId: 'sadia', author: 'Dr. Sadia Anwar', avatar: AVATARS.sadia, specialty: 'Dermatologist', time: '2d',
     kind: 'Health Camp', title: 'Free skin screening camp in Mirpur',
     body: 'We are running a free skin screening this Saturday, 8 AM to 4 PM, at Mirpur Community Centre. Volunteers from dermatology and general practice are welcome.',
-    likes: 58, comments: 9, media: 'camp',
+    likes: 8, media: 'camp',
   },
 ];
 
@@ -160,7 +158,7 @@ export const MY_POSTS: Post[] = [
     id: 'me1', authorId: ME.id, author: ME.name, avatar: ME.avatar, specialty: ME.title, time: '3d',
     kind: 'Article', title: 'Starting insulin: five questions patients always ask',
     body: 'Most people worry about pain, weight gain and whether insulin is a last resort. It is not. Started early, it protects the kidneys, eyes and nerves. Here is how I explain it in clinic.',
-    likes: 73, comments: 11, audience: 'public',
+    likes: 12, audience: 'public',
   },
 ];
 

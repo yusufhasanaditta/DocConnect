@@ -1,6 +1,6 @@
 import { drugName, drugOf } from '../data/drugs';
 import { dhakaDate, plusDays, slotTime } from './careSlots';
-import type { DoseTimes, Rx } from './clinicTypes';
+import type { DoseShift, DoseTimes, Rx } from './clinicTypes';
 import { downloadText } from './download';
 import { SLOTS, dosesOn } from './medicine';
 import { icsText } from './renewals';
@@ -8,14 +8,14 @@ import { icsText } from './renewals';
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
 
 /** Daily alarms in the phone's own calendar, which ring with the app closed. */
-export const downloadMedicineCalendar = (rx: Rx, times: DoseTimes, now: number) => {
+export const downloadMedicineCalendar = (rx: Rx, times: DoseTimes, now: number, shifts: DoseShift[]) => {
   const today = dhakaDate(now);
   const start = dhakaDate(rx.at);
   const events = rx.items.flatMap((item, i) => SLOTS.flatMap((slot) => {
     const last = plusDays(start, item.days - 1);
     // Whole days only, so the first alarm is always one still to come.
-    const from = [today, plusDays(today, 1)].find((d) => d <= last && dosesOn([rx], d, times, [], now).some((x) => x.item === item && x.slot === slot && x.at > now));
-    const dose = from && dosesOn([rx], from, times, [], now).find((x) => x.item === item && x.slot === slot);
+    const from = [today, plusDays(today, 1)].find((d) => d <= last && dosesOn([rx], d, times, [], now, shifts).some((x) => x.item === item && x.slot === slot && x.at > now));
+    const dose = from && dosesOn([rx], from, times, [], now, shifts).find((x) => x.item === item && x.slot === slot);
     const drug = drugOf(item.drugId);
     if (!dose || !drug) return [];
     const days = Math.round((slotTime(last, '00:00') - slotTime(from, '00:00')) / 86_400_000) + 1;

@@ -1,13 +1,16 @@
-import type { Org, Trip } from './clinicTypes';
+import type { Org, Shift, Trip } from './clinicTypes';
 import { roadKm, travelMinutes, type Spot } from './geo';
 
-/** Where the ambulance should be by now, from when it set off. There is no
- *  tracker in the vehicle, so every screen calls this an estimate. */
-export const tripPosition = (trip: Trip, org: Org, now: number): { spot: Spot; minutesLeft: number } => {
-  const minutes = travelMinutes(roadKm(trip, org));
+/** Where the ambulance should be by now. A driver who shares their position
+ *  gives the start of the drive; the rest is worked out from the road and the
+ *  clock, so every screen calls this an estimate. */
+export const tripPosition = (trip: Trip, org: Org | undefined, now: number, shift?: Pick<Shift, 'lat' | 'lng'>): { spot: Spot; minutesLeft: number } => {
+  const pickup = { lat: trip.lat, lng: trip.lng };
+  const base = shift ? { lat: shift.lat, lng: shift.lng } : org ? { lat: org.lat, lng: org.lng } : pickup;
+  const goal = { lat: trip.toLat, lng: trip.toLng };
+  const [from, to] = trip.status === 'coming' ? [base, pickup] : [pickup, goal];
+  if (trip.status !== 'coming' && trip.status !== 'riding') return { spot: trip.status === 'done' ? goal : trip.status === 'arrived' ? pickup : base, minutesLeft: 0 };
+  const minutes = travelMinutes(roadKm(from, to));
   const passed = Math.min(0.95, Math.max(0, (now - trip.since) / 60_000 / minutes));
-  const mix = (from: Spot, to: Spot): Spot => ({ lat: from.lat + (to.lat - from.lat) * passed, lng: from.lng + (to.lng - from.lng) * passed });
-  if (trip.status === 'coming') return { spot: mix(org, trip), minutesLeft: Math.max(1, Math.round(minutes * (1 - passed))) };
-  if (trip.status === 'riding') return { spot: mix(trip, org), minutesLeft: Math.max(1, Math.round(minutes * (1 - passed))) };
-  return { spot: trip.status === 'done' ? org : trip.status === 'arrived' ? trip : org, minutesLeft: 0 };
+  return { spot: { lat: from.lat + (to.lat - from.lat) * passed, lng: from.lng + (to.lng - from.lng) * passed }, minutesLeft: Math.max(1, Math.round(minutes * (1 - passed))) };
 };

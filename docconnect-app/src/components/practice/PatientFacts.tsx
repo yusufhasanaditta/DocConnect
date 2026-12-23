@@ -24,7 +24,7 @@ const PatientFacts = ({ visit }: { visit: Visit }) => {
     <aside className="consult-side">
       <section className="c-card">
         <h2 className="c-h2">{t('About the patient', 'রোগী সম্পর্কে')}</h2>
-        {about ? <p>{n(new Date().getFullYear() - about.birthYear)} {t('years', 'বছর')}, {p(SEX[about.sex])}{about.blood ? `, ${about.blood}` : ''}</p> : null}
+        {about ? <p>{about.birthYear ? `${n(new Date().getFullYear() - about.birthYear)} ${t('years', 'বছর')}, ` : ''}{p(SEX[about.sex])}{about.blood ? `, ${about.blood}` : ''}</p> : null}
         {person ? (
           <>
             <p><strong>{t('Allergies', 'অ্যালার্জি')}:</strong> {person.allergies.map((a) => p(ALLERGIES[a].name)).join(', ') || t('none noted', 'কিছু নেই')}</p>

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
 import { TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
+import ChamberToday from '../../components/practice/ChamberToday';
 import ChamberSheet from '../../components/practice/ChamberSheet';
 import { AREAS, AREA_IDS, type AreaId } from '../../data/careData';
 import { useCare } from '../../context/careContext';
@@ -34,13 +35,14 @@ const Chambers = () => {
   const openClinic = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (await act({ type: 'org.clinic', name: String(f.get('name')), area: String(f.get('area')) as AreaId })) setOpening(false);
+    if (await act({ type: 'org.clinic', name: String(f.get('name')), area: String(f.get('area')) as AreaId, regNo: String(f.get('regNo')) })) setOpening(false);
   };
 
   return (
     <div className="screen">
       <TopBar title={t('My chambers', 'আমার চেম্বার')} right={<button type="button" className="icon-btn" onClick={() => setEditing('new')} aria-label={t('Add a chamber', 'চেম্বার যোগ করুন')}><Plus size={22} /></button>} />
       <div className="screen-pad work-page">
+        <ChamberToday />
         {invites.map((o) => (
           <section key={o.id} className="queue-card">
             <h2>{o.name} {t('invites you to sit there', 'আপনাকে বসতে আমন্ত্রণ জানিয়েছে')}</h2>
@@ -66,20 +68,21 @@ const Chambers = () => {
           })}
         </div>
         <section className="c-card">
-          {own ? <Link to="/app/clinic" className="c-link-row"><Building2 size={20} aria-hidden="true" /><span><strong>{own.name}</strong><small>{t('Your clinic: desk, staff and billing', 'আপনার ক্লিনিক: ডেস্ক, কর্মী ও বিলিং')}</small></span></Link>
+          {own ? <Link to="/app/clinic" className="c-link-row"><Building2 size={20} aria-hidden="true" /><span><strong>{own.name}</strong><small>{t('Your clinic: second doctor, assistant doctor, desk and billing', 'আপনার ক্লিনিক: দ্বিতীয় ডাক্তার, সহকারী ডাক্তার, ডেস্ক ও বিলিং')}</small></span></Link>
             : <button type="button" className="c-link-row" onClick={() => setOpening(true)}><Building2 size={20} aria-hidden="true" /><span><strong>{t('Open my own clinic', 'নিজের ক্লিনিক খুলুন')}</strong><small>{t('Add a receptionist and grow from there. Free for one doctor.', 'রিসেপশনিস্ট যোগ করুন, পরে বড় করুন। একজন ডাক্তারের জন্য ফ্রি।')}</small></span></button>}
         </section>
       </div>
       {editing ? <ChamberSheet chamber={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} /> : null}
       {leaving ? (
         <Sheet title={t('Take a day off', 'ছুটি নিন')} onClose={() => setLeaving(undefined)} footer={<button type="submit" form="leave" className="c-btn c-btn--primary c-btn--block">{t('Close that day', 'ওই দিন বন্ধ রাখুন')}</button>}>
-          <form id="leave" className="c-form" onSubmit={addLeave}><label className="c-field"><span>{t('Date', 'তারিখ')}</span><input className="form-input" type="date" name="date" min={today} required /></label><p className="c-hint">{t('New bookings stop for that day. Visits already booked stay, so message those patients.', 'ওই দিন নতুন বুকিং বন্ধ হবে। আগের বুকিং থেকে যাবে, তাই রোগীদের জানিয়ে দিন।')}</p></form>
+          <form id="leave" className="c-form" onSubmit={addLeave}><label className="c-field"><span>{t('Date', 'তারিখ')}</span><input className="form-input" type="date" name="date" min={today} required /></label><p className="c-hint">{t('New bookings stop for that day. Visits already booked stay, so send those patients a note.', 'ওই দিন নতুন বুকিং বন্ধ হবে। আগের বুকিং থেকে যাবে, তাই রোগীদের জানিয়ে দিন।')}</p></form>
         </Sheet>
       ) : null}
       {opening ? (
         <Sheet title={t('Open my own clinic', 'নিজের ক্লিনিক খুলুন')} onClose={() => setOpening(false)} footer={<button type="submit" form="clinic" className="c-btn c-btn--primary c-btn--block">{t('Create the clinic', 'ক্লিনিক তৈরি করুন')}</button>}>
           <form id="clinic" className="c-form" onSubmit={openClinic}>
             <label className="c-field"><span>{t('Clinic name', 'ক্লিনিকের নাম')}</span><input className="form-input" name="name" required maxLength={80} /></label>
+            <label className="c-field"><span>{t('BMDC or registration number', 'বিএমডিসি বা নিবন্ধন নম্বর')}</span><input className="form-input" name="regNo" required minLength={4} maxLength={40} /></label>
             <label className="c-field"><span>{t('Area', 'এলাকা')}</span><select className="form-input" name="area">{AREA_IDS.map((a) => <option key={a} value={a}>{p(AREAS[a].name)}</option>)}</select></label>
             <p className="c-hint">{t('A DocConnect admin checks a new clinic before patients can book there.', 'রোগীরা বুক করার আগে ডককানেক্ট অ্যাডমিন নতুন ক্লিনিক যাচাই করেন।')}</p>
           </form>

@@ -7,4 +7,8 @@
 @import '../pages/care/Care.css';
 @import '../components/health/Health.css';
 @import '../components/practice/Practice.css';
+@import '../components/practice/Rounds.css';
 @import '../components/ops/Ops.css';
+@import '../pages/care/Patient.css';
+@import '../components/places/Places.css';
+@import '../components/ride/Ride.css';

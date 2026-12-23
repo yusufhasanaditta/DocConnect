@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Building2, CalendarClock, MapPin, MessageCircle, Navigation, Star } from 'lucide-react';
+import { Building2, CalendarClock, MapPin, Navigation, Star } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Bmdc, DoctorChip, DoctorPhoto, DoctorRating, FollowButton, VideoChip } from '../../components/care/CareBits';
 import { Soonest } from '../../components/care/CareCards';
@@ -126,7 +126,6 @@ const CareDoctorPage = () => {
       </div>
       <div className="care-bar">
         <div className="care-bar-info"><strong>{money(doctor.fee)}</strong><span><Soonest doctor={doctor} /></span></div>
-        <button type="button" className="c-btn c-btn--soft c-btn--icon" aria-label={t('Send a message', 'বার্তা পাঠান')} onClick={() => navigate(`/care/chat/${doctor.id}`)}><MessageCircle size={20} /></button>
         <button type="button" className="c-btn c-btn--primary" disabled={onLeave} onClick={() => navigate(`/care/book/${doctor.id}`)}>{onLeave ? t('On leave', 'ছুটিতে') : t('Book a visit', 'ভিজিট বুক করুন')}</button>
       </div>
     </>

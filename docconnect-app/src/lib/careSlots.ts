@@ -1,5 +1,5 @@
 /** When someone sits. Doctors and each of their chambers both have these. */
-export interface Hours { days: number[]; start: string; end: string; step: number; leave?: string[]; open?: boolean; limit?: number }
+export interface Hours { days: number[]; start: string; end: string; step: number; leave?: string[]; open?: boolean; limit?: number; extra?: Record<string, number> }
 /** A chamber knows its doctor by doctorId, a doctor by id. */
 export type Sitting = Hours & { id: string; doctorId?: string };
 
@@ -18,11 +18,14 @@ const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${S
 
 export const BOOKING_DAYS = 14;
 
+/** When the doctor leaves that day, with any time added to it. */
+export const closingOn = (d: Hours, date: string) => clock(Math.min(23 * 60 + 59, minutes(d.end) + (d.extra?.[date] ?? 0)));
+
 /** Every slot of a doctor's day, whether free or not. */
 export const slotsOn = (d: Hours, date: string): string[] => {
   if (d.open === false || d.leave?.includes(date) || !d.days.includes(weekdayOf(date))) return [];
   const from = minutes(d.start);
-  const count = Math.floor((minutes(d.end) - from) / d.step);
+  const count = Math.floor((minutes(closingOn(d, date)) - from) / d.step);
   return Array.from({ length: count }, (_, i) => clock(from + i * d.step));
 };
 
