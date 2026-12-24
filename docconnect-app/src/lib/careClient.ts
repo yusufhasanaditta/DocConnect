@@ -55,10 +55,22 @@ const readLocal = (): CareState => {
   }
 };
 
+/** Which sample job this tab is trying, so a refresh does not swap it for the
+ *  admin's. Only a staff id is kept, and only until the tab closes. */
+const JOB_KEY = 'docconnect.sample.job';
+const savedJob = (state: CareState) => {
+  try {
+    const found = state.staff.find((x) => x.active && x.id === sessionStorage.getItem(JOB_KEY));
+    return found && { id: found.id, role: 'staff' as const, name: found.name };
+  } catch { return undefined; }
+};
+const saveJob = (id: string) => { try { sessionStorage.setItem(JOB_KEY, id); } catch { /* Storage blocked: lasts until a refresh. */ } };
+
 const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection => {
-  let me = demoPerson(side);
   const channel = new BroadcastChannel(KEY);
   let state = readLocal();
+  let me = (side === 'staff' && savedJob(state)) || demoPerson(side);
+  const become = (next: typeof me) => { me = next; if (side === 'staff') saveJob(me.id); };
   /** Nothing worth telling a new tab until something has happened here. */
   let changed = false;
 
@@ -102,7 +114,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       // No server means no real accounts. A sample sign-in name still works, so
       // each job can be tried the way its owner would sign in.
       const sample = path === 'login' && 'user' in body ? staffByName(state, String(body.user)) ?? state.staff.find((x) => x.active && x.username === String(body.user).trim().toLowerCase()) : undefined;
-      if (sample) { me = { id: sample.id, role: 'staff', name: sample.name }; onView(viewFor(state, me)); return viewFor(state, me); }
+      if (sample) { become({ id: sample.id, role: 'staff', name: sample.name }); onView(viewFor(state, me)); return viewFor(state, me); }
       if (path === 'login' && 'user' in body) throw new CareError('wrong_login');
       if (path === 'org' && side === 'staff') {
         const clock = { now: Date.now(), id: newId };
@@ -110,13 +122,14 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
         const org = newOrg(clock, state, { name: f.name, kind: f.kind as OrgKind, area: f.area, regNo: f.regNo, modules: f.modules });
         const id = newId();
         const name = String(f.owner).trim().slice(0, 60);
-        me = { id, role: 'staff', name };
+        become({ id, role: 'staff', name });
         publish({ ...state, orgs: [...state.orgs, org], staff: [...state.staff, { id, orgId: org.id, name, job: 'admin', areas: JOBS.admin.areas, active: true, username: `admin@${org.domain}` }] });
         return viewFor(state, me);
       }
+      if (path === 'logout') { become(demoPerson(side)); onView(viewFor(state, me)); return viewFor(state, me); }
       if (path !== 'demo') throw new CareError('offline');
       if ('sample' in body) publish(addSampleHistory(state, me, Date.now(), newId));
-      else { me = demoPerson(side, 'as' in body ? body.as : undefined); onView(viewFor(state, me)); }
+      else { become(demoPerson(side, 'as' in body ? body.as : undefined)); onView(viewFor(state, me)); }
       return viewFor(state, me);
     },
     addStaff: async ({ name, job, username }) => {
