@@ -15,6 +15,10 @@ const SPECIALIZATIONS = [
 const Step1 = () => {
   const navigate = useNavigate();
   const [specializations, setSpecializations] = useState<string[]>(['Cardiologist']);
+  const [bmdc, setBmdc] = useState('');
+  const [error, setError] = useState('');
+  // A shape check only. Nobody is called verified until a person has looked it up.
+  const next = () => (/^[AD]?-?\d{3,7}$/i.test(bmdc.trim()) ? navigate('../step2') : setError('Enter your BMDC number, for example A-12345. An account cannot be opened without it.'));
 
   const toggle = (option: string) =>
     setSpecializations((prev) =>
@@ -34,7 +38,8 @@ const Step1 = () => {
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor="bmdc">BMDC Registration No.</label>
-        <input id="bmdc" type="text" className="form-input" placeholder="Enter your BMDC number" />
+        <input id="bmdc" type="text" className="form-input" placeholder="Enter your BMDC number" required value={bmdc} onChange={(e) => { setBmdc(e.target.value); setError(''); }} aria-invalid={Boolean(error)} aria-describedby={error ? 'bmdc-error' : undefined} />
+        {error ? <p id="bmdc-error" className="field-error" role="alert">{error}</p> : null}
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor="degrees">Degrees / Qualifications</label>
@@ -50,7 +55,7 @@ const Step1 = () => {
         />
       </div>
 
-      <WizardActions onSkip={() => navigate('../step2')} onNext={() => navigate('../step2')} />
+      <WizardActions onNext={next} />
     </div>
   );
 };
@@ -72,7 +77,7 @@ const Step2 = () => {
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor="email-ro">Email Address</label>
-        <input id="email-ro" type="email" className="form-input" defaultValue="farihana.islam@gmail.com" readOnly />
+        <input id="email-ro" type="email" className="form-input" defaultValue="farhana@example.com" readOnly />
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor="location">Current Location</label>

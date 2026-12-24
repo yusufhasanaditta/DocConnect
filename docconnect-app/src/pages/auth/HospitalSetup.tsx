@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import AvatarUpload from '../../components/AvatarUpload';
 import StepProgress from '../../components/StepProgress';
@@ -68,7 +69,12 @@ const Step2 = () => {
 
 const Step3 = () => {
   const navigate = useNavigate();
-  const finish = () => navigate('/auth/success', { state: { type: 'registration', accountType: 'hospital' } });
+  const [license, setLicense] = useState('');
+  const [error, setError] = useState('');
+  const finish = () => {
+    if (license.trim().length < 4) return setError('Enter the DGHS licence number. A hospital cannot be opened without it.');
+    navigate('/auth/success', { state: { type: 'registration', accountType: 'hospital' } });
+  };
 
   return (
     <div className="auth-screen page-transition">
@@ -77,7 +83,8 @@ const Step3 = () => {
 
       <div className="form-group">
         <label className="form-label" htmlFor="license">Registration / License Number</label>
-        <input id="license" type="text" className="form-input" placeholder="e.g. DGHS Registration No." />
+        <input id="license" type="text" className="form-input" placeholder="e.g. DGHS Registration No." required maxLength={40} value={license} onChange={(e) => { setLicense(e.target.value); setError(''); }} aria-invalid={Boolean(error)} aria-describedby={error ? 'license-error' : undefined} />
+        {error ? <p id="license-error" className="field-error" role="alert">{error}</p> : null}
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor="official-phone">Official Contact Number</label>
@@ -88,7 +95,7 @@ const Step3 = () => {
         <input id="official-email" type="email" className="form-input" placeholder="admin@hospital.com" />
       </div>
 
-      <WizardActions onSkip={finish} onNext={finish} nextLabel="Submit & Continue" />
+      <WizardActions onNext={finish} nextLabel="Submit & Continue" />
     </div>
   );
 };

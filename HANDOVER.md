@@ -10,7 +10,7 @@
 
 **DocConnect** connects patients, doctors and hospitals in Bangladesh. The
 patient side (`/care`, teal) works like a ride app: a map of who is free, book,
-follow the queue. The professional side (`/app`, `/hospital`, orange) is a
+follow the queue. The professional side (`/app`, `/hospital`) is a
 network for doctors and hospitals, built around:
 
 - **BMDC credential verification** (doctors) and trade/DGHS licence (hospitals)
@@ -50,9 +50,22 @@ Two kinds of data live side by side:
   under `docconnect.state.v1`. Shape and guards: `src/context/appState.ts`;
   hooks: `src/context/selectors.ts`.
 
-**Every doctor, hospital, bed count and review is invented.** Do not add real
-hospital or doctor names. Never write messages or patient details to
-localStorage; `careClient.ts` leaves them out on purpose.
+**Every doctor, patient, bed count, review and clinic workspace is invented.**
+The public directory is the exception: it lists real places.
+
+| File in `public/data` | What | Source |
+|---|---|---|
+| `hospitals.json` | 1,694 real hospitals in all 64 districts, 354 in Dhaka district | OpenStreetMap (ODbL), GOV.UK list of medical facilities (OGL v3) |
+| `pharmacies.json` | 1,561 real pharmacies | OpenStreetMap (ODbL) |
+| `districts.json` | District borders | geoBoundaries, BBS/OCHA (CC BY 3.0 IGO) |
+
+Only 75 hospitals and 71 pharmacies have a published number. **Never invent a
+number.** Places without one say so and offer directions. Keep the credits in the
+landing footer: the licences require them. Real places never get invented
+doctors, beds or reviews.
+
+Never write messages or patient details to localStorage; `careClient.ts` leaves
+them out on purpose, and `public/sw.js` never stores an API answer.
 
 | Phase | Status |
 |---|---|
@@ -69,6 +82,8 @@ localStorage; `careClient.ts` leaves them out on purpose.
 - The OTP is always `1234`
 - `DEMO=1` (set by `npm start`) lets anyone in as the sample doctor or hospital.
   **Never set it on a server with real people.**
+- Any sample staff name from `/desk/start` opens with any password of 8 or more
+  characters
 - Choosing "I am a Hospital / Clinic" at signup routes you to `/hospital`;
   "I am a Doctor" routes to `/app`
 
@@ -140,6 +155,19 @@ and no public API:
 node server/addUser.ts doctor <id from careData.ts> <01XXXXXXXXX>
 ```
 
+The platform admin is opened the same way. The command prints a one-time password;
+sign in with it at `/admin`:
+
+```bash
+node server/addUser.ts super owner <01XXXXXXXXX>
+```
+
+A clinic, hospital, pharmacy or ambulance service opens itself at
+`/desk/start?new=1` with its licence or BMDC number. It works at once, but patients
+only find it after an admin has looked the number up and pressed Approve at
+`/admin/tenants`. Its admin adds staff under People; each gets a name such as
+`aditya@popularhospital.com` and a first password shown once.
+
 Files the server imports run in Node without a build: use `.ts` in import paths,
 `import type`, and no enums.
 
@@ -200,6 +228,12 @@ from the left; wider screens only fade. `prefers-reduced-motion` disables it.
 
 **Never remove the `key`.** Without it the content swaps instantly and the page
 reads as broken.
+
+### 5.4b One set of colours
+
+Teal (`--primary-color`) is for actions everywhere. Orange (`--brand`) is only the
+logo, the compose button and the landing numbers. `src/styles/Modern.css` loads
+last and sets the shared surfaces, radii and tab bar.
 
 ### 5.5 CSS gotchas that have bitten us
 
@@ -267,6 +301,11 @@ The directory is already linked via `.vercel/project.json` to Vercel project
 `docconnect-app` under team `workteammeebostudio-9642s-projects`. **The project
 is not Git-connected** — pushing to GitHub does *not* auto-deploy. You must run
 the command.
+
+The live site has no server: `server/` needs a disk for its SQLite file, which
+Vercel functions do not have. Each visitor gets the sample data in their own
+browser. For real accounts, host `npm start` (without `DEMO`) on a machine with a
+disk, behind HTTPS with `SECURE_COOKIES=1`.
 
 `vercel.json` holds the SPA rewrite. Without it every deep link 404s: the
 static file server has no fallback, so `/app/jobs` works when reached by in-app
@@ -359,11 +398,14 @@ tracked file. Filter it out of any command output you paste:
 |---|---|
 | `/care` | Map, who is free, next visit |
 | `/care/search` · `/care/symptoms` | Search and filters · Symptom to specialty |
-| `/care/emergency` | Nearest hospital with a bed, call 999 |
+| `/care/emergency` | Call 999, tell the family, hospitals near you |
+| `/care/places` · `/nearby` | Real hospitals and pharmacies on a map; `/nearby` needs no account |
+| `/care/paper/:id` | A photographed prescription or report read into fields |
+| `/care/notes` | Notes a doctor sent. Patients cannot write to doctors |
 | `/care/doctor/:id` · `/care/hospital/:id` | Profiles |
 | `/care/book/:id` · `/care/visits` · `/care/visits/:id` | Book · Visits · Live queue |
 | `/care/call/:id` | Video room (own camera only, no call yet) |
-| `/care/feed` · `/care/messages` · `/care/chat/:id` · `/care/me` | Feed · Inbox · Account |
+| `/care/feed` · `/care/me` | Feed, posts from doctors and hospitals only · Account |
 
 Doctor and hospital screens on the same data: `/app/patients`,
 `/app/referrals`, `/app/safety`, `/hospital/live`.
@@ -383,11 +425,12 @@ server checks the same areas again.
 | (index) Today | everyone |
 | `front` · `screen` | desk |
 | `billing` | money |
+| `accounts` | books |
 | `lab` | lab, sign |
 | `pharmacy` · `ambulance` · `wards` | pharmacy · ambulance · care |
 | `people` · `setup` · `audit` | setup |
 
-`/desk/start` is staff sign-in and `/desk/start?new=1` opens a new clinic.
+`/drive` is the ambulance driver's own app. `/desk/start` is staff sign-in and `/desk/start?new=1` opens a new clinic.
 `/admin/tenants` approves and pauses clinics; it never shows patient records.
 
 ### Doctor app — `/app/*`
@@ -451,8 +494,7 @@ server checks the same areas again.
 8. **Payments.** bKash and card are recorded by hand. No gateway is connected.
 9. **Ambulance position** is estimated from distance and time; vehicles have no
    tracker.
-10. **`/admin` has no sign-in form.** The server already refuses clinic data to
-    anyone without a `super` account (`server/addUser.ts super`), but the page
-    needs a form before the demo mode is turned off.
+10. **Reading photographed papers** runs on the phone with Tesseract. It is fair
+    on print and weak on handwriting, so the person always checks the fields.
 11. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
    it renders as spaced-out letters, and the Pages link in it is dead (§7).

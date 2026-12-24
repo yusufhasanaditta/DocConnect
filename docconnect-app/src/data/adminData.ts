@@ -74,7 +74,7 @@ export const ADMIN_USERS: AdminUser[] = Array.from({ length: 64 }, (_, i) => {
   return {
     id: `u${i + 1}`,
     name, avatar: pick(r, AV),
-    email: `${name.split(' ')[1].toLowerCase()}.${name.split(' ')[2].toLowerCase()}@gmail.com`,
+    email: `${name.split(' ')[1].toLowerCase()}.${name.split(' ')[2].toLowerCase()}@example.com`,
     phone: `+880 1${int(r, 3, 9)}${int(r, 10, 99)} ${int(r, 100, 999)}${int(r, 100, 999)}`,
     specialty: pick(r, SPECIALTIES), city: pick(r, DIVISIONS),
     joined: isoDate(r), status, verified,

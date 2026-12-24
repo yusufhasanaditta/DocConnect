@@ -61,7 +61,7 @@ const ApplyJob = () => {
   };
   const [form, setForm] = useState({
     name: me.name,
-    email: 'farhana.islam@gmail.com',
+    email: 'farhana.islam@example.com',
     phone: '+880 1712 345678',
     location: 'Dhaka, Bangladesh',
     experience: '6 Years',
