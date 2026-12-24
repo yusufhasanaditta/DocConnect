@@ -312,18 +312,16 @@ static file server has no fallback, so `/app/jobs` works when reached by in-app
 navigation but breaks on refresh or when the URL is shared. `/assets/` is
 excluded so hashed bundles keep their real MIME types.
 
-### GitHub Pages — unavailable, do not try
+### GitHub Pages
 
-The API refuses with *"Your current plan does not support GitHub Pages for this
-repository."* Pages needs a **public** repo on the free plan, and this repo is
-private. The `yusufhasanaditta.github.io/DocConnect/` link in `MUST_READ.md` has
-never worked. A built `gh-pages` branch exists if the repo ever goes public;
-`npm run predeploy` builds it with `--base=/DocConnect/`.
+<https://yusufhasanaditta.github.io/DocConnect/> serves the `gh-pages` branch;
+`npm run predeploy` builds it with `--base=/DocConnect/`. Pages needs a
+**public** repo on the free plan.
 
 ### Repository
 
-<https://github.com/yusufhasanaditta/DocConnect> — **private, and must stay
-private.** Only the built site is public; the source is not.
+<https://github.com/yusufhasanaditta/DocConnect> — public. Never commit
+secrets or real patient data.
 
 ---
 
@@ -497,4 +495,4 @@ server checks the same areas again.
 10. **Reading photographed papers** runs on the phone with Tesseract. It is fair
     on print and weak on handwriting, so the person always checks the fields.
 11. **Fix the UTF-16 corruption** in `MUST_READ.md`'s "Project Links" section —
-   it renders as spaced-out letters, and the Pages link in it is dead (§7).
+   it renders as spaced-out letters.

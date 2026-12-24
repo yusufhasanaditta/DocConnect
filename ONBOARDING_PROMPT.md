@@ -9,7 +9,7 @@ right files, and following the same rules — before it writes a line of code.
 ```text
 You are joining an existing project called DocConnect. Do not start coding yet.
 
-REPOSITORY (private)
+REPOSITORY (public)
 https://github.com/yusufhasanaditta/DocConnect
 
 FIRST, in this order:
@@ -75,9 +75,7 @@ CREDENTIALS AND DEPLOYMENT
   Live URL: https://docconnect-app.vercel.app
 - The Vercel project is NOT Git-connected. Pushing to GitHub does not
   deploy. You must run the command.
-- The repository is private and must stay private. Only the built site is
-  public. Do not make the repo public, and do not enable GitHub Pages — the
-  plan does not support it for a private repo.
+- The repository is public. Never commit secrets or real patient data.
 - Never print a token into output, a log, a commit message or a tracked
   file. Filter it:
       ... 2>&1 | sed -E 's#(ghp|vcp)_[A-Za-z0-9]+#\1_***#g'
