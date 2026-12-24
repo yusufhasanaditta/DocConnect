@@ -28,7 +28,7 @@ const RolePick = () => {
       {isSample ? (
         <label className="c-field"><span>{t('Sample staff: work as', 'নমুনা কর্মী: যাঁর কাজ দেখবেন')}</span>
           <select className="form-input" value={view.me.id} onChange={(e) => swap(e.target.value)}>
-            {DEMO_STAFF.filter((x) => x.orgId !== mine?.id || jobsFor(mine, true).includes(x.job)).map((x) => <option key={x.id} value={x.id}>{x.id === 'seed-s-aditya' || x.id === 'seed-s-parvin' || x.id === 'seed-s-moushumi' ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.name}</option>)}
+            {DEMO_STAFF.filter((x) => mine && x.orgId === mine.id && jobsFor(mine, true).includes(x.job)).map((x) => <option key={x.id} value={x.id}>{x.id === 'seed-s-aditya' || x.id === 'seed-s-parvin' || x.id === 'seed-s-moushumi' ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.name}</option>)}
           </select>
         </label>
       ) : <><details><summary>{t('Change my password', 'পাসওয়ার্ড বদলান')}</summary><PasswordForm /></details><button type="button" className="c-btn c-btn--soft" onClick={leave}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button></>}

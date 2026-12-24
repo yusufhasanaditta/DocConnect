@@ -35,7 +35,7 @@ const QueueScreen = () => {
   });
   const desks: Row[] = (Object.keys(DESK_NAME) as TokenDesk[]).flatMap((desk) => {
     const list = view.tokens.filter((x) => x.orgId === org.id && x.desk === desk);
-    if (!list.length) return [];
+    if (!list.length || (desk !== 'reception' && !org.modules.includes(desk))) return [];
     const waiting = list.filter((x) => x.status === 'waiting').sort(byTurn);
     const now = list.filter((x) => x.status === 'serving').sort((a, b) => b.calledAt - a.calledAt);
     return [{ id: desk, name: DESK_NAME[desk], room: now[0]?.counter ? `${t('counter', 'কাউন্টার')} ${now[0].counter}` : '', now: now.slice(0, 1).map((x) => x.no), next: waiting.slice(0, 4).map((x) => x.no), left: waiting.length, delay: 0, calledAt: now[0]?.calledAt ?? 0 }];
@@ -74,7 +74,7 @@ const QueueScreen = () => {
         {rows.map((r) => (
           <section key={r.id} className="board-card">
             <h2>{p(r.name)}</h2>
-            <p className="board-room">{r.room || t('Ask the desk for the room', 'রুম জানতে ডেস্কে বলুন')}</p>
+            <p className="board-room">{r.room || (r.id in DESK_NAME ? t('At the counter', 'কাউন্টারে') : t('Ask the desk for the room', 'রুম জানতে ডেস্কে বলুন'))}</p>
             <p>{t('Now', 'এখন')}</p>
             <b key={`${r.now[0] ?? 0}${r.calledAt}`} className="is-new">{r.now[0] ? n(r.now[0]) : '-'}</b>
             {r.delay ? <p className="board-late">{t(`About ${r.delay} minutes late`, `প্রায় ${n(r.delay)} মিনিট দেরি`)}</p> : null}

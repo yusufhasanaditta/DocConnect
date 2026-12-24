@@ -107,7 +107,8 @@ test('each side can only do its own work', async () => {
   assert.equal((await patient.post('act', { type: 'beds.set', beds })).status, 403);
   assert.equal((await hospital.post('act', { type: 'beds.set', beds: { ...beds, icuFree: 11 } })).status, 400);
   assert.equal((await hospital.post('act', { type: 'beds.set', beds })).status, 200);
-  assert.equal((await patient.view()).beds.greenlife.icuFree, 1);
+  // Nodi has wards, so its free beds are counted, whatever is typed.
+  assert.deepEqual([(await patient.view()).beds.greenlife.icuTotal, (await patient.view()).beds.greenlife.icuFree], [12, 10]);
   assert.equal((await patient.post('act', { type: 'queue.next', date: '2026-01-01' })).status, 403);
   assert.equal((await doctor.post('act', { type: 'message.send', patientId: 'stranger', text: 'hi' })).status, 403);
   await doctor.post('act', { type: 'alert.raise', hospitalId: 'greenlife', place: 'Ward 4' });

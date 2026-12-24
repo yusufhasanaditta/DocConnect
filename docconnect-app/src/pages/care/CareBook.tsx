@@ -107,7 +107,7 @@ const CareBook = () => {
 
           <fieldset className="rides">
             <legend className="c-h2">{t('Where', 'কোথায়')}</legend>
-            {chambers.map((c) => option('chamber', c.id, MapPin, p(chamberName(c)), `${n(kmLabel(roadKm(here, c)))} ${t('km', 'কিমি')}, ${time(c.start)} ${t('to', 'থেকে')} ${time(c.end)}`, c.fee))}
+            {chambers.map((c) => option('chamber', c.id, MapPin, p(chamberName(c)), `${n(kmLabel(roadKm(here, c)))} ${t('km', 'কিমি')}, ${time(c.start)} ${t('to', 'থেকে')} ${time(c.end)}${c.room ? `, ${n(c.room)}` : ''}`, c.fee))}
             {doctor.videoFee ? option('video', '', Video, t('By video', 'ভিডিওতে'), t('From home, no travel', 'বাসা থেকে, যাতায়াত ছাড়া'), doctor.videoFee) : null}
           </fieldset>
 

@@ -70,6 +70,7 @@ const CareHome = () => {
         </header>
 
         <div className="hub-body">
+          <MyNow />
           <nav className="hub-tiles" aria-label={t('Services', 'সেবা')}>
             <Link to="/care/search" className="hub-tile hub-tile--doctor"><Stethoscope size={30} aria-hidden="true" /><strong>{t('Book a doctor', 'ডাক্তার বুক করুন')}</strong><small>{t(`${freeNow} free now`, `এখন ${n(freeNow)} জন ফাঁকা`)}</small></Link>
             <Link to="/care/symptoms" className="hub-tile hub-tile--which"><UserRound size={30} aria-hidden="true" /><strong>{t('Which doctor?', 'কোন ডাক্তার?')}</strong><small>{t('Start from the problem', 'সমস্যা দিয়ে শুরু')}</small></Link>
@@ -78,7 +79,6 @@ const CareHome = () => {
           </nav>
           <nav className="hub-row" aria-label={t('More services', 'আরও সেবা')}>{small.map(({ to, Icon, label }) => <Link key={label} to={to}><span><Icon size={23} aria-hidden="true" /></span>{label}</Link>)}</nav>
 
-          <MyNow />
           <NextVisitCard />
           {next && nextDrug ? <Link to="/care/health" className="hub-dose"><Pill size={22} aria-hidden="true" /><span><strong>{drugName(nextDrug)}</strong><small>{time(next.time)}, {t(`${taken} of ${doses.length} taken today`, `আজ ${n(doses.length)}টির ${n(taken)}টি খাওয়া হয়েছে`)}</small></span><ChevronRight size={20} aria-hidden="true" /></Link> : null}
 

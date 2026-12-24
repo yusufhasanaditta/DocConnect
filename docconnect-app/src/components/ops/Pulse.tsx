@@ -8,7 +8,7 @@ import { bedState, dueOf, holdsNow } from '../../lib/bedRules';
 import { dhakaDate, plusDays } from '../../lib/careSlots';
 import { kept } from '../../lib/clinicText';
 import { BarChart, Donut, RankBars } from '../charts/Charts';
-import { BILL_KIND } from './bills';
+import { incomeBy } from './bills';
 import type { Bill } from '../../lib/clinicTypes';
 
 /** The owner's view of the whole place: this week or month beside the one
@@ -42,7 +42,7 @@ const Pulse = () => {
   const team = view.workers.filter((w) => w.orgId === org.id && !w.left);
   const marked = team.filter((w) => w.here?.[today]);
   const dates = Array.from({ length: days }, (_, i) => plusDays(from, i));
-  const byPart = (Object.keys(BILL_KIND) as Bill['kind'][]).map((k) => ({ name: p(BILL_KIND[k]), value: sum(bills.filter((b) => b.kind === k && isNow(dhakaDate(b.at)))) })).filter((x) => x.value);
+  const byPart = incomeBy(bills.filter((b) => isNow(dhakaDate(b.at))), org, kept).map((x) => ({ name: p(x.name), value: x.value }));
   const byDept = [...seen.filter((v) => isNow(v.date)).reduce((m, v) => { const name = p(SPECIALTIES[careDoctor(v.doctorId)!.specialty]); return m.set(name, (m.get(name) ?? 0) + 1); }, new Map<string, number>())].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   const seesMoney = can('money', 'books');
   const tiles = [

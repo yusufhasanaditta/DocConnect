@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { Chip } from '../../components/care/CareBits';
 import Sheet from '../../components/doctor/Sheet';
-import { BILL_KIND } from '../../components/ops/bills';
+import { incomeBy } from '../../components/ops/bills';
 import BillSheet from '../../components/ops/BillSheet';
 import OpsPage from '../../components/ops/OpsPage';
 import Payroll from '../../components/ops/Payroll';
@@ -12,7 +12,6 @@ import { useOps } from '../../hooks/useOps';
 import { dhakaDate, plusDays } from '../../lib/careSlots';
 import { dueOf } from '../../lib/bedRules';
 import { kept } from '../../lib/clinicText';
-import type { Bill } from '../../lib/clinicTypes';
 import { downloadText, toCsv } from '../../lib/download';
 
 /** The accountant's month: money in, money out, what is still owed. */
@@ -35,8 +34,8 @@ const Accounts = () => {
   const wages = sum(spent.filter((x) => x.kind === 'salary').map((x) => x.amount));
   const dues = all.filter(dueOf).sort((a, b) => a.at - b.at);
   const refunds = bills.filter((b) => b.refunded);
-  const byKind = (Object.keys(BILL_KIND) as Bill['kind'][]).map((k) => [k, sum(bills.filter((b) => b.kind === k).map(kept))] as const).filter(([, x]) => x);
-  const top = Math.max(1, ...byKind.map(([, x]) => x));
+  const byKind = incomeBy(bills, org, kept);
+  const top = Math.max(1, ...byKind.map((x) => x.value));
   const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -59,7 +58,7 @@ const Accounts = () => {
       <div className="ops-split">
         <div className="c-form">
           <DayBars title={t('Money in, last 14 days', 'আয়, গত ১৪ দিন')} rows={Array.from({ length: 14 }, (_, i) => { const date = plusDays(today, i - 13); return { date, value: sum(all.filter((b) => dhakaDate(b.at) === date).map(kept)) }; })} show={money} />
-          {byKind.length ? <section className="c-card chart-card"><h2 className="c-h2">{t('Where it came from', 'কোথা থেকে এসেছে')}</h2><ul className="rank">{byKind.map(([k, x]) => <li key={k}><span>{p(BILL_KIND[k])}</span><b>{money(x)}</b><i style={{ '--w': x / top } as React.CSSProperties} /></li>)}</ul></section> : null}
+          {byKind.length ? <section className="c-card chart-card"><h2 className="c-h2">{t('Where it came from', 'কোথা থেকে এসেছে')}</h2><ul className="rank">{byKind.map((x) => <li key={x.id}><span>{p(x.name)}</span><b>{money(x.value)}</b><i style={{ '--w': x.value / top } as React.CSSProperties} /></li>)}</ul></section> : null}
         </div>
         <section className="c-form">
           <button type="button" className="c-btn c-btn--soft" onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" /> {t('Write down an expense', 'খরচ লিখুন')}</button>

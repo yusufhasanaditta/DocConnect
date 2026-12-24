@@ -10,16 +10,16 @@ const nextFreeDay = (ch: Chamber, taken: string[]) => { for (let i = 1; i < 14; 
 
 test('3: each prescription carries the chamber it was written in', async () => {
   const [doctor, admin] = [await demo('doctor'), await demo('hospital')];
-  await admin.ok({ type: 'room.assign', chamberId: 'farhana-greenlife', room: 'Room 201' });
+  await admin.ok({ type: 'room.assign', chamberId: 'farhana-greenlife', room: 'Room 202' });
   const { rx } = await consult('Place One');
-  assert.deepEqual([rx.place?.name, rx.place?.room, rx.orgId], ['Nodi General Hospital', 'Room 201', 'greenlife']);
+  assert.deepEqual([rx.place?.name, rx.place?.room, rx.orgId], ['Nodi General Hospital', 'Room 202', 'greenlife']);
   const own = (await doctor.view()).visits.find((v) => v.chamberId === 'farhana-main' && v.status === 'booked')!;
   await doctor.ok({ type: 'queue.next', date: own.date, chamberId: own.chamberId, visitId: own.id });
   const second = (await doctor.ok({ ...RX, tests: [], visitId: own.id })).rxs.find((r) => r.visitId === own.id)!;
   assert.equal(second.place?.chamberId, 'farhana-main');
   // Moving room later does not touch the paper already written.
-  await admin.ok({ type: 'room.assign', chamberId: 'farhana-greenlife', room: 'Room 202' });
-  assert.equal((await doctor.view()).rxs.find((r) => r.id === rx.id)!.place?.room, 'Room 201');
+  await admin.ok({ type: 'room.assign', chamberId: 'farhana-greenlife', room: 'Room 101' });
+  assert.equal((await doctor.view()).rxs.find((r) => r.id === rx.id)!.place?.room, 'Room 202');
 });
 
 test('4: a pinned medicine keeps its own defaults, for that doctor only', async () => {

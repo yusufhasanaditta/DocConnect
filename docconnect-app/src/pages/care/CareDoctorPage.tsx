@@ -115,7 +115,7 @@ const CareDoctorPage = () => {
                 {chambers.slice(1).map((c) => (
                   <Link key={c.id} to={`/care/book/${doctor.id}?at=${c.id}`} className="c-link-row">
                     <MapPin size={20} aria-hidden="true" />
-                    <span><strong>{p(chamberName(c))}</strong><small>{c.days.map((d) => dateOf(WEEK[d], { weekday: 'short' })).join(', ')}, {time(c.start)} {t('to', 'থেকে')} {time(c.end)}</small></span>
+                    <span><strong>{p(chamberName(c))}</strong><small>{c.days.map((d) => dateOf(WEEK[d], { weekday: 'short' })).join(', ')}, {time(c.start)} {t('to', 'থেকে')} {time(c.end)}{c.room ? `, ${n(c.room)}` : ''}</small></span>
                     <b>{money(c.fee)}</b>
                   </Link>
                 ))}

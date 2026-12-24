@@ -81,7 +81,7 @@ const CareHospitalPage = () => {
             <p className="c-inline"><MapPin size={16} aria-hidden="true" /> {n(kmLabel(km))} {t('km', 'কিমি')}, {t(`about ${travelMinutes(km)} min`, `প্রায় ${n(travelMinutes(km))} মিনিট`)}</p>
             <a className="c-btn c-btn--soft c-btn--block" href={directionsUrl(hospital)} target="_blank" rel="noreferrer"><Navigation size={16} aria-hidden="true" /> {t('Directions', 'পথ দেখুন')}</a>
             <h2>{t('Services', 'সেবা')}</h2>
-            <ul className="service-list">{hospital.services.map((s) => <li key={s[0]}>{p(s)}</li>)}</ul>
+            <ul className="service-list">{hospital.services.filter((s) => (s[0] !== 'Pharmacy' || has('pharmacy')) && (s[0] !== 'Lab and X-ray' || has('lab'))).map((s) => <li key={s[0]}>{p(s)}</li>)}</ul>
           </section>
         </aside>
       </div>

@@ -24,7 +24,7 @@ const hospitalOrg = (h: CareHospital, now: number): Org => ({
   regNo: `DEMO-H-${h.id.toUpperCase()}`, domain: h.id === NODI ? 'nodihospital.com' : domainOf(h.name[0]),
   id: h.id, name: h.name[0], tagline: '', kind: 'hospital', area: h.area, lat: h.lat, lng: h.lng, tone: h.id === NODI ? 'blue' : 'teal', plan: 'hospital', state: 'active', ownerId: '',
   modules: [...MODULE_IDS], doctors: CARE_DOCTORS.filter((d) => d.hospitals.includes(h.id)).map((d) => d.id), invites: [],
-  departments: h.departments.map((d) => SPECIALTIES[d][0]), rooms: ['Room 101', 'Room 102', 'Room 201', 'Room 202'],
+  departments: h.departments.map((d) => SPECIALTIES[d][0]), rooms: ROOMS,
   services: [service('reg', 'Registration', 50), service('dress', 'Wound dressing', 300), service('inj', 'Injection', 100), service('ecg', 'ECG', 400), service('nebu', 'Nebulisation', 250), service('er', 'Emergency visit', 500)],
   since: now - 200 * DAY,
 });
@@ -40,6 +40,7 @@ const seedOrgs = (now: number): Org[] => {
   ];
 };
 
+const ROOMS = ['Room 101', 'Room 102', 'Room 201', 'Room 202'];
 const seedChambers = (): Chamber[] => CARE_DOCTORS.flatMap((d) => {
   const place = { doctorId: d.id, limit: 0, leave: [], extra: {}, open: true };
   const main: Chamber = { ...place, id: mainChamber(d.id), orgId: d.id === 'farhana' ? OWN_CLINIC : '', name: d.chamber[0], nameBn: d.chamber[1], area: d.area, lat: d.lat, lng: d.lng, fee: d.fee, days: d.days, start: d.start, end: d.end, step: d.step };
@@ -51,7 +52,7 @@ const seedChambers = (): Chamber[] => CARE_DOCTORS.flatMap((d) => {
   if (!free.length && !morning && !evening) return [main];
   const days = morning || evening ? [0, 2, 4] : free.slice(0, 3);
   const [start, end] = evening ? ['17:00', '20:00'] : ['10:00', '13:00'];
-  return [main, { ...place, id: `${d.id}-${h.id}`, orgId: h.id, name: h.name[0], nameBn: h.name[1], area: h.area, lat: h.lat, lng: h.lng, fee: Math.round((d.fee * 0.8) / 50) * 50, days, start, end, step: 15 }];
+  return [main, { ...place, id: `${d.id}-${h.id}`, orgId: h.id, name: h.name[0], nameBn: h.name[1], area: h.area, lat: h.lat, lng: h.lng, fee: Math.round((d.fee * 0.8) / 50) * 50, days, start, end, step: 15, room: ROOMS[CARE_DOCTORS.filter((x) => x.hospitals[0] === h.id).indexOf(d) % ROOMS.length] }];
 });
 
 const STAFF: [id: string, org: string, name: string, job: Job][] = [

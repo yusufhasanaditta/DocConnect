@@ -7,6 +7,7 @@ import { personKey } from './person.ts';
 import { CareError, count, fail, newCode, oneOf, some, text, type Clock } from './careRules.ts';
 import { dhakaDate, inLine, mainChamber, queueKey, slotKey } from './careSlots.ts';
 import type { Actor, CareAction, CareState, CareView, DoctorStatus, Referral, ReferralStep, Visit } from './careTypes.ts';
+import { publicBeds } from './bedRules.ts';
 import { clinicPatch, isClinicAction, postOf } from './clinicEngine.ts';
 import { clinicViewFor, isOpenTo, seesVisit } from './clinicView.ts';
 
@@ -235,7 +236,7 @@ export const viewFor = (s: CareState, me: Actor, now = Date.now()): CareView => 
     ...clinicViewFor(s, me, now),
     me,
     presence: s.presence,
-    beds: s.beds,
+    beds: publicBeds(s),
     visits: s.visits.filter((v) => mine(v) || atWork(v)),
     queues,
     messages: s.messages.filter(mine),
