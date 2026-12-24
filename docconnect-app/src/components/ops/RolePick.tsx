@@ -7,7 +7,7 @@ import { useToast } from '../../hooks/useToast';
 import { errorText } from '../../lib/careErrors';
 import { DEMO_STAFF } from '../../lib/clinicSeed';
 import { PasswordForm } from '../account/PasswordGate';
-import { homeOf } from './opsNav';
+import { homeOf, jobsFor } from './opsNav';
 import { LangToggle, ThemeToggle } from '../care/PrefToggles';
 
 /** Language, colours, and who you are. Sample staff can swap jobs to see what
@@ -17,6 +17,7 @@ const RolePick = () => {
   const { view, auth } = useCare();
   const toast = useToast();
   const navigate = useNavigate();
+  const mine = view.orgs.find((o) => o.id === view.post?.orgId);
   const isSample = DEMO_STAFF.some((x) => x.id === view.me.id);
   const swap = async (id: string) => {
     try { const next = await auth('demo', { as: id }); navigate(homeOf(next?.post?.job)); } catch (e) { toast(p(errorText(e))); }
@@ -27,7 +28,7 @@ const RolePick = () => {
       {isSample ? (
         <label className="c-field"><span>{t('Sample staff: work as', 'নমুনা কর্মী: যাঁর কাজ দেখবেন')}</span>
           <select className="form-input" value={view.me.id} onChange={(e) => swap(e.target.value)}>
-            {DEMO_STAFF.map((x) => <option key={x.id} value={x.id}>{x.id === 'seed-s-aditya' || x.id === 'seed-s-parvin' || x.id === 'seed-s-moushumi' ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.name}</option>)}
+            {DEMO_STAFF.filter((x) => x.orgId !== mine?.id || jobsFor(mine, true).includes(x.job)).map((x) => <option key={x.id} value={x.id}>{x.id === 'seed-s-aditya' || x.id === 'seed-s-parvin' || x.id === 'seed-s-moushumi' ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.name}</option>)}
           </select>
         </label>
       ) : <><details><summary>{t('Change my password', 'পাসওয়ার্ড বদলান')}</summary><PasswordForm /></details><button type="button" className="c-btn c-btn--soft" onClick={leave}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button></>}

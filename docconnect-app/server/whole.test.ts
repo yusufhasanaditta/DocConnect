@@ -209,7 +209,7 @@ test('tokens at a counter, with the wait shown to whoever holds one', async () =
 
 test('payroll, a closed drawer, and a price that keeps its past', async () => {
   const [money, owner, desk] = [await demo('staff', 'biplob'), await demo('staff', 'aditya'), await demo('staff', 'rina')];
-  const worker = (await money.view()).workers[0];
+  const worker = (await money.view()).workers.find((w) => w.role === 'Cleaner')!;
   const month = today.slice(0, 7);
   const view = await money.ok({ type: 'expense.add', kind: 'salary', label: '', amount: 5000, date: today, workerId: worker.id, month });
   assert.deepEqual(view.expenses.filter((e) => e.workerId === worker.id).map((e) => [e.month, e.amount]), [[month, 5000]]);

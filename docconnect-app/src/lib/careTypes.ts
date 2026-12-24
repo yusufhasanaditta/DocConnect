@@ -60,6 +60,8 @@ export interface Visit {
   hold?: boolean;
   skipped?: number;
   calledAt?: number;
+  /** When the next person was called, so a visit's length is known. */
+  doneAt?: number;
 }
 
 export type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';

@@ -2,7 +2,7 @@ import { careDoctor } from '../data/careData.ts';
 import { drugOf } from '../data/drugs.ts';
 import { labTest } from '../data/labTests.ts';
 import { amount, count, dateOf, fail, maybe, newCode, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
-import { dhakaDate } from './careSlots.ts';
+import { dhakaDate, plusDays } from './careSlots.ts';
 import type { Actor, CareState } from './careTypes.ts';
 import { byId, doctorOnly, need, ofOrg, patientOnly, postOf, put, type Do } from './clinicCore.ts';
 import type { JobApply, JobStage, RxItem, ShareItem } from './clinicTypes.ts';
@@ -11,7 +11,7 @@ import type { JobApply, JobStage, RxItem, ShareItem } from './clinicTypes.ts';
  *  patient's own lists, and job applications between the two sides. */
 export type SelfAction =
   | 'pin.set' | 'pin.drop' | 'kit.save' | 'kit.drop' | 'form.set' | 'draft.save' | 'safety.set' | 'safety.sos' | 'safety.over' | 'vaccine.save' | 'vaccine.drop'
-  | 'question.save' | 'question.drop' | 'share.make' | 'share.end' | 'job.apply' | 'job.withdraw' | 'job.stage' | 'job.say' | 'worker.save' | 'org.leave';
+  | 'question.save' | 'question.drop' | 'share.make' | 'share.end' | 'job.apply' | 'job.withdraw' | 'job.stage' | 'job.say' | 'worker.save' | 'worker.mark' | 'org.leave';
 
 /** One prescription line, checked. Nobody's dose is guessed: none at all needs
  *  a word on when to take it. */
@@ -136,8 +136,18 @@ export const SELF: { [T in SelfAction]: Do<T> } = {
     const { org } = need(s, me, 'books');
     const old = w.id ? ofOrg(s.workers, w.id, org.id) : undefined;
     const staffId = w.staffId ? ofOrg(s.staff, w.staffId, org.id).id : '';
-    const next = { id: old?.id ?? c.id(), orgId: org.id, name: text(w.name, 60), role: text(w.role, 60), phone: w.phone ? phoneOf(w.phone) : '', salary: count(w.salary, 10_000_000), joined: dateOf(w.joined), note: maybe(w.note, 300), staffId, left: w.left ? dateOf(w.left) : '' };
+    const next = { id: old?.id ?? c.id(), orgId: org.id, name: text(w.name, 60), role: text(w.role, 60), phone: w.phone ? phoneOf(w.phone) : '', salary: count(w.salary, 10_000_000), joined: dateOf(w.joined), note: maybe(w.note, 300), staffId, left: w.left ? dateOf(w.left) : '', here: old?.here };
     return [{ workers: put(s.workers, next) }, org.id, `${next.name}: ${next.left ? `left on ${next.left}` : `${next.salary} taka a month`}`];
+  },
+  /** Who came in. Two months are kept, enough to settle a salary. */
+  'worker.mark': (s, a, me, c) => {
+    const { org } = need(s, me, 'books', 'setup');
+    const who = ofOrg(s.workers, a.id, org.id);
+    const today = dhakaDate(c.now);
+    const date = dateOf(a.date);
+    if (date > today || date < plusDays(today, -62) || who.left) fail('invalid');
+    const here = Object.fromEntries(Object.entries({ ...who.here, [date]: oneOf(a.state, ['in', 'leave', 'absent'] as const) }).filter(([d]) => d >= plusDays(today, -62)));
+    return { workers: put(s.workers, { ...who, here }) };
   },
   'org.leave': (s, a, me, c) => {
     doctorOnly(me);

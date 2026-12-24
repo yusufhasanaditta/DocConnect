@@ -4,12 +4,10 @@ import { useCare } from '../../context/careContext';
 import { useLang } from '../../hooks/usePrefs';
 import type { Chamber } from '../../lib/clinicTypes';
 import Sheet from '../doctor/Sheet';
-
-/** 3 Jan 2027 was a Sunday. */
-const WEEK = Array.from({ length: 7 }, (_, i) => `2027-01-0${3 + i}`);
+import DayPicks from './DayPicks';
 
 const ChamberSheet = ({ chamber: c, onClose }: { chamber?: Chamber; onClose: () => void }) => {
-  const { t, p, dateOf } = useLang();
+  const { t, p } = useLang();
   const { act } = useCare();
   const [days, setDays] = useState(c?.days ?? [0, 1, 2, 3, 4]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -31,7 +29,7 @@ const ChamberSheet = ({ chamber: c, onClose }: { chamber?: Chamber; onClose: () 
             <label className="c-field"><span>{t('Area', 'এলাকা')}</span><select className="form-input" name="area" defaultValue={c?.area}>{AREA_IDS.map((a) => <option key={a} value={a}>{p(AREAS[a].name)}</option>)}</select></label>
           </>
         )}
-        <fieldset><legend>{t('Days', 'দিন')}</legend><div className="day-picks">{WEEK.map((key, i) => <button key={key} type="button" className="pick" aria-pressed={days.includes(i)} onClick={() => setDays(days.includes(i) ? days.filter((d) => d !== i) : [...days, i])}>{dateOf(key, { weekday: 'short' })}</button>)}</div></fieldset>
+        <DayPicks days={days} onChange={setDays} />
         <div className="two-col">
           <label className="c-field"><span>{t('From', 'শুরু')}</span><input className="form-input" type="time" name="start" required defaultValue={c?.start ?? '17:00'} /></label>
           <label className="c-field"><span>{t('Until', 'শেষ')}</span><input className="form-input" type="time" name="end" required defaultValue={c?.end ?? '20:00'} /></label>

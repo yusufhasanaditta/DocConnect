@@ -1,3 +1,4 @@
+import type { Module } from '../../lib/clinicTypes';
 import { useMemo } from 'react';
 import { Ambulance, Bed, ChevronDown, Clock3, MapPin, Navigation, Phone } from 'lucide-react';
 import { useParams } from 'react-router-dom';
@@ -28,6 +29,9 @@ const CareHospitalPage = () => {
   if (!hospital) return <NotFound home="/care" />;
 
   const beds = view.beds[hospital.id];
+  // A hospital that runs here shows only the parts it has.
+  const org = view.orgs.find((o) => o.id === hospital.id);
+  const has = (part: Module) => !org || org.modules.includes(part);
   const km = roadKm(here, hospital);
   const roster = CARE_DOCTORS.filter((d) => d.hospitals.includes(hospital.id));
   const departments = [...new Set([...roster.map((d) => d.specialty), ...hospital.departments])]
@@ -50,9 +54,9 @@ const CareHospitalPage = () => {
           <section className="c-card bed-board">
             <div className="c-head"><h2>{t('Beds right now', 'এখন বেডের অবস্থা')}</h2><EmergencyChip state={beds.emergency} /></div>
             <dl>
-              <div><dt><Bed size={17} aria-hidden="true" /> {t('ICU free', 'আইসিইউ খালি')}</dt><dd><b>{n(beds.icuFree)}</b> / {n(beds.icuTotal)}</dd>{meter(beds.icuFree, beds.icuTotal)}</div>
-              <div><dt>{t('Ward beds free', 'ওয়ার্ড বেড খালি')}</dt><dd><b>{n(beds.wardFree)}</b> / {n(beds.wardTotal)}</dd>{meter(beds.wardFree, beds.wardTotal)}</div>
-              <div><dt><Ambulance size={17} aria-hidden="true" /> {t('Ambulances ready', 'অ্যাম্বুলেন্স প্রস্তুত')}</dt><dd><b>{n(beds.ambulances)}</b></dd></div>
+              {has('wards') ? <><div><dt><Bed size={17} aria-hidden="true" /> {t('ICU free', 'আইসিইউ খালি')}</dt><dd><b>{n(beds.icuFree)}</b> / {n(beds.icuTotal)}</dd>{meter(beds.icuFree, beds.icuTotal)}</div>
+              <div><dt>{t('Ward beds free', 'ওয়ার্ড বেড খালি')}</dt><dd><b>{n(beds.wardFree)}</b> / {n(beds.wardTotal)}</dd>{meter(beds.wardFree, beds.wardTotal)}</div></> : null}
+              {has('ambulance') ? <div><dt><Ambulance size={17} aria-hidden="true" /> {t('Ambulances ready', 'অ্যাম্বুলেন্স প্রস্তুত')}</dt><dd><b>{n(beds.ambulances)}</b></dd></div> : null}
             </dl>
             <p className="c-inline c-sub"><Clock3 size={14} aria-hidden="true" /> {t('Updated', 'হালনাগাদ')} {ago(beds.updatedAt, Math.max(now, beds.updatedAt))}. {t('Sample numbers.', 'নমুনা সংখ্যা।')}</p>
             <a className="c-btn c-btn--danger c-btn--block" href="tel:999"><Phone size={18} aria-hidden="true" /> {t('Emergency? Call 999', 'জরুরি? ৯৯৯-এ কল করুন')}</a>

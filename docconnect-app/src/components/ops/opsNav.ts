@@ -3,6 +3,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from '../../data/careData';
+import { JOB_IDS } from '../../data/plans';
 import type { Area, Job, Module, Org, Post } from '../../lib/clinicTypes';
 
 export interface OpsPage { path: string; label: Pair; Icon: LucideIcon; areas: Area[]; module?: Module; /** Only the one who owns the place. */ main?: boolean; /** Needs doctors, so a lone pharmacy or ambulance service has no use for it. */ clinic?: boolean }
@@ -31,3 +32,7 @@ export const pagesFor = (post: Post, org: Org) => [OVERVIEW, ...OPS_PAGES.filter
 const HOME: Partial<Record<Job, string>> = { reception: 'front', assistant: 'front', nurse: 'wards', lab: 'lab', pathologist: 'lab', pharmacist: 'pharmacy', accountant: 'accounts' };
 /** Where a job starts its day. A driver has an app of their own. */
 export const homeOf = (job?: Job) => (job === 'driver' ? '/drive' : job && HOME[job] ? `/desk/${HOME[job]}` : '/desk');
+
+const JOB_PART: Partial<Record<Job, Module>> = { lab: 'lab', pathologist: 'lab', pharmacist: 'pharmacy', driver: 'ambulance' };
+/** Jobs this place can give. A part it has not bought is never mentioned. */
+export const jobsFor = (org: Org, main?: boolean) => JOB_IDS.filter((j) => (j !== 'admin' || main) && (!JOB_PART[j] || org.modules.includes(JOB_PART[j])));

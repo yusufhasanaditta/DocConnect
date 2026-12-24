@@ -5,13 +5,14 @@ import Sheet from '../../components/doctor/Sheet';
 import { BILL_KIND } from '../../components/ops/bills';
 import BillSheet from '../../components/ops/BillSheet';
 import OpsPage from '../../components/ops/OpsPage';
+import Payroll from '../../components/ops/Payroll';
 import DayBars from '../../components/practice/DayBars';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { dhakaDate, plusDays } from '../../lib/careSlots';
 import { dueOf } from '../../lib/bedRules';
 import { kept } from '../../lib/clinicText';
-import type { Bill, Expense } from '../../lib/clinicTypes';
+import type { Bill } from '../../lib/clinicTypes';
 import { downloadText, toCsv } from '../../lib/download';
 
 /** The accountant's month: money in, money out, what is still owed. */
@@ -19,8 +20,8 @@ const Accounts = () => {
   const { t, p, n, money, day, dateOf } = useLang();
   const { view, act, org, today } = useOps();
   const [back, setBack] = useState(0);
-  const [tab, setTab] = useState<'dues' | 'spent' | 'refunds'>('dues');
-  const [adding, setAdding] = useState<Expense['kind']>();
+  const [tab, setTab] = useState<'dues' | 'wages' | 'spent' | 'refunds'>('dues');
+  const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState('');
   const first = new Date(`${today.slice(0, 7)}-01T00:00Z`);
   first.setUTCMonth(first.getUTCMonth() - back);
@@ -39,7 +40,7 @@ const Accounts = () => {
   const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (adding && await act({ type: 'expense.add', kind: adding, label: f.label, amount: Number(f.amount), date: f.date })) { setAdding(undefined); setTab('spent'); }
+    if (await act({ type: 'expense.add', kind: 'expense', label: f.label, amount: Number(f.amount), date: f.date })) { setAdding(false); setTab('spent'); }
   };
   const csv = () => downloadText(`accounts-${month}.csv`, toCsv([['Date', 'Kind', 'What', 'In', 'Out', 'Due', 'By'],
     ...bills.map((b) => [dhakaDate(b.at), b.kind, `Bill ${b.no}, ${b.patientName}`, b.paid, b.refunded, dueOf(b), b.staff]),
@@ -61,22 +62,24 @@ const Accounts = () => {
           {byKind.length ? <section className="c-card chart-card"><h2 className="c-h2">{t('Where it came from', 'কোথা থেকে এসেছে')}</h2><ul className="rank">{byKind.map(([k, x]) => <li key={k}><span>{p(BILL_KIND[k])}</span><b>{money(x)}</b><i style={{ '--w': x / top } as React.CSSProperties} /></li>)}</ul></section> : null}
         </div>
         <section className="c-form">
-          <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setAdding('expense')}><Plus size={17} aria-hidden="true" /> {t('Expense', 'খরচ')}</button><button type="button" className="c-btn c-btn--soft" onClick={() => setAdding('salary')}><Plus size={17} aria-hidden="true" /> {t('Salary', 'বেতন')}</button></div>
+          <button type="button" className="c-btn c-btn--soft" onClick={() => setAdding(true)}><Plus size={17} aria-hidden="true" /> {t('Write down an expense', 'খরচ লিখুন')}</button>
           <div className="seg" role="group" aria-label={t('Show', 'দেখান')}>
             <button type="button" aria-pressed={tab === 'dues'} onClick={() => setTab('dues')}>{t('Dues', 'বাকি')}</button>
+            <button type="button" aria-pressed={tab === 'wages'} onClick={() => setTab('wages')}>{t('Salaries', 'বেতন')}</button>
             <button type="button" aria-pressed={tab === 'spent'} onClick={() => setTab('spent')}>{t('Spent', 'খরচ')}</button>
             <button type="button" aria-pressed={tab === 'refunds'} onClick={() => setTab('refunds')}>{t('Refunds', 'ফেরত')}</button>
           </div>
           {tab === 'dues' ? dues.length ? <ul className="ops-list">{dues.map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{day(dhakaDate(b.at))}</small></div><span className="sum">{money(dueOf(b))}</span><button type="button" className="c-btn c-btn--primary" onClick={() => setOpen(b.id)}>{t('Collect', 'আদায়')}</button></li>)}</ul> : <p className="c-sub">{t('Nobody owes anything.', 'কারও কাছে বাকি নেই।')}</p> : null}
+          {tab === 'wages' ? <Payroll month={month} /> : null}
           {tab === 'spent' ? spent.length ? <ul className="ops-list">{spent.map((x) => <li key={x.id}><div className="grow"><strong>{x.label}</strong><small>{day(x.date)}, {x.by}</small></div><Chip tone={x.kind === 'salary' ? 'video' : 'off'} label={x.kind === 'salary' ? t('Salary', 'বেতন') : t('Expense', 'খরচ')} /><span className="sum">{money(x.amount)}</span><button type="button" className="icon-btn" aria-label={t(`Remove ${x.label}`, `${x.label} মুছুন`)} onClick={() => act({ type: 'expense.remove', id: x.id })}><Trash2 size={17} /></button></li>)}</ul> : <p className="c-sub">{t('Nothing written down this month.', 'এই মাসে কিছু লেখা নেই।')}</p> : null}
           {tab === 'refunds' ? refunds.length ? <ul className="ops-list">{refunds.map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{b.refundWhy}</small></div><span className="sum">{money(b.refunded)}</span></li>)}</ul> : <p className="c-sub">{t('No refunds this month.', 'এই মাসে ফেরত নেই।')}</p> : null}
         </section>
       </div>
       {open ? <BillSheet id={open} onClose={() => setOpen('')} /> : null}
       {adding ? (
-        <Sheet title={adding === 'salary' ? t('Salary paid', 'বেতন দেওয়া') : t('Expense', 'খরচ')} onClose={() => setAdding(undefined)} footer={<button type="submit" form="spend" className="c-btn c-btn--primary c-btn--block">{t('Write it down', 'লিখে রাখুন')}</button>}>
+        <Sheet title={t('Expense', 'খরচ')} onClose={() => setAdding(false)} footer={<button type="submit" form="spend" className="c-btn c-btn--primary c-btn--block">{t('Write it down', 'লিখে রাখুন')}</button>}>
           <form id="spend" className="c-form" onSubmit={add}>
-            <label className="c-field"><span>{adding === 'salary' ? t('To whom, and for which month', 'কাকে, কোন মাসের') : t('What for', 'কীসের জন্য')}</span><input className="form-input" name="label" required maxLength={100} /></label>
+            <label className="c-field"><span>{t('What for', 'কীসের জন্য')}</span><input className="form-input" name="label" required maxLength={100} /></label>
             <div className="two-col"><label className="c-field"><span>{t('Amount', 'টাকা')} (৳)</span><input className="form-input" name="amount" type="number" inputMode="decimal" min={1} max={10000000} required /></label><label className="c-field"><span>{t('Date', 'তারিখ')}</span><input className="form-input" name="date" type="date" max={today} defaultValue={today} required /></label></div>
           </form>
         </Sheet>

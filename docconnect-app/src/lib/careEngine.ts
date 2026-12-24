@@ -64,7 +64,7 @@ const callNext = (s: CareState, a: Extract<CareAction, { type: 'queue.next' }>, 
   const seen = new Set(done.map((v) => v.referral).filter(Boolean));
   return {
     visits: s.visits.map((v) => {
-      if (done.includes(v)) return { ...v, status: 'done' };
+      if (done.includes(v)) return { ...v, status: 'done', doneAt: c.now };
       return v === next ? { ...v, status: 'serving', hold: false, calledAt: c.now } : v;
     }),
     referrals: s.referrals.map((r) => (seen.has(r.code) ? withStep(r, 'seen', c.now) : r)),

@@ -110,7 +110,29 @@ const seedDay = (now: number, files: PatientFile[]) => {
     { ...lab(6, rxs[1], 'cxr', 'entered', ['Lungs clear. Heart size at the upper limit.']), fileId: 'sample-xray' },
     { ...lab(7, rxs[0], 'hba1c', 'ready', ['9.6']), at: now - 95 * DAY, readyAt: now - 95 * DAY + 5 * HOUR, seen: true },
   ];
-  return { visits, rxs, labs };
+  const old = seedPast(now, files);
+  return { visits: [...visits, ...old.visits], rxs: [...rxs, ...old.rxs], labs };
+};
+/** Four weeks behind today, so the charts have something to compare. */
+const PAST: [diagnosis: string, drugId: string][] = [['Type 2 diabetes', 'metf500'], ['High blood pressure', 'amlo5'], ['Viral fever', 'para500'], ['Type 2 diabetes', 'metf500'], ['High blood pressure', 'losa50'], ['Acidity', 'ome20'], ['Viral fever', 'para500']];
+const seedPast = (now: number, files: PatientFile[]) => {
+  const today = dhakaDate(now);
+  const visits: Visit[] = [];
+  const rxs: Rx[] = [];
+  for (let back = 27; back > 0; back--) {
+    const date = plusDays(today, -back);
+    if (new Date(`${date}T00:00Z`).getUTCDay() % 2) continue;
+    ['farhana', 'tania', 'adnan'].forEach((doctorId, k) => Array.from({ length: 2 + ((back * 3 + k) % 4) }, (_, i) => {
+      const f = files[(back + i * 2 + k) % 6];
+      const id = `seed-h${back}${k}${i}`;
+      const calledAt = Date.parse(`${date}T10:00+06:00`) + i * 16 * 60_000;
+      const isMissed = (back + i + k) % 9 === 0;
+      visits.push({ id, doctorId, patientId: f.patientId, patientName: f.name, mode: 'chamber', date, time: dhakaClock(calledAt), serial: i + 1, fee: 800, status: isMissed ? 'booked' : 'done', createdAt: calledAt - DAY, chamberId: `${doctorId}-${NODI}`, orgId: NODI, personId: '', reason: i % 3 === 2 ? 'follow' : 'new', ...(isMissed ? {} : { calledAt, doneAt: calledAt + (9 + ((back + i) % 8)) * 60_000 }) });
+      const [diagnosis, drugId] = PAST[(back + i + k) % PAST.length];
+      if (!isMissed) rxs.push({ id: `seed-hx${back}${k}${i}`, code: `RX-PAST${back}${k}${i}`, visitId: id, doctorId, patientId: f.patientId, personId: '', patientName: f.name, orgId: NODI, date, vitals: { bp: '130/80', pulse: 78 }, complaints: '', findings: '', diagnosis, items: [item(drugId)], tests: [], advice: '', followUp: i % 2 ? 14 : 0, openTo: [], dispensed: true, at: calledAt });
+    }));
+  }
+  return { visits, rxs };
 };
 
 /** One drug missing, one batch expired, a few low or near their date. */
@@ -134,6 +156,7 @@ const seedBills = (now: number): Bill[] => {
     const kind = i % 4 === 3 ? 'pharmacy' : 'desk';
     return bill(i + 1, NODI, 6 - Math.floor(i / 4), kind === 'pharmacy' ? 'Medicines' : ['Doctor fee', 'Blood tests', 'Wound dressing'][i % 3], 400 + ((i * 431) % 2600), kind, names[i % 5]);
   }).concat(Array.from({ length: 7 }, (_, i) => bill(40 + i, OWN_CLINIC, i, 'Doctor fee', 3000 + ((i * 1700) % 6000), 'desk', names[i % 5])))
+    .concat(Array.from({ length: 34 }, (_, i) => { const kind = (['desk', 'desk', 'pharmacy', 'bed', 'desk'] as const)[i % 5]; return { ...bill(120 + i, NODI, 7 + Math.floor(i / 2), kind === 'pharmacy' ? 'Medicines' : kind === 'bed' ? 'Medicine ward, 1 day' : i % 2 ? 'Doctor fee' : 'Blood tests', 500 + ((i * 397) % 2400), kind, names[i % 5]) }; }))
     .concat(Array.from({ length: 21 }, (_, i) => bill(60 + i, SHOP, i % 7, 'Medicines', 120 + ((i * 389) % 1900), 'pharmacy', i % 3 ? 'Walk-in' : names[i % 5])))
     .concat(Array.from({ length: 9 }, (_, i) => bill(90 + i, RIDES, i % 6, 'Ambulance, Dhaka Metro CHA 71-0003', 900 + ((i * 310) % 1700), 'ambulance', names[i % 5])));
 };
@@ -183,8 +206,8 @@ const seedMore = (now: number, files: PatientFile[]) => {
   const today = dhakaDate(now);
   const token = (n: number, desk: 'lab' | 'pharmacy' | 'reception', f: PatientFile, status: 'waiting' | 'serving'): Token => ({ id: `seed-q${desk}${n}`, orgId: NODI, desk, no: n, name: f.name, patientId: f.patientId, date: today, status, urgent: false, counter: status === 'serving' ? '1' : '', calledAt: status === 'serving' ? now - 120_000 : 0, at: now - (9 - n) * 5 * 60_000 });
   return {
-    labMenu: [CT], shares: [], drafts: [], safetyPlans: [], vaccines: [], questions: [], rxForms: [], rxKits: [], pins: [], closings: [], pastStays: [], holds: [], applies: [],
-    workers: WORKERS.map(([name, role, salary, staff], i) => ({ id: `seed-o${i}`, orgId: NODI, name, role, phone: `0170000003${i}`, salary, joined: plusDays(today, -400 - i * 37), note: '', staffId: staff && staffId(staff), left: '' })),
+    labMenu: [CT], shares: [], drafts: [], safetyPlans: [], vaccines: [], questions: [], rxForms: [], rxKits: [], pins: [], closings: [], pastStays: [[2, 5, 3, 3], [3, 2, 6, 2], [2, 11, 9, 4], [1, 7, 12, 3], [2, 9, 0, 2]].map(([ward, bed, ago, stayed], i): Stay => ({ id: `seed-ps${i}`, orgId: NODI, wardId: `seed-d${ward}`, bed, fileId: files[i].id, patientName: files[i].name, patientId: files[i].patientId, reason: ['Dengue', 'Surgery, recovery', 'Pneumonia', 'Chest pain', 'Typhoid'][i], at: now - (ago + stayed) * DAY - 2 * HOUR, leftAt: now - ago * DAY - HOUR, doctorId: 'farhana', place: 'Nodi General Hospital', chart: [] })), holds: [], applies: [],
+    workers: WORKERS.map(([name, role, salary, staff], i) => ({ id: `seed-o${i}`, orgId: NODI, name, role, phone: `0170000003${i}`, salary, joined: plusDays(today, -400 - i * 37), note: '', staffId: staff && staffId(staff), left: '', here: Object.fromEntries(Array.from({ length: 14 }, (_, d) => [plusDays(today, -d), (i * 5 + d) % 13 === 4 ? 'absent' : (i * 3 + d) % 11 === 7 ? 'leave' : 'in'] as const)) })),
     supplies: [['EDTA tubes', 'pcs', 340, 100], ['X-ray film', 'sheets', 18, 25], ['CBC reagent', 'bottles', 6, 4]].map(([name, unit, qty, low], i) => ({ id: `seed-u-s${i}`, orgId: NODI, name: String(name), unit: String(unit), qty: Number(qty), low: Number(low) })),
     purchases: [{ id: 'seed-pu1', orgId: NODI, supplier: 'Sample Medicine Supplier', phone: '01700000041', label: 'Monthly order', qty: 1200, total: 86000, paid: 50000, by: 'Jamal Uddin', at: now - 6 * DAY }],
     bedMarks: [{ id: 'seed-bm1', orgId: NODI, wardId: 'seed-d2', bed: 4, state: 'cleaning' as const, by: 'Salma Khatun', at: now - 30 * 60_000 }, { id: 'seed-bm2', orgId: NODI, wardId: 'seed-d1', bed: 9, state: 'maintenance' as const, by: 'Salma Khatun', at: now - 2 * DAY }],
@@ -196,7 +219,7 @@ const seedMore = (now: number, files: PatientFile[]) => {
 export const seedClinic = (now: number): ClinicState & { visits: Visit[] } => {
   const files = seedFiles(now);
   const staff: Staff[] = DEMO_STAFF.map((x) => ({ ...x, areas: x.id === staffId('biplob') ? [...JOBS[x.job].areas, 'refund'] : x.id === staffId('farzana') ? JOBS.admin.areas.filter((a) => a !== 'books' && a !== 'refund') : JOBS[x.job].areas, active: true, main: OWNERS.includes(x.id), phone: '' }));
-  const vehicle = (n: number, plate: string, kind: Trip['kind'], driver: string) => ({ id: `seed-v-${n}`, orgId: NODI, plate, kind, driverId: staffId(driver), on: true });
+  const vehicle = (n: number, plate: string, kind: Trip['kind'], driver: string) => ({ id: `seed-v-${n}`, orgId: NODI, plate, kind, driverId: staffId(driver), on: true, model: 'Toyota HiAce', gear: kind === 'icu' ? 'Ventilator, monitor, oxygen, stretcher' : 'Oxygen, stretcher, first aid', licence: `DEMO-LIC-${n}`, phone: `0170000006${n}` });
   const task = (n: number, kind: WardNote['kind'], stayId: string, text: string, vitals: WardNote['vitals'] = {}): WardNote => ({ id: `seed-n${n}`, orgId: NODI, stayId, kind, text, vitals, done: false, by: 'Salma Khatun', at: now - n * 40 * 60_000 });
   const spent = (n: number, kind: Expense['kind'], label: string, amount: number): Expense => ({ id: `seed-e${n}`, orgId: NODI, kind, label, amount, date: plusDays(dhakaDate(now), -n), by: 'Biplob Das', at: now - n * DAY });
   const ward = (n: number, name: string, kind: 'icu' | 'ward' | 'cabin', beds: number, price: number) => ({ id: `seed-d${n}`, orgId: NODI, name, kind, beds, price });
@@ -209,7 +232,7 @@ export const seedClinic = (now: number): ClinicState & { visits: Visit[] } => {
     stays: [stay(1, 1, 3, files[4], 'Chest pain, under watch', [{ id: 'c1', drugId: 'asp75', dose: [0, 1, 0], note: '' }, { id: 'c2', drugId: 'ator20', dose: [0, 0, 1], note: '' }, { id: 'c3', drugId: 'biso25', dose: [1, 0, 0], note: 'Hold if pulse is under 55' }]), stay(2, 2, 7, files[1], 'Dengue, day 4', [{ id: 'c4', drugId: 'para500', dose: [1, 1, 1], note: 'No NSAIDs' }, { id: 'c5', drugId: 'ors', dose: [1, 1, 1], note: '' }])],
     given: [], shifts: [], stockMoves: [], doseShifts: [], papers: [], notes: [], sos: [], uploads: [], medFixes: [], sms: [], links: [], ...seedMore(now, files), accounts: seedAccounts(now), vitalLogs: seedVitals(now, files),
     wardNotes: [task(1, 'vitals', 'seed-y2', '', { bp: '100/70', pulse: 96, temp: 101.2, spo2: 97 }), task(2, 'task', 'seed-y2', 'Repeat platelet count at 6 pm'), task(3, 'task', 'seed-y1', 'ECG before the evening round'), task(4, 'handover', '', 'Bed 7 fever still rising, keep fluids going. ICU bed 3 stable since noon.')],
-    expenses: [spent(1, 'expense', 'Electricity bill', 48500), spent(2, 'expense', 'Reagents for the lab', 36200), spent(3, 'salary', 'Rina Begum, reception', 22000), spent(3.5, 'salary', 'Salma Khatun, nurse', 28000)].map((e, i) => ({ ...e, id: `seed-e${i}`, date: plusDays(dhakaDate(now), -i - 1) })),
+    expenses: [spent(1, 'expense', 'Electricity bill', 48500), spent(2, 'expense', 'Reagents for the lab', 36200), { ...spent(3, 'salary', 'Rina Begum, Reception', 22000), workerId: 'seed-o0', month: dhakaDate(now).slice(0, 7) }, { ...spent(3.5, 'salary', 'Salma Khatun, Nurse', 15000), workerId: 'seed-o1', month: dhakaDate(now).slice(0, 7) }].map((e, i) => ({ ...e, id: `seed-e${i}`, date: plusDays(dhakaDate(now), -i - 1) })),
     doses: [], doseTimes: [], bloodAsks: [],
     donors: [donor(1, 'Arif Hossain', 'O+', 'dhanmondi', 140), donor(2, 'Mahfuza Akter', 'B+', 'mohammadpur', 200), donor(3, 'Shuvo Roy', 'O-', 'farmgate', 40), donor(4, 'Nadia Karim', 'A+', 'gulshan', 180), donor(5, 'Imtiaz Ahmed', 'AB-', 'uttara', 300), donor(6, 'Pavel Rahman', 'B-', 'mirpur', 125)],
     audit: [{ id: 'seed-a1', orgId: NODI, who: 'Rina Begum', what: 'desk.book', about: 'Serial 24 for Dr. Farhana Islam', at: now - 15 * 60_000 }, { id: 'seed-a2', orgId: NODI, who: 'Dr. Anwar Hossain', what: 'lab.step', about: 'L-DEM01: ready', at: now - 20 * 60_000 }],

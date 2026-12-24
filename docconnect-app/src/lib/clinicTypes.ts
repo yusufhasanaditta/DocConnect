@@ -271,7 +271,7 @@ export interface MedOrder {
 }
 
 export type VehicleKind = 'basic' | 'ac' | 'icu';
-export interface Vehicle { id: string; orgId: string; plate: string; kind: VehicleKind; driverId: string; on: boolean }
+export interface Vehicle { id: string; orgId: string; plate: string; kind: VehicleKind; driverId: string; on: boolean; model?: string; /** What is on board: oxygen, stretcher. */ gear?: string; /** The driver's licence number. */ licence?: string; phone?: string }
 /** A driver who is taking calls, and roughly where. */
 export interface Shift { id: string; orgId: string; lat: number; lng: number; since: number }
 export type TripStatus = 'asked' | 'coming' | 'arrived' | 'riding' | 'done' | 'cancelled';
@@ -317,8 +317,9 @@ export interface Given { id: string; orgId: string; stayId: string; lineId: stri
 /** A nurse's task, a reading at the bed, or a handover to the next shift. */
 export interface WardNote { id: string; orgId: string; stayId: string; kind: 'task' | 'vitals' | 'handover'; text: string; vitals: Vitals; done: boolean; by: string; at: number }
 export interface Expense { id: string; orgId: string; kind: 'expense' | 'salary'; label: string; amount: number; date: string; by: string; at: number; /** Salary: whose, and for which month. */ workerId?: string; month?: string }
+export type DayMark = 'in' | 'leave' | 'absent';
 /** Somebody on the payroll. A sign-in is not needed. */
-export interface Worker { id: string; orgId: string; name: string; role: string; phone: string; salary: number; joined: string; note: string; staffId: string; left: string }
+export interface Worker { id: string; orgId: string; name: string; role: string; phone: string; salary: number; joined: string; note: string; staffId: string; left: string; /** Attendance by date; a day with no mark was not taken. */ here?: Record<string, DayMark> }
 export interface PriceChange { id: string; orgId: string; what: string; was: number; now: number; by: string; at: number }
 /** The drawer counted at the end of a shift. */
 export interface Closing { id: string; orgId: string; desk: 'desk' | 'pharmacy'; date: string; expected: number; counted: number; note: string; by: string; at: number }
@@ -532,7 +533,8 @@ export type ClinicAction =
   | { type: 'org.answer'; orgId: string; yes: boolean }
   | { type: 'org.drop'; doctorId: string }
   | { type: 'org.leave'; orgId: string }
-  | { type: 'worker.save'; worker: Omit<Worker, 'id' | 'orgId'> & { id?: string } }
+  | { type: 'worker.save'; worker: Omit<Worker, 'id' | 'orgId' | 'here'> & { id?: string } }
+  | { type: 'worker.mark'; id: string; date: string; state: DayMark }
   | { type: 'closing.make'; desk: Closing['desk']; counted: number; note: string }
   | { type: 'visit.move'; id: string; chamberId?: string; date: string; time: string }
   | { type: 'queue.set'; visitId: string; to: 'hold' | 'back' | 'skip' | 'urgent' | 'recall' }

@@ -31,7 +31,7 @@ const Ambulances = () => {
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (await act({ type: 'vehicle.save', vehicle: { id: editing === 'new' ? undefined : editing?.id, plate: String(f.get('plate')), kind: f.get('kind') as VehicleKind, driverId: String(f.get('driver')), on: f.has('on') } })) setEditing(undefined);
+    if (await act({ type: 'vehicle.save', vehicle: { id: editing === 'new' ? undefined : editing?.id, plate: String(f.get('plate')), kind: f.get('kind') as VehicleKind, driverId: String(f.get('driver')), on: f.has('on'), model: String(f.get('model')), gear: String(f.get('gear')), licence: String(f.get('licence')), phone: String(f.get('phone')) } })) setEditing(undefined);
   };
   const car = editing === 'new' ? undefined : editing;
 
@@ -61,14 +61,18 @@ const Ambulances = () => {
         </div>
       ) : <p className="c-sub">{t('No calls right now.', 'এখন কোনো কল নেই।')}</p>}
       <section><h2 className="c-h2">{t('Fleet', 'গাড়ি')}</h2>
-        <ul className="ops-list">{view.vehicles.map((v) => <li key={v.id}><div className="grow"><strong>{v.plate}</strong><small>{p(VEHICLES[v.kind].name)}{isDriver ? '' : `, ${drivers.find((d) => d.id === v.driverId)?.name ?? t('no driver', 'চালক নেই')}`}</small></div><Chip tone={busy.has(v.id) ? 'busy' : v.on ? 'now' : 'off'} label={busy.has(v.id) ? t('On a trip', 'ট্রিপে') : v.on ? t('Ready', 'প্রস্তুত') : t('Off the road', 'বন্ধ')} />{isDriver ? null : <button type="button" className="c-btn c-btn--soft" onClick={() => setEditing(v)}>{t('Edit', 'বদলান')}</button>}</li>)}</ul></section>
+        <ul className="ops-list">{view.vehicles.map((v) => <li key={v.id}><div className="grow"><strong>{v.plate}</strong><small>{p(VEHICLES[v.kind].name)}{isDriver ? '' : `, ${drivers.find((d) => d.id === v.driverId)?.name ?? t('no driver', 'চালক নেই')}`}{v.model ? `, ${v.model}` : ''}</small>{v.gear ? <small>{v.gear}</small> : null}<small>{t(`${done.filter((x) => x.vehicleId === v.id).length} trips done`, `${n(done.filter((x) => x.vehicleId === v.id).length)}টি ট্রিপ শেষ`)}</small></div>{v.phone && !isDriver ? <a className="icon-btn" href={`tel:${v.phone}`} aria-label={t(`Call ${v.plate}`, `${v.plate}-এ কল`)}><Phone size={17} /></a> : null}<Chip tone={busy.has(v.id) ? 'busy' : v.on ? 'now' : 'off'} label={busy.has(v.id) ? t('On a trip', 'ট্রিপে') : v.on ? t('Ready', 'প্রস্তুত') : t('Off the road', 'বন্ধ')} />{isDriver ? null : <button type="button" className="c-btn c-btn--soft" onClick={() => setEditing(v)}>{t('Edit', 'বদলান')}</button>}</li>)}</ul></section>
       {done.length ? <section><h2 className="c-h2">{t('Finished', 'শেষ হওয়া')}</h2><ul className="ops-list">{done.slice(0, 15).map((x) => <li key={x.id}><div className="grow"><strong>{x.patientName}</strong><small>{x.pickup}, {x.plate}</small></div><span className="sum">{money(x.fare)}</span></li>)}</ul></section> : null}
       {editing ? (
         <Sheet title={car?.plate ?? t('Add a vehicle', 'গাড়ি যোগ')} onClose={() => setEditing(undefined)} footer={<button type="submit" form="car" className="c-btn c-btn--primary c-btn--block">{t('Save', 'রাখুন')}</button>}>
           <form id="car" className="c-form" onSubmit={save}>
             <label className="c-field"><span>{t('Number plate', 'নম্বর প্লেট')}</span><input className="form-input" name="plate" required maxLength={30} defaultValue={car?.plate} /></label>
             <label className="c-field"><span>{t('Kind', 'ধরন')}</span><select className="form-input" name="kind" defaultValue={car?.kind}>{(Object.keys(VEHICLES) as VehicleKind[]).map((k) => <option key={k} value={k}>{p(VEHICLES[k].name)}</option>)}</select></label>
+            <label className="c-field"><span>{t('Model', 'মডেল')}</span><input className="form-input" name="model" maxLength={60} defaultValue={car?.model} /></label>
+            <label className="c-field"><span>{t('On board: oxygen, stretcher and so on', 'ভেতরে যা আছে: অক্সিজেন, স্ট্রেচার ইত্যাদি')}</span><input className="form-input" name="gear" maxLength={200} defaultValue={car?.gear} /></label>
             <label className="c-field"><span>{t('Driver', 'চালক')}</span><select className="form-input" name="driver" defaultValue={car?.driverId}><option value="">{t('None', 'নেই')}</option>{drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+            <div className="two-col"><label className="c-field"><span>{t("Driver's licence", 'চালকের লাইসেন্স')}</span><input className="form-input" name="licence" maxLength={40} defaultValue={car?.licence} /></label><label className="c-field"><span>{t('Phone in the vehicle', 'গাড়ির ফোন')}</span><input className="form-input" name="phone" type="tel" inputMode="numeric" pattern="01[0-9]{9}" defaultValue={car?.phone} /></label></div>
+            {drivers.length ? null : <p className="c-hint">{t('A driver gets a sign-in under People.', 'চালকের অ্যাকাউন্ট খুলুন কর্মী পাতা থেকে।')}</p>}
             <label className="c-switch"><span>{t('Ready for calls', 'কলের জন্য প্রস্তুত')}</span><input type="checkbox" name="on" defaultChecked={car?.on ?? true} /></label>
           </form>
         </Sheet>

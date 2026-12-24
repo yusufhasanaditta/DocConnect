@@ -299,7 +299,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     if (post.job === 'driver') fail('forbidden');
     const old = v.id ? ofOrg(s.vehicles, v.id, org.id) : undefined;
     if (v.driverId && !s.staff.some((x) => x.id === v.driverId && x.orgId === org.id && x.job === 'driver')) fail('invalid');
-    const next = { id: old?.id ?? c.id(), orgId: org.id, plate: text(v.plate, 30), kind: oneOf(v.kind, Object.keys(VEHICLES) as (keyof typeof VEHICLES)[]), driverId: v.driverId || '', on: v.on === true };
+    const next = { id: old?.id ?? c.id(), orgId: org.id, plate: text(v.plate, 30), kind: oneOf(v.kind, Object.keys(VEHICLES) as (keyof typeof VEHICLES)[]), driverId: v.driverId || '', on: v.on === true, model: maybe(v.model, 60), gear: maybe(v.gear, 200), licence: maybe(v.licence, 40), phone: v.phone ? phoneOf(v.phone) : '' };
     return [{ vehicles: put(s.vehicles, next) }, org.id, `Ambulance ${next.plate}`];
   },
   'ward.save': (s, { ward: w }, me, c) => {

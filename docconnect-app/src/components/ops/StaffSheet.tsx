@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { KeyRound } from 'lucide-react';
-import { AREA_NAMES, JOBS, JOB_IDS } from '../../data/plans';
+import { AREA_NAMES, JOBS } from '../../data/plans';
 import { useCare } from '../../context/careContext';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
@@ -10,6 +10,7 @@ import { errorText } from '../../lib/careErrors';
 import type { Area, Job, Limits, Staff, Verb } from '../../lib/clinicTypes';
 import LoginHandover from '../account/LoginHandover';
 import Sheet from '../doctor/Sheet';
+import { jobsFor } from './opsNav';
 
 const VERBS: Verb[] = ['create', 'edit', 'delete'];
 
@@ -32,7 +33,7 @@ const Access = ({ staff, onClose, onReset }: { staff: Staff; onClose: () => void
     <Sheet title={staff.name} onClose={onClose} footer={<button type="button" className="c-btn c-btn--primary c-btn--block" onClick={save}>{t('Save', 'রাখুন')}</button>}>
       <div className="c-form">
         <p className="c-sub">{staff.username}</p>
-        <label className="c-field"><span>{t('Job', 'পদ')}</span><select className="form-input" value={job} onChange={(e) => setJob(e.target.value as Job)}>{JOB_IDS.filter((j) => j !== 'admin' || post.main).map((j) => <option key={j} value={j}>{p(JOBS[j].name)}</option>)}</select></label>
+        <label className="c-field"><span>{t('Job', 'পদ')}</span><select className="form-input" value={job} onChange={(e) => setJob(e.target.value as Job)}>{[...new Set([...jobsFor(org, post.main), staff.job])].map((j) => <option key={j} value={j}>{p(JOBS[j].name)}</option>)}</select></label>
         <fieldset><legend>{t('May open, and do inside', 'যা খুলবেন ও ভেতরে যা করবেন')}</legend>
           {list.map((a) => (
             <div key={a} className="limit-row">
@@ -75,7 +76,7 @@ const StaffSheet = ({ staff, onClose }: { staff?: Staff; onClose: () => void }) 
         <label className="c-field"><span>{t('Name', 'নাম')}</span><input className="form-input" name="name" required minLength={2} maxLength={60} /></label>
         <label className="c-field"><span>{t('Mobile number, for the message', 'মোবাইল নম্বর, এসএমএসের জন্য')}</span><input className="form-input" name="phone" type="tel" inputMode="numeric" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" title={t('11 digits, starting with 01', '০১ দিয়ে শুরু ১১ সংখ্যা')} /></label>
         <label className="c-field"><span>{t('Sign-in name', 'সাইন ইন নাম')}</span><span className="name-at"><input className="form-input" name="username" required minLength={2} maxLength={30} pattern="[a-zA-Z0-9._\-]+" autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="aditya" /><b>@{org.domain}</b></span></label>
-        <label className="c-field"><span>{t('Job', 'পদ')}</span><select className="form-input" name="job" defaultValue="reception">{JOB_IDS.filter((j) => j !== 'admin' || post.main).map((j) => <option key={j} value={j}>{p(JOBS[j].name)}</option>)}</select></label>
+        <label className="c-field"><span>{t('Job', 'পদ')}</span><select className="form-input" name="job" defaultValue="reception">{jobsFor(org, post.main).map((j) => <option key={j} value={j}>{p(JOBS[j].name)}</option>)}</select></label>
         <p className="c-hint">{t('We make the first password. They choose their own when they sign in.', 'প্রথম পাসওয়ার্ড আমরা বানাই। ঢুকে নিজের পাসওয়ার্ড দেবেন।')}</p>
       </form>
     </Sheet>

@@ -196,3 +196,4 @@
 .photo-rx { width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--secondary-color); }
 .ops-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
 .ops-open > .grow { display: grid; }
+.roll-date { width: auto; min-height: 44px; }

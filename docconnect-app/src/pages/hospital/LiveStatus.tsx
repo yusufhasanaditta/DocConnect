@@ -1,3 +1,4 @@
+import type { Module } from '../../lib/clinicTypes';
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
@@ -25,11 +26,12 @@ const LiveStatus = () => {
   const beds: Counts = { ...saved, ...edits };
   const changed = Object.keys(edits).length > 0;
 
-  const rows = [
+  const has = (part: Module) => view.orgs.find((o) => o.id === view.me.id)?.modules.includes(part) ?? true;
+  const rows = ([
     { key: 'icuFree', label: 'ICU beds free', max: beds.icuTotal, of: ` of ${beds.icuTotal}` },
     { key: 'wardFree', label: 'Ward beds free', max: beds.wardTotal, of: ` of ${beds.wardTotal}` },
     { key: 'ambulances', label: 'Ambulances ready', max: MAX_AMBULANCES, of: '' },
-  ] as const;
+  ] as const).filter((r) => has(r.key === 'ambulances' ? 'ambulance' : 'wards'));
   const set = (key: typeof rows[number]['key'], value: number, max: number) =>
     setEdits((e) => ({ ...e, [key]: Math.min(max, Math.max(0, Math.trunc(value) || 0)) }));
   const publish = async () => {
@@ -45,7 +47,7 @@ const LiveStatus = () => {
           <div className="seg" role="group" aria-label="Emergency department">
             {(Object.keys(EMERGENCY_STATUS) as EmergencyState[]).map((s) => <button key={s} type="button" aria-pressed={beds.emergency === s} onClick={() => setEdits((e) => ({ ...e, emergency: s }))}>{EMERGENCY_STATUS[s].label[0]}</button>)}
           </div>
-          <SectionHeader title="Beds and ambulances" />
+          {rows.length ? <SectionHeader title={has('ambulance') ? (has('wards') ? 'Beds and ambulances' : 'Ambulances') : 'Beds'} /> : null}
           <div className="steppers">
             {rows.map(({ key, label, max, of }) => (
               <div key={key} className="stepper-row">

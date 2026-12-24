@@ -92,7 +92,8 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     labMenu: s.labMenu.filter((x) => ours(x) || s.orgs.some((o) => o.id === x.orgId && o.state === 'active' && o.modules.includes('lab'))),
     supplies: s.supplies.filter((x) => ours(x) && can('lab', 'sign')),
     purchases: s.purchases.filter((x) => ours(x) && can('pharmacy')),
-    workers: s.workers.filter((x) => ours(x) && can('books')),
+    // An admin without the accounts takes attendance, but reads no salary.
+    workers: s.workers.filter((x) => ours(x) && can('books', 'setup')).map((x) => (can('books') ? x : { ...x, salary: 0, note: '' })),
     priceLog: s.priceLog.filter((x) => ours(x) && can('setup', 'books')).slice(0, 300),
     closings: s.closings.filter((x) => ours(x) && (can('books') || can(x.desk === 'desk' ? 'money' : 'pharmacy'))),
     tokens: today0.flatMap((x) => (own(x) ? [{ ...x, ahead: aheadOf(x) }] : ours(x) && can('desk', 'lab', 'pharmacy', 'setup') ? [x] : [])),
