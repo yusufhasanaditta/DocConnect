@@ -46,6 +46,8 @@ import LabInbox from './LabInbox';
 import Practice from './Practice';
 import RecordPaper from './RecordPaper';
 import OpsRoutes from '../ops/OpsRoutes';
+import DemoDoctor from '../../components/doctor/DemoDoctor';
+import ReferralPage from './ReferralPage';
 import Referrals from './Referrals';
 import Safety from './Safety';
 import CareProvider from '../../context/CareProvider';
@@ -96,6 +98,7 @@ const DoctorApp = () => (
     tabBar={(openSearch) => <TabBar onSearch={openSearch} />}
     inbox={<Messages />}
   >
+    <DemoDoctor />
     <Routes>
       <Route index element={<Home />} />
       <Route path="network" element={<Network />} />
@@ -141,6 +144,7 @@ const DoctorApp = () => (
       <Route path="practice" element={<Practice />} />
       <Route path="clinic/*" element={<OpsRoutes />} />
       <Route path="referrals" element={<Referrals />} />
+      <Route path="referrals/:id" element={<ReferralPage />} />
       <Route path="safety" element={<Safety />} />
       <Route path="*" element={<NotFound home="/app" />} />
     </Routes>

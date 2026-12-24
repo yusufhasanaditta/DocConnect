@@ -77,7 +77,7 @@ export const seedState = (now: number): CareState => {
 const isSample = (x: object) => 'id' in x && typeof x.id === 'string' && x.id.startsWith('seed-');
 const own = <T extends object>(list: T[]) => list.filter((x) => !isSample(x));
 /** Lists where a demo gets new samples each day and people keep their own. */
-const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses', 'vitalLogs', 'supplies', 'purchases', 'holds', 'bedMarks', 'pastStays', 'workers', 'priceLog', 'closings', 'tokens', 'applies', 'rxKits', 'pins'] as const satisfies (keyof CareState)[];
+const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses', 'vitalLogs', 'supplies', 'purchases', 'holds', 'bedMarks', 'pastStays', 'workers', 'priceLog', 'closings', 'tokens', 'applies'] as const satisfies (keyof CareState)[];
 
 /** Yesterday's sample queue is no use today. Swaps the samples, keeps the rest. */
 export const freshen = (s: CareState, now: number): CareState => {
@@ -93,7 +93,7 @@ export const freshen = (s: CareState, now: number): CareState => {
 
 /** What a real deployment starts from: the directory, and no invented people. */
 export const withoutSamples = (s: CareState): CareState =>
-  ({ ...s, accounts: own(s.accounts), ...Object.fromEntries(RENEWED.map((k) => [k, own<object>(s[k])])) }) as CareState;
+  ({ ...s, accounts: own(s.accounts), rxKits: own(s.rxKits), pins: own(s.pins), ...Object.fromEntries(RENEWED.map((k) => [k, own<object>(s[k])])) }) as CareState;
 
 /** Fills in what records saved by an older version do not have yet. */
 const fill = <T extends object>(list: T[], rest: (x: T) => Partial<T>): T[] => list.map((x) => ({ ...rest(x), ...x }));
@@ -125,8 +125,9 @@ const withChambers = (s: CareState): CareState => (s.visits.every((v) => v.chamb
 /** Who a demo visitor becomes on each side. Staff can pick a job to try. */
 export const demoPerson = (side: Role, as?: unknown): Actor => {
   const staff = DEMO_STAFF.find((x) => x.id === as) ?? DEMO_STAFF[0];
-  const names: Record<Role, string> = { patient: 'Guest patient', doctor: careDoctor(DEMO_IDS.doctor)!.name[0], hospital: careHospital(DEMO_IDS.hospital)!.name[0], staff: staff.name, super: 'Platform admin' };
-  return { id: side === 'staff' ? staff.id : DEMO_IDS[side], role: side, name: names[side] };
+  const doctor = (typeof as === 'string' && careDoctor(as)) || careDoctor(DEMO_IDS.doctor)!;
+  const names: Record<Role, string> = { patient: 'Guest patient', doctor: doctor.name[0], hospital: careHospital(DEMO_IDS.hospital)!.name[0], staff: staff.name, super: 'Platform admin' };
+  return { id: side === 'staff' ? staff.id : side === 'doctor' ? doctor.id : DEMO_IDS[side], role: side, name: names[side] };
 };
 
 export const addSampleHistory = (s: CareState, me: Actor, now: number, id: () => string): CareState => {

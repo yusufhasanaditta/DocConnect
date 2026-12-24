@@ -27,9 +27,11 @@ test('4: a pinned medicine keeps its own defaults, for that doctor only', async 
   const pin = { drugId: 'para500', dose: [1, 1, 1], days: 3, food: 'after', note: 'If fever', eat: '', avoid: '', why: 'Fever', group: 'Fever' };
   await doctor.ok({ type: 'pin.set', pin });
   const again = await doctor.ok({ type: 'pin.set', pin: { ...pin, days: 5 } });
-  assert.deepEqual(again.pins.filter((x) => x.drugId === 'para500').map((x) => [x.days, x.group, x.med.brand]), [[5, 'Fever', again.pins[0].med.brand]]);
+  assert.deepEqual(again.pins.filter((x) => x.drugId === 'para500').map((x) => [x.days, x.group, x.med.brand]), [[5, 'Fever', 'Napa']]);
   assert.equal((await (await demo('patient')).view()).pins.length, 0);
-  assert.equal((await doctor.ok({ type: 'pin.drop', drugId: 'para500' })).pins.length, 0);
+  const left = (await doctor.ok({ type: 'pin.drop', drugId: 'para500' })).pins;
+  assert.equal(left.length, again.pins.length - 1);
+  assert.ok(!left.some((x) => x.drugId === 'para500'));
 });
 
 test('5: prescription to counter, stock, invoice and the patient\'s costs', async () => {

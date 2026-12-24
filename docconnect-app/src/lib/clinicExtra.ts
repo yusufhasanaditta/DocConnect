@@ -128,7 +128,7 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
     const classes = classesFor(generic);
     const drug = {
       dose: [0, 0, 0] as [number, number, number], days: 0, food: 'any' as const, ...old, id: old?.id ?? `x-${id}`, brand: text(a.drug.brand, 80), generic, strength: maybe(a.drug.strength, 80),
-      form: oneOf(a.drug.form, Object.keys(FORM_UNIT) as Form[]), maker: text(a.drug.maker, 100), use: maybe(a.drug.use, 160), price: amount(a.drug.price, 1_000_000), classes, cls: old?.cls ?? classes[0] ?? 'other',
+      form: oneOf(a.drug.form, Object.keys(FORM_UNIT) as Form[]), maker: text(a.drug.maker, 100), use: maybe(a.drug.use, 300), price: amount(a.drug.price, 1_000_000), classes, cls: old?.cls ?? classes[0] ?? 'other',
       source: 'Added on DocConnect', sourceDate: dhakaDate(c.now), priceDate: dhakaDate(c.now),
     };
     return { medFixes: [{ id, kind: old ? 'fix' : 'add', drug, note: maybe(a.note, 300), byId: me.id, by: me.name, at: c.now, status: 'waiting' }, ...s.medFixes] };

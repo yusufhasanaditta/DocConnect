@@ -122,7 +122,7 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     accounts: s.accounts.filter((x) => x.id === me.id),
     sms: me.role === 'super' ? s.sms : s.sms.filter((x) => ours(x) && x.orgId && can('desk', 'setup')).slice(0, 300),
     links: s.links.filter((x) => x.fromId === me.id || x.toId === me.id || (x.kind === 'desk' && ours(x) && can('desk'))).map((x) => (x.fromId === me.id || x.toId === me.id ? x : { ...x, toId: '' })),
-    vitalLogs: s.vitalLogs.filter((x) => own(x) || (isDoctor && (shared.has(personKey(x)) || s.visits.some((v) => v.id === x.visitId && v.doctorId === me.id))) || (ours(x) && can('care', 'desk'))),
+    vitalLogs: s.vitalLogs.filter((x) => own(x) || (isDoctor && (shared.has(personKey(x)) || s.visits.some((v) => v.doctorId === me.id && (v.id === x.visitId || (Boolean(x.orgId) && v.status !== 'cancelled' && v.orgId === x.orgId && personKey(v) === personKey(x)))))) || (ours(x) && can('care', 'desk'))),
     relatives: me.role === 'patient' ? relativesOf(s, me) : [],
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,

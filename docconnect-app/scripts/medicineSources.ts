@@ -40,11 +40,21 @@ const priced = (text: string) => {
   return { price, pack: !price || text.startsWith('Unit Price') ? '' : text.split(':')[0].trim().slice(0, 40) };
 };
 
+const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', nbsp: ' ', quot: '"', ge: '≥', le: '≤', ndash: '-', mdash: '-', rsquo: "'", alpha: 'α', beta: 'β' };
+const USE_MAX = 260;
+/** The label's own words on what it is for, as plain text, whole words only. */
+const plainUse = (html: string) => {
+  const text = html.replace(/<span class="min-str-toggle.*?<\/span>/gs, '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (_, e: string) => ENTITY[e.toLowerCase()] ?? ' ').replace(/\s+/g, ' ').replace(/ ([,.;:])/g, '$1').trim();
+  if (text.length <= USE_MAX) return text;
+  const cut = text.slice(0, USE_MAX);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.]$/, '')}…`;
+};
+
 const medex: MedicineSource = {
   id: 'medex', name: 'Assorted Medicine Dataset of Bangladesh (MedEx)', date: '2022', licence: 'CC0 on Kaggle; confirm rights before commercial use', url: 'https://www.kaggle.com/datasets/ahmedshahriarsakib/assorted-medicine-dataset-of-bangladesh',
   read: (dir) => {
     const rows = open(dir, 'medex/medicine.csv');
-    const uses = new Map((open(dir, 'medex/generic.csv') ?? []).map((g) => [g['generic name'], g.indication]));
+    const uses = new Map((open(dir, 'medex/generic.csv') ?? []).map((g) => [g['generic name'], plainUse(g['indication description']) || g.indication]));
     return rows?.map((r) => ({ id: `m${r['brand id']}`, brand: r['brand name'], generic: r.generic, strength: r.strength, form: r['dosage form'], maker: r.manufacturer, use: uses.get(r.generic) ?? '', ...priced(r['package container']) }));
   },
 };

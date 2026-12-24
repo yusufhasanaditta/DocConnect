@@ -29,6 +29,19 @@ export interface MedicineIndex { count: number; sources: MedicineFile['sources']
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9.\u0980-\u09ff]+/g, ' ').trim();
 const grams = (s: string) => { const p = `  ${s} `; const out = new Set<string>(); for (let i = 0; i < p.length - 2; i++) out.add(p.slice(i, i + 3)); return out; };
 
+/** What a doctor types, and the words a label uses for it. */
+const SAME: [RegExp, string[]][] = [
+  [/^(fever|pyrexia|febrile|জ্বর)$/, ['fever', 'pyrexia', 'febrile']], [/^(uti)$/, ['urinary tract']], [/^(htn|hypertension|প্রেসার|রক্তচাপ)$/, ['hypertension', 'high blood pressure']],
+  [/^(dm|t2dm|diabetes|diabetic|ডায়াবেটিস)$/, ['diabetes', 'diabetic', 'glycaemic', 'glycemic']], [/^(gastric|acidity|gerd|heartburn|গ্যাস্ট্রিক|অ্যাসিডিটি)$/, ['gastric', 'reflux', 'heartburn', 'peptic', 'hyperacidity', 'duodenal ulcer', 'dyspepsia']],
+  [/^(allergy|allergic|এলার্জি|অ্যালার্জি)$/, ['allergy', 'allergic', 'urticaria']], [/^(asthma|হাঁপানি)$/, ['asthma', 'bronchospasm']], [/^(cough|কাশি)$/, ['cough', 'mucolytic', 'expectorant']],
+  [/^(diarrh?o?ea|loose|ডায়রিয়া|পাতলা)$/, ['diarrhea', 'diarrhoea']], [/^(vomit(ing)?|nausea|বমি)$/, ['vomiting', 'nausea', 'emesis']], [/^(typhoid|enteric|টাইফয়েড)$/, ['typhoid', 'enteric fever', 'salmonella']],
+  [/^(headache|মাথাব্যথা)$/, ['headache']], [/^(migraine|মাইগ্রেন)$/, ['migraine']], [/^(pain|ব্যথা)$/, ['pain', 'analgesic']], [/^(an(a)?emia|রক্তশূন্যতা)$/, ['anemia', 'anaemia', 'iron deficiency']],
+  [/^(cholesterol|dyslipid.*|কোলেস্টেরল)$/, ['cholesterol', 'dyslipid', 'hyperlipid', 'hypercholesterol']], [/^(throat|গলা)$/, ['throat', 'pharyngitis', 'tonsillitis']], [/^(pneumonia|নিউমোনিয়া)$/, ['pneumonia', 'lower respiratory']],
+  [/^(depression|বিষণ্নতা)$/, ['depression', 'depressive']], [/^(sleep|insomnia|ঘুম)$/, ['insomnia', 'sleep']], [/^(worms?|কৃমি)$/, ['worm', 'helminth', 'ascari']], [/^(itch(ing)?|চুলকানি)$/, ['pruritus', 'itching', 'scabies']],
+];
+/** Words that say nothing about which illness it is. */
+const EMPTY = new Set(['type', 'high', 'low', 'blood', 'pressure', 'with', 'and', 'the', 'for', 'infection', 'acute', 'chronic', 'viral', 'mild', 'severe', 'days', 'since', 'has', 'body', 'ache']);
+
 export const buildIndex = (file: MedicineFile, extra: Drug[] = []): MedicineIndex => {
   const { rows, generics, forms, makers, sources } = file;
   const at = new Map(rows.map((r, i) => [r[0], i]));
@@ -98,10 +111,18 @@ export const buildIndex = (file: MedicineFile, extra: Drug[] = []): MedicineInde
       return generics.flatMap((g, i) => (genericKey(g[0]) === key ? byGeneric.get(i) ?? [] : [])).map((i) => make(rows[i])).sort((x, y) => Number(y.price > 0) - Number(x.price > 0) || x.brand.localeCompare(y.brand)).slice(0, limit);
     },
     genericsFor: (problem, limit = 8) => {
-      const wanted = words(problem).split(' ').filter((w) => w.length > 2);
+      const typed = words(problem).replace(/high blood pressure/g, 'hypertension').split(' ').filter((w) => w.length > 1);
+      const plain = typed.filter((w) => w.length > 3 && !EMPTY.has(w));
+      const wanted = typed.flatMap((w) => { const same = SAME.find(([rx]) => rx.test(w))?.[1] ?? (plain.includes(w) ? [w] : []); return same.length ? [same] : []; }).slice(0, 4);
       if (!wanted.length) return [];
-      return generics.map(([generic, use], i) => ({ generic, use, hits: wanted.filter((w) => words(use).includes(w)).length, brands: byGeneric.get(i)?.length ?? 0 }))
-        .filter((g) => g.hits === wanted.length).sort((x, y) => x.generic.split('+').length - y.generic.split('+').length || y.brands - x.brands).slice(0, limit).map(({ generic, use }) => ({ generic, use }));
+      // Named early in the use, single medicines and widely sold ones come first.
+      return generics.flatMap(([generic, use], i) => {
+        const said = use.toLowerCase();
+        const places = wanted.map((any) => Math.min(...any.map((w) => { const k = said.indexOf(w); return k < 0 ? Infinity : k; }))).filter(Number.isFinite);
+        const brands = byGeneric.get(i)?.length ?? 0;
+        if (!places.length || !brands || /vaccine|water for/i.test(generic)) return [];
+        return [{ generic, use, score: places.length * 6 + Math.log2(brands + 1) - Math.min(...places) / 40 - (generic.split('+').length - 1) * 2 }];
+      }).sort((x, y) => y.score - x.score || x.generic.localeCompare(y.generic)).filter((g, i, all) => all.findIndex((o) => genericKey(o.generic) === genericKey(g.generic)) === i).slice(0, limit).map(({ generic, use }) => ({ generic, use }));
     },
   };
 };

@@ -26,7 +26,7 @@ const RxMedicines = ({ rx }: { rx: Rx }) => {
           const isActive = plusDays(dhakaDate(rx.at), i.days - 1) >= today;
           return (
             <li key={`${i.drugId}-${at}`}><button type="button" onClick={() => setOpen(i)}><Pill size={18} aria-hidden="true" />
-              <span><strong lang="en">{drugName(d)}</strong><small>{i.why || (d.use ? <>{t('Listed use', 'তালিকার ব্যবহার')}: <span lang="en">{d.use}</span></> : t('What for? Ask your doctor', 'কীসের জন্য? ডাক্তারকে জিজ্ঞাসা করুন'))}</small><small>{i.dose.some(Boolean) ? n(doseText(i.dose)) : i.note}, {t(`${i.days} days`, `${n(i.days)} দিন`)}</small></span>
+              <span><strong lang="en">{drugName(d)}</strong><small>{i.why || (d.use ? <>{t('Listed use', 'তালিকার ব্যবহার')}: <span lang="en">{d.use.length > 70 ? `${d.use.slice(0, d.use.lastIndexOf(' ', 70))}…` : d.use}</span></> : t('What for? Ask your doctor', 'কীসের জন্য? ডাক্তারকে জিজ্ঞাসা করুন'))}</small><small>{i.dose.some(Boolean) ? n(doseText(i.dose)) : i.note}, {t(`${i.days} days`, `${n(i.days)} দিন`)}</small></span>
               <Chip tone={isActive ? 'open' : 'off'} label={isActive ? t('Now', 'চলছে') : t('Finished', 'শেষ')} /><ChevronRight size={18} aria-hidden="true" /></button></li>
           );
         })}

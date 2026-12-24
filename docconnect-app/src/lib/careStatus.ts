@@ -1,5 +1,5 @@
 import { AREAS, type CareDoctor, type Pair } from '../data/careData.ts';
-import type { DoctorStatus, EmergencyState, Presence, ReferralStep, SafetyAlert, Visit, VisitStatus } from './careTypes.ts';
+import type { DoctorStatus, EmergencyState, Presence, ReferralStep, SafetyAlert, Urgency, Visit, VisitStatus } from './careTypes.ts';
 import { roadKm, travelMinutes, type Spot } from './geo.ts';
 import { mainChamber, slotTime } from './careSlots.ts';
 
@@ -20,9 +20,12 @@ export const VISIT_STATUS: Record<VisitStatus, { label: Pair; tone: string }> = 
   done: { label: ['Seen', 'দেখা হয়েছে'], tone: 'off' },
   cancelled: { label: ['Cancelled', 'বাতিল'], tone: 'off' },
 };
-export const ALERT_STATUS: Record<SafetyAlert['status'], { label: string; tone: string }> = {
-  open: { label: 'Waiting', tone: 'full' }, coming: { label: 'Help coming', tone: 'busy' }, closed: { label: 'Closed', tone: 'off' },
+export const ALERT_STATUS: Record<SafetyAlert['status'], { label: Pair; tone: string }> = {
+  open: { label: ['Waiting', 'অপেক্ষায়'], tone: 'full' }, coming: { label: ['Help coming', 'সাহায্য আসছে'], tone: 'busy' }, closed: { label: ['Closed', 'শেষ'], tone: 'off' },
 };
+export const URGENCY = {
+  ROUTINE: { label: ['Routine', 'সাধারণ'], tone: 'muted' }, URGENT: { label: ['Urgent', 'জরুরি'], tone: 'warning' }, EMERGENCY: { label: ['Emergency', 'অতি জরুরি'], tone: 'danger' },
+} as const satisfies Record<Urgency, { label: Pair; tone: string }>;
 export const REFERRAL_STEP: Record<ReferralStep, Pair> = {
   sent: ['Sent', 'পাঠানো হয়েছে'], accepted: ['Accepted', 'গৃহীত'], booked: ['Visit booked', 'ভিজিট বুক হয়েছে'],
   seen: ['Seen', 'দেখা হয়েছে'], replied: ['Reply received', 'উত্তর এসেছে'], declined: ['Declined', 'ফেরত'],

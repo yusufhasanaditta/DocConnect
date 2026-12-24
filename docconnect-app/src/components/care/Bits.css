@@ -168,7 +168,7 @@
 .ref-card header { display: flex; align-items: center; gap: 12px; }
 .ref-card header > span:nth-child(2) { flex: 1; min-width: 0; }
 .ref-card header strong { display: block; font-size: 15px; }
-.ref-card header small { font-size: 13px; color: var(--text-secondary); }
+.ref-card header small { display: block; font-size: 13px; color: var(--text-secondary); }
 .ref-card > p { font-size: 14.5px; line-height: 1.55; }
 .ref-card form { display: grid; gap: 10px; }
 .ref-card blockquote { padding: 12px 14px; border-radius: 12px; background: var(--care-soft); font-size: 14px; line-height: 1.5; }
@@ -212,3 +212,12 @@
 .stepper-row input { appearance: textfield; -moz-appearance: textfield; width: 72px; height: 48px; border: 0; background: none; color: var(--text-primary); text-align: center; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stepper-row input::-webkit-inner-spin-button { appearance: none; }
 @media (max-width: 479px) { .safety .two-col { grid-template-columns: minmax(0, 1fr); } }
+.fact-list { display: grid; gap: 8px; margin: 10px 0 14px; }
+.fact-list div { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 10px; font-size: 14px; }
+.fact-list dt { color: var(--text-secondary); }
+.fact-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ref-talk { list-style: none; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+.ref-talk li { justify-self: start; max-width: 85%; padding: 10px 14px; border-radius: 16px 16px 16px 5px; background: var(--care-soft); }
+.ref-talk li.is-mine { justify-self: end; border-radius: 16px 16px 5px; background: var(--care); color: var(--on-care); }
+.ref-talk p { font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.ref-talk small { font-size: 12px; opacity: 0.85; }

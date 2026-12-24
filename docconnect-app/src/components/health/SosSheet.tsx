@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, MessageSquare, Phone, UsersRound } from 'lucide-react';
+import { Check, Phone, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AREAS } from '../../data/careData';
 import { useCare } from '../../context/careContext';
@@ -7,8 +7,7 @@ import { useHere } from '../../hooks/useHere';
 import { useLang } from '../../hooks/usePrefs';
 import type { Sos } from '../../lib/clinicTypes';
 import Sheet from '../doctor/Sheet';
-
-const intl = (phone: string) => `88${phone}`;
+import SosPeople from './SosPeople';
 
 /** Tells the family. No SMS or WhatsApp service is connected, so each message
  *  opens ready written in the phone's own app and one more tap sends it. */
@@ -37,10 +36,7 @@ const SosSheet = ({ kind, onClose }: { kind: Sos['kind']; onClose: () => void })
           : sent ? (
             <>
               <p className="c-inline sos-ready"><Check size={19} aria-hidden="true" /> {t('Ready. Tap each one to send.', 'তৈরি। পাঠাতে প্রতিটিতে চাপুন।')}</p>
-              <ul className="sos-people">{sent.to.map((x) => (
-                <li key={x.phone}><strong>{x.name}</strong><div><a className="c-btn c-btn--primary" href={`https://wa.me/${intl(x.phone)}?text=${encodeURIComponent(sent.text)}`} target="_blank" rel="noreferrer">WhatsApp</a><a className="c-btn c-btn--soft" href={`sms:+${intl(x.phone)}?&body=${encodeURIComponent(sent.text)}`}><MessageSquare size={17} aria-hidden="true" /> SMS</a><a className="c-btn c-btn--soft c-btn--icon" href={`tel:${x.phone}`} aria-label={t(`Call ${x.name}`, `${x.name}-কে কল`)}><Phone size={18} /></a></div></li>
-              ))}</ul>
-              <p className="c-hint">{t('Demo: DocConnect has no SMS service connected, so nothing is sent until you tap.', 'ডেমো: ডককানেক্টে এসএমএস সেবা যুক্ত নেই, তাই চাপ না দিলে কিছু যাবে না।')}</p>
+              <SosPeople sent={sent} />
             </>
           ) : (
             <>

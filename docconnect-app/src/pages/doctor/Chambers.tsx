@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, CalendarOff, Pencil, Plus, X } from 'lucide-react';
+import { Building2, CalendarOff, LogOut, Pencil, Plus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
 import { TopBar } from '../../components/doctor/Primitives';
 import Sheet from '../../components/doctor/Sheet';
 import ChamberToday from '../../components/practice/ChamberToday';
+import WeekPlan from '../../components/practice/WeekPlan';
 import ChamberSheet from '../../components/practice/ChamberSheet';
 import { AREAS, AREA_IDS, type AreaId } from '../../data/careData';
 import { useCare } from '../../context/careContext';
@@ -21,6 +22,7 @@ const Chambers = () => {
   const today = dhakaDate(useNow());
   const [editing, setEditing] = useState<Chamber | 'new'>();
   const [leaving, setLeaving] = useState<Chamber>();
+  const [quitting, setQuitting] = useState<Chamber>();
   const [opening, setOpening] = useState(false);
   const mine = view.chambers.filter((c) => c.doctorId === view.me.id);
   const invites = view.orgs.filter((o) => o.invites.includes(view.me.id));
@@ -50,6 +52,7 @@ const Chambers = () => {
             <div className="two-col"><button type="button" className="c-btn c-btn--quiet" onClick={() => act({ type: 'org.answer', orgId: o.id, yes: false })}>{t('No, thanks', 'না, ধন্যবাদ')}</button><button type="button" className="c-btn c-btn--primary" onClick={() => act({ type: 'org.answer', orgId: o.id, yes: true })}>{t('Join', 'যোগ দিন')}</button></div>
           </section>
         ))}
+        {mine.length ? <WeekPlan chambers={mine} onPick={setEditing} /> : null}
         <div className="c-list">
           {mine.map((c) => {
             const leave = c.leave.filter((d) => d >= today);
@@ -57,11 +60,12 @@ const Chambers = () => {
               <article key={c.id} className="c-card">
                 <div className="c-head"><h2>{p(chamberName(c))}</h2><Chip tone={c.open ? 'now' : 'off'} label={c.open ? t('Open', 'খোলা') : t('Closed', 'বন্ধ')} /></div>
                 <p className="c-body">{c.days.map((d) => dateOf(`2027-01-0${3 + d}`, { weekday: 'short' })).join(', ')}, {time(c.start)} {t('to', 'থেকে')} {time(c.end)}</p>
-                <p className="c-sub">{money(c.fee)}, {t(`${c.step} min each`, `প্রতিজন ${n(c.step)} মিনিট`)}{c.limit ? `, ${t(`up to ${c.limit} patients`, `সর্বোচ্চ ${n(c.limit)} জন`)}` : ''}</p>
+                <p className="c-sub">{money(c.fee)}, {t(`${c.step} min each`, `প্রতিজন ${n(c.step)} মিনিট`)}{c.limit ? `, ${t(`up to ${c.limit} patients`, `সর্বোচ্চ ${n(c.limit)} জন`)}` : ''}{c.room ? `, ${t('room', 'কক্ষ')} ${c.room}` : ''}</p>
                 {leave.length ? <div className="c-chips">{leave.map((d) => <button key={d} type="button" className="pick" onClick={() => act({ type: 'chamber.leave', id: c.id, date: d })} aria-label={t(`Remove leave on ${day(d)}`, `${day(d)} ছুটি বাতিল`)}>{day(d)} <X size={15} aria-hidden="true" /></button>)}</div> : null}
                 <div className="doc-actions" style={{ marginTop: 12 }}>
                   <button type="button" className="c-btn c-btn--soft" onClick={() => setEditing(c)}><Pencil size={16} aria-hidden="true" /> {t('Hours and fee', 'সময় ও ফি')}</button>
                   <button type="button" className="c-btn c-btn--soft" onClick={() => setLeaving(c)}><CalendarOff size={16} aria-hidden="true" /> {t('Day off', 'ছুটি')}</button>
+                  {c.orgId && c.orgId !== own?.id ? <button type="button" className="c-btn c-btn--quiet" onClick={() => setQuitting(c)}><LogOut size={16} aria-hidden="true" /> {t('Leave this place', 'এখান থেকে সরে যান')}</button> : null}
                 </div>
               </article>
             );
@@ -76,6 +80,11 @@ const Chambers = () => {
       {leaving ? (
         <Sheet title={t('Take a day off', 'ছুটি নিন')} onClose={() => setLeaving(undefined)} footer={<button type="submit" form="leave" className="c-btn c-btn--primary c-btn--block">{t('Close that day', 'ওই দিন বন্ধ রাখুন')}</button>}>
           <form id="leave" className="c-form" onSubmit={addLeave}><label className="c-field"><span>{t('Date', 'তারিখ')}</span><input className="form-input" type="date" name="date" min={today} required /></label><p className="c-hint">{t('New bookings stop for that day. Visits already booked stay, so send those patients a note.', 'ওই দিন নতুন বুকিং বন্ধ হবে। আগের বুকিং থেকে যাবে, তাই রোগীদের জানিয়ে দিন।')}</p></form>
+        </Sheet>
+      ) : null}
+      {quitting ? (
+        <Sheet title={t(`Leave ${p(chamberName(quitting))}?`, `${p(chamberName(quitting))} ছাড়বেন?`)} onClose={() => setQuitting(undefined)} footer={<div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setQuitting(undefined)}>{t('Stay', 'থাকছি')}</button><button type="button" className="c-btn c-btn--danger" onClick={async () => { if (await act({ type: 'org.leave', orgId: quitting.orgId })) setQuitting(undefined); }}>{t('Leave', 'ছাড়ছি')}</button></div>}>
+          <p className="c-body">{t('If patients are booked there, see or move them first. Then your hours close and the hospital is told. Prescriptions you wrote there stay as they are.', 'ওখানে রোগী বুক করা থাকলে আগে দেখুন বা সরান। এরপর সময় বন্ধ হবে এবং হাসপাতাল জানবে। লেখা প্রেসক্রিপশন আগের মতোই থাকবে।')}</p>
         </Sheet>
       ) : null}
       {opening ? (

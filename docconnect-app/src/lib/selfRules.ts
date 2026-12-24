@@ -35,8 +35,8 @@ const hiring = (s: CareState, me: Actor, x: JobApply) => { const at = need(s, me
 export const SELF: { [T in SelfAction]: Do<T> } = {
   'pin.set': (s, { pin: p }, me, c) => {
     doctorOnly(me);
-    const id = `${me.id}|${text(p.drugId, 80)}`;
     const own = s.pins.filter((x) => x.doctorId === me.id);
+    const id = own.find((x) => x.drugId === p.drugId)?.id ?? `${me.id}|${text(p.drugId, 80)}`;
     if (own.length >= 300 && !own.some((x) => x.id === id)) fail('too_many');
     const i = itemOf({ ...p, note: p.note || 'As directed' });
     return { pins: put(s.pins, { id, doctorId: me.id, drugId: i.drugId, med: i.med!, dose: i.dose, days: i.days, food: i.food, note: maybe(p.note, 160), eat: i.eat!, avoid: i.avoid!, why: i.why!, group: maybe(p.group, 40), at: c.now }) };

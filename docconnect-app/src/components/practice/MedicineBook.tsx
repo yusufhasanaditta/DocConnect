@@ -28,7 +28,7 @@ const SuggestSheet = ({ drug, brand, onClose }: { drug?: Drug; brand: string; on
         <div className="two-col">{line('strength', t('Strength', 'মাত্রা'), drug?.strength, false, 80)}<label className="c-field"><span>{t('Form', 'ধরন')}</span><select className="form-input" name="form" defaultValue={drug?.form ?? 'tablet'}>{(Object.keys(FORM_UNIT) as Form[]).map((f) => <option key={f} value={f}>{p(FORM_NAME[f])}</option>)}</select></label></div>
         {line('maker', t('Made by', 'প্রস্তুতকারক'), drug?.maker, true)}
         <label className="c-field"><span>{t('Price of one, in taka', 'একটির দাম, টাকা')}</span><input className="form-input" type="number" name="price" inputMode="decimal" min={0} step="0.01" defaultValue={drug?.price || ''} /></label>
-        {line('use', t('What it is for', 'কীসের জন্য'), drug?.use, false, 160)}
+        {line('use', t('What it is for', 'কীসের জন্য'), drug?.use, false, 300)}
         {line('note', t('Where you saw this', 'কোথায় দেখেছেন'), '', false, 300)}
       </form>
     </Sheet>

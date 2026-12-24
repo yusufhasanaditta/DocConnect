@@ -64,7 +64,7 @@ const LiveStatus = () => {
               {view.alerts.map((a) => (
                 <li key={a.id}>
                   <span><strong>{p(careDoctor(a.doctorId)!.name)}</strong><small>{a.place}, {ago(a.at, Math.max(now, a.at))}</small></span>
-                  {a.status === 'closed' ? <Chip {...ALERT_STATUS.closed} /> : <button type="button" className="c-btn c-btn--soft" onClick={() => act({ type: 'alert.set', id: a.id, status: a.status === 'open' ? 'coming' : 'closed' })}>{a.status === 'open' ? 'Send help' : 'Close alert'}</button>}
+                  {a.status === 'closed' ? <Chip tone={ALERT_STATUS.closed.tone} label={p(ALERT_STATUS.closed.label)} /> : <button type="button" className="c-btn c-btn--soft" onClick={() => act({ type: 'alert.set', id: a.id, status: a.status === 'open' ? 'coming' : 'closed' })}>{a.status === 'open' ? 'Send help' : 'Close alert'}</button>}
                 </li>
               ))}
             </ul>
