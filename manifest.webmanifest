@@ -1,0 +1,23 @@
+{
+  "name": "DocConnect",
+  "short_name": "DocConnect",
+  "description": "Doctors, serials, prescriptions, pharmacies and ambulances in Bangladesh.",
+  "id": "./",
+  "start_url": "./care?from=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b2723",
+  "theme_color": "#0b2723",
+  "lang": "en",
+  "categories": ["medical", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Hospitals near me", "url": "./nearby", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Emergency", "url": "./care/emergency", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My medicines", "url": "./care/health", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
