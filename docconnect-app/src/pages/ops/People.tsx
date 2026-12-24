@@ -13,7 +13,7 @@ import type { Staff } from '../../lib/clinicTypes';
 
 const People = () => {
   const { t, p, n, time, money } = useLang();
-  const { view, act, org, chambers } = useOps();
+  const { view, act, org, post, chambers } = useOps();
   const [staff, setStaff] = useState<Staff | 'new'>();
   const [inviting, setInviting] = useState(false);
   const [leaving, setLeaving] = useState('');
@@ -33,7 +33,7 @@ const People = () => {
         <section className="c-form">
           <div className="c-head"><h2>{t('Staff', 'কর্মী')}</h2><button type="button" className="c-btn c-btn--soft" onClick={() => setStaff('new')}><Plus size={17} aria-hidden="true" /> {t('Add', 'যোগ')}</button></div>
           <ul className="ops-list">
-            {team.map((x) => <li key={x.id}><div className="grow"><strong>{x.name}</strong><small>{p(JOBS[x.job].name)}, {x.username}</small><small>{x.areas.map((a) => p(AREA_NAMES[a])).join(', ')}</small></div>{x.active ? null : <Chip tone="off" label={t('No access', 'প্রবেশ নেই')} />}{x.id === view.me.id ? <Chip tone="now" label={t('You', 'আপনি')} /> : <button type="button" className="c-btn c-btn--soft" onClick={() => setStaff(x)}>{t('Access', 'অনুমতি')}</button>}</li>)}
+            {team.map((x) => <li key={x.id}><div className="grow"><strong>{x.name}</strong><small>{x.main ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.username}{x.phone ? `, ${n(x.phone)}` : ''}</small><small>{x.areas.map((a) => p(AREA_NAMES[a])).join(', ')}</small></div>{x.active ? null : <Chip tone="off" label={t('No access', 'প্রবেশ নেই')} />}{x.id === view.me.id ? <Chip tone="now" label={t('You', 'আপনি')} /> : x.main || (x.job === 'admin' && !post.main) ? null : <button type="button" className="c-btn c-btn--soft" onClick={() => setStaff(x)}>{t('Access', 'অনুমতি')}</button>}</li>)}
           </ul>
         </section>
       </div>

@@ -4,13 +4,18 @@ import { addPatient, addUpload, findByPhone, staffByName, type FoundPatient, typ
 import { JOBS } from '../data/plans.ts';
 import { registerDrugs } from '../data/drugs.ts';
 import { newOrg } from './clinicEngine.ts';
+import { accountOf, findPeople } from './linkRules.ts';
 import type { Job, OrgKind } from './clinicTypes.ts';
 import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
 
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
-export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org';
-export interface NewStaff { name: string; job: Job; username: string; password?: string }
+export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org' | 'password' | 'forgot/new';
+export type AskPath = 'people' | 'forgot' | 'patient/reset' | 'staff/reset' | 'sms/retry' | 'sms/show' | 'sms/test' | 'sms';
+export interface NewStaff { name: string; job: Job; username: string; password?: string; phone?: string }
+/** A first or reset password, shown once, with the message that carries it. */
+export interface GivenLogin { password: string; username?: string; phone?: string; url?: string; text?: string; smsId?: string }
+export interface SmsInfo { provider: { id: string; name: string; perDay: number; perMonth: number } | null; used: { day: number; month: number }; lang: 'bn' | 'en'; canReveal: boolean }
 export interface CareConnection {
   mode: 'server' | 'local';
   view: CareView | null;
@@ -18,9 +23,11 @@ export interface CareConnection {
   auth: (path: AuthPath, body?: object) => Promise<CareView | null>;
   /** Adds a member of staff and returns their first password. Empty when there
    *  is no server to sign in to. */
-  addStaff: (body: NewStaff) => Promise<string>;
+  addStaff: (body: NewStaff) => Promise<GivenLogin>;
   /** Opens a card, and a patient account when the number has none yet. */
-  addPatient: (body: NewPatient) => Promise<{ fileId: string; password: string }>;
+  addPatient: (body: NewPatient) => Promise<GivenLogin & { fileId: string }>;
+  /** Anything only the server can answer: searches, resets, messages. */
+  ask: <T>(path: AskPath, body?: object) => Promise<T>;
   /** Today's serials and cards that belong to a mobile number. */
   findPhone: (phone: string) => Promise<FoundPatient>;
   /** Stores a picture or PDF and returns its id. */
@@ -46,7 +53,7 @@ const TICK_MS = 6_000;
 
 /** Private health records. They pass between open tabs but are never written
  *  to disk, so closing the last tab clears them. */
-const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads'] as const satisfies (keyof CareState)[];
+const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads', 'accounts', 'sms', 'links', 'vitalLogs'] as const satisfies (keyof CareState)[];
 
 const readLocal = (): CareState => {
   const now = Date.now();
@@ -82,6 +89,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
   let state = readLocal();
   let me = (side === 'staff' && savedJob(state)) || demoPerson(side);
   const become = (next: typeof me) => { me = next; if (side === 'staff') saveJob(me.id); };
+  if (side === 'patient' && !state.accounts.some((x) => x.id === me.id)) state = { ...state, accounts: [...state.accounts, accountOf(me, '', Date.now())] };
   /** Nothing worth telling a new tab until something has happened here. */
   let changed = false;
 
@@ -134,7 +142,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
         const id = newId();
         const name = String(f.owner).trim().slice(0, 60);
         become({ id, role: 'staff', name });
-        publish({ ...state, orgs: [...state.orgs, org], staff: [...state.staff, { id, orgId: org.id, name, job: 'admin', areas: JOBS.admin.areas, active: true, username: `admin@${org.domain}` }] });
+        publish({ ...state, orgs: [...state.orgs, org], staff: [...state.staff, { id, orgId: org.id, name, job: 'admin', areas: JOBS.admin.areas, active: true, main: true, username: `admin@${org.domain}` }] });
         return viewFor(state, me);
       }
       if (path === 'logout') { become(demoPerson(side)); onView(viewFor(state, me)); return viewFor(state, me); }
@@ -143,9 +151,9 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       else { become(demoPerson(side, 'as' in body ? body.as : undefined)); onView(viewFor(state, me)); }
       return viewFor(state, me);
     },
-    addStaff: async ({ name, job, username }) => {
-      publish(applyAction(state, { type: 'staff.add', name, job, username }, me, { now: Date.now(), id: newId }));
-      return '';
+    addStaff: async ({ name, job, username, phone }) => {
+      publish(applyAction(state, { type: 'staff.add', name, job, username, phone }, me, { now: Date.now(), id: newId }));
+      return { password: '' };
     },
     addPatient: async (body) => {
       const { state: next, fileId } = addPatient(state, body, me, { now: Date.now(), id: newId });
@@ -153,6 +161,10 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       return { fileId, password: '' };
     },
     findPhone: async (phone) => findByPhone(state, me, phone, Date.now()),
+    ask: async <T,>(path: AskPath, body: object = {}) => {
+      if (path === 'people' && 'q' in body) return { found: findPeople(state, me, String(body.q)) } as T;
+      throw new CareError('offline');
+    },
     upload: async (blob, name) => {
       const { state: next, id } = addUpload(state, me, { name, mime: blob.type, size: blob.size }, { now: Date.now(), id: newId });
       blobs.set(id, blob);
@@ -215,13 +227,18 @@ const connectServer = (side: Role, first: CareView | null, show: (v: CareView | 
       return data.view ?? null;
     },
     addStaff: async (body) => {
-      const data = (await call(side, 'POST', 'staff', body)) as { password: string; view: CareView };
+      const data = (await call(side, 'POST', 'staff', body)) as GivenLogin & { view: CareView };
       onView(data.view);
-      return data.password;
+      return data;
     },
     addPatient: async (body) => {
-      const data = (await call(side, 'POST', 'patient', body)) as { password: string; fileId: string; view: CareView };
+      const data = (await call(side, 'POST', 'patient', body)) as GivenLogin & { fileId: string; view: CareView };
       onView(data.view);
+      return data;
+    },
+    ask: async <T,>(path: AskPath, body?: object) => {
+      const data = (await call(side, body ? 'POST' : 'GET', path, body)) as T & { view?: CareView };
+      if (data.view) onView(data.view);
       return data;
     },
     findPhone: async (phone) => (await call(side, 'POST', 'phone', { phone })) as FoundPatient,

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Ambulance, Building2, Hospital, Pill } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import ForgotSheet from '../../components/account/ForgotSheet';
 import { LangToggle, ThemeToggle } from '../../components/care/PrefToggles';
 import { homeOf } from '../../components/ops/opsNav';
 import { AREAS, AREA_IDS } from '../../data/careData';
@@ -28,6 +29,7 @@ const DeskStart = () => {
   const [user, setUser] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [forgot, setForgot] = useState(false);
   const hasParts = kind === 'clinic' || kind === 'hospital';
   const show = (next: boolean, k: OrgKind = kind) => { setError(''); setParams(next ? { new: '1', kind: k } : {}, { replace: true }); };
 
@@ -76,9 +78,9 @@ const DeskStart = () => {
           ) : <label className="c-field"><span>{t('Sign-in name', 'সাইন ইন নাম')}</span><input className="form-input" name="user" required maxLength={80} value={user} onChange={(e) => setUser(e.target.value)} placeholder="name@hospital.com" autoCapitalize="none" spellCheck={false} autoComplete="username" /></label>}
           <label className="c-field"><span>{t('Password, 8 characters or more', 'পাসওয়ার্ড, অন্তত ৮ অক্ষর')}</span><input className="form-input" name="password" type="password" required minLength={8} maxLength={72} autoComplete={isNew ? 'new-password' : 'current-password'} /></label>
           {error ? <p className="field-error" role="alert">{error}</p> : null}
-          <button type="submit" className="c-btn c-btn--primary c-btn--block" disabled={busy}>{busy ? t('One moment', 'একটু অপেক্ষা করুন') : isNew ? t('Open it, I am the main admin', 'খুলুন, আমি প্রধান অ্যাডমিন') : t('Sign in', 'সাইন ইন')}</button>
+          <button type="submit" className="c-btn c-btn--primary c-btn--block" disabled={busy}>{busy ? t('One moment', 'একটু অপেক্ষা করুন') : isNew ? t('Open it, I am the main owner', 'খুলুন, আমি প্রধান মালিক') : t('Sign in', 'সাইন ইন')}</button>
           {isNew ? mode === 'local' ? <p className="ops-note">{t('This site runs without a server, so what you open here lives in this browser until you close it.', 'এই সাইট সার্ভার ছাড়া চলছে, তাই এখানে যা খুলবেন তা ব্রাউজার বন্ধ করা পর্যন্ত থাকবে।')}</p> : null
-            : <p className="c-hint">{t('Your admin gives you the name and first password.', 'নাম ও প্রথম পাসওয়ার্ড আপনার অ্যাডমিন দেবেন।')}</p>}
+            : <><button type="button" className="c-btn c-btn--quiet" disabled={mode === 'local'} onClick={() => setForgot(true)}>{t('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?')}</button><p className="c-hint">{t('Your admin gives you the name and first password.', 'নাম ও প্রথম পাসওয়ার্ড আপনার অ্যাডমিন দেবেন।')}</p></>}
         </form>
         {isNew ? null : (
           <details className="c-card">
@@ -87,6 +89,7 @@ const DeskStart = () => {
             <ul className="queue-list">{DEMO_STAFF.map((x) => <li key={x.id}><button type="button" className="queue-talk" onClick={() => setUser(x.username)}><span><strong>{p(JOBS[x.job].name)}</strong><small>{x.username}</small></span></button></li>)}</ul>
           </details>
         )}
+        {forgot ? <ForgotSheet isStaff onClose={() => setForgot(false)} /> : null}
       </div>
     </div>
   );

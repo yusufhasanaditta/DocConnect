@@ -77,26 +77,34 @@ export const seedState = (now: number): CareState => {
 const isSample = (x: object) => 'id' in x && typeof x.id === 'string' && x.id.startsWith('seed-');
 const own = <T extends object>(list: T[]) => list.filter((x) => !isSample(x));
 /** Lists where a demo gets new samples each day and people keep their own. */
-const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses'] as const satisfies (keyof CareState)[];
+const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses', 'vitalLogs'] as const satisfies (keyof CareState)[];
 
 /** Yesterday's sample queue is no use today. Swaps the samples, keeps the rest. */
 export const freshen = (s: CareState, now: number): CareState => {
   if (s.seededOn === dhakaDate(now)) return s;
   const fresh = seedState(now);
+  const guests = now - 2 * 86_400_000;
+  const accounts = [...own(s.accounts).filter((x) => !x.id.startsWith('guest-') || x.at > guests), ...fresh.accounts];
   const lists = Object.fromEntries(RENEWED.map((k) => [k, [...own<object>(s[k]), ...fresh[k]]]));
   // Sample clinics added since this state was first saved.
   const orgs = [...s.orgs, ...fresh.orgs.filter((o) => !s.orgs.some((x) => x.id === o.id))];
-  return { ...s, orgs, seededOn: fresh.seededOn, presence: fresh.presence, beds: fresh.beds, alerts: s.alerts.filter((a) => a.status !== 'closed'), ...lists } as CareState;
+  return { ...s, orgs, seededOn: fresh.seededOn, presence: fresh.presence, beds: fresh.beds, alerts: s.alerts.filter((a) => a.status !== 'closed'), accounts, ...lists } as CareState;
 };
 
 /** What a real deployment starts from: the directory, and no invented people. */
 export const withoutSamples = (s: CareState): CareState =>
-  ({ ...s, ...Object.fromEntries(RENEWED.map((k) => [k, own<object>(s[k])])) }) as CareState;
+  ({ ...s, accounts: own(s.accounts), ...Object.fromEntries(RENEWED.map((k) => [k, own<object>(s[k])])) }) as CareState;
 
 /** Fills in what records saved by an older version do not have yet. */
 const fill = <T extends object>(list: T[], rest: (x: T) => Partial<T>): T[] => list.map((x) => ({ ...rest(x), ...x }));
+/** Before owners were marked, whoever opened the clinic was its first admin. */
+const withOwners = (s: CareState): CareState => {
+  const missing = new Set(s.staff.map((x) => x.orgId).filter((id) => !s.staff.some((x) => x.orgId === id && x.main)));
+  if (!missing.size) return s;
+  return { ...s, staff: s.staff.map((x) => (x.job === 'admin' && missing.delete(x.orgId) ? { ...x, main: true } : x)) };
+};
 export const upgrade = (old: CareState): CareState => {
-  const s = withChambers(old);
+  const s = withOwners(withChambers(old));
   if (s.orgs.every((o) => o.domain) && s.bills.every((b) => b.paid !== undefined)) return s;
   return {
     ...s,
@@ -162,6 +170,9 @@ const moveClinics = (s: CareState, now: number): Partial<ClinicState> => {
     const donor = b.status === 'asked' && now - b.at > REPLY_AFTER ? s.donors.find((d) => d.id === b.donorId && isSample(d)) : undefined;
     return donor ? { ...b, status: 'yes' as const } : b;
   });
+  // Sample relatives say yes by themselves, so the whole path can be tried.
+  const links = s.links.map((x) => (x.status === 'asked' && x.toId.startsWith('seed-u') && now - x.at > REPLY_AFTER ? { ...x, status: 'yes' as const, toShare: ['card' as const, 'medicines' as const] } : x));
+  if (links.some((x, i) => x !== s.links[i])) patch.links = links;
   if (asks.some((b, i) => b !== s.bloodAsks[i])) patch.bloodAsks = asks;
   return patch;
 };

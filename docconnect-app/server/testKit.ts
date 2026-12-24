@@ -35,6 +35,13 @@ export const client = (side: Role) => {
   };
 };
 export const demo = async (side: Role, as?: string) => { const c = client(side); assert.equal((await c.post('demo', { as: as && `seed-s-${as}` })).status, 200); return c; };
+/** Signs in with a first password and chooses an own one, as everybody must. */
+export const firstSignIn = async (side: Role, name: string, given: string) => {
+  const c = client(side);
+  assert.equal((await c.post('login', side === 'staff' ? { user: name, password: given } : { phone: name, password: given })).status, 200);
+  assert.equal((await c.post('password', { password: `own-${crypto.randomUUID()}` })).status, 200);
+  return c;
+};
 export const today = dhakaDate(Date.now());
 export const newFile = (name: string) => ({ type: 'file.save', file: { name, phone: '01700000077', birthYear: 1990, sex: 'female', blood: 'B+' } });
 export const RX = { type: 'rx.save', vitals: { bp: '120/80' }, complaints: 'Fever', findings: '', diagnosis: 'Secret diagnosis', items: [{ drugId: 'para500', dose: [1, 0, 1], days: 5, food: 'after', note: '' }], tests: ['cbc'], advice: 'Rest', followUp: 7 };

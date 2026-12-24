@@ -4,7 +4,7 @@ import { drugName, drugOf } from '../../data/drugs';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
-import { SLOT_NAME } from '../../lib/clinicText';
+import { SLOT_NAME, readVitals } from '../../lib/clinicText';
 import type { GivenState, Slot3, Stay, Vitals } from '../../lib/clinicTypes';
 import Sheet from '../doctor/Sheet';
 import DrugSearch from '../practice/DrugSearch';
@@ -32,7 +32,6 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
     const form = e.currentTarget;
     if (await act({ type: 'ward.note', stayId: id, kind: 'task', text: String(new FormData(form).get('text')) })) form.reset();
   };
-  const reading = (v: Vitals) => [v.bp && `${t('BP', 'রক্তচাপ')} ${v.bp}`, v.pulse && `${t('Pulse', 'পালস')} ${v.pulse}`, v.temp && `${v.temp} °F`, v.spo2 && `SpO2 ${v.spo2}%`, v.weight && `${v.weight} kg`].filter(Boolean).map((x) => n(x as string)).join(', ');
   return (
     <Sheet title={stay.patientName} onClose={onClose}>
       <div className="c-form">
@@ -61,7 +60,7 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
           <>
             <VitalsFields value={vitals} onChange={setVitals} />
             <button type="button" className="c-btn c-btn--primary" disabled={!Object.values(vitals).some(Boolean)} onClick={async () => { if (await act({ type: 'ward.note', stayId: id, kind: 'vitals', text: '', vitals })) setVitals({}); }}>{t('Save reading', 'রিডিং রাখুন')}</button>
-            <ul className="queue-list">{notes.filter((x) => x.kind === 'vitals').map((x) => <li key={x.id}><span><strong>{reading(x.vitals)}</strong><small>{x.by}, {ago(x.at, Math.max(now, x.at))}</small></span></li>)}</ul>
+            <ul className="queue-list">{notes.filter((x) => x.kind === 'vitals').map((x) => <li key={x.id}><span><strong>{readVitals(x.vitals, t, n)}</strong><small>{x.by}, {ago(x.at, Math.max(now, x.at))}</small></span></li>)}</ul>
           </>
         ) : null}
         {tab === 'tasks' ? (

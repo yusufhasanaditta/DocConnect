@@ -1,0 +1,39 @@
+/* Checked with the palette validator on both card colours, in this order. */
+:root { --s1: light-dark(#0a8f7c, #00a888); --s2: light-dark(#f47230, #e76624); --s3: light-dark(#257de0, #338ced); --s4: light-dark(#f2a600, #d28e05); --s5: light-dark(#6a4ce2, #9887ef); --s-rest: light-dark(#8a949b, #7c898e); }
+.viz { min-width: 0; display: grid; gap: 10px; margin: 0; }
+.viz-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.viz-head h3 { font-size: 15px; font-weight: 650; }
+.viz-head p { font-size: 13px; color: var(--text-secondary); }
+.viz-plot { position: relative; min-width: 0; }
+.viz-plot svg { display: block; width: 100%; touch-action: pan-y; }
+.viz-plot svg:focus-visible { outline: 2px solid var(--care, var(--primary-color)); outline-offset: 3px; border-radius: 8px; }
+.viz-plot text { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.viz-grid { stroke: var(--border-color); stroke-width: 1; }
+.viz-cross { stroke: var(--text-light); stroke-width: 1; }
+.viz-tip { position: absolute; z-index: 2; inset-block-start: 0; max-width: 200px; padding: 8px 10px; border-radius: 10px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border-color), var(--shadow-md); font-size: 13px; pointer-events: none; }
+.viz-tip b { display: block; font-variant-numeric: tabular-nums; }
+.viz-tip span { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.viz-key { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; font-size: 13px; color: var(--text-secondary); list-style: none; }
+.viz-key li { display: inline-flex; align-items: center; gap: 6px; }
+.viz-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.viz details { font-size: 13px; }
+.viz summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--text-secondary); cursor: pointer; }
+.viz table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.viz-scroll { max-height: 260px; overflow: auto; }
+.viz th, .viz td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: right; font-weight: 400; }
+.viz th:first-child, .viz td:first-child { text-align: left; }
+.viz thead th { color: var(--text-secondary); }
+.viz-share { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.viz-share ul { display: grid; gap: 6px; padding: 0; list-style: none; font-size: 14px; }
+.viz-share li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.viz-share li b { font-variant-numeric: tabular-nums; }
+.viz-share small { color: var(--text-secondary); }
+.viz-ring b { font-size: 17px; fill: var(--text-primary); }
+.viz-ring .viz-total { font-size: 16px; font-weight: 700; fill: var(--text-primary); }
+.viz-rank { display: grid; gap: 12px; padding: 0; list-style: none; }
+.viz-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 14px; }
+.viz-rank b { font-variant-numeric: tabular-nums; }
+.viz-rank i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: var(--secondary-color); overflow: hidden; }
+.viz-rank i::before { content: ''; display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--s1); transform-origin: left; transform: scaleX(var(--part)); transition: transform 300ms var(--ease-out); }
+@media (max-width: 380px) { .viz-share { grid-template-columns: minmax(0, 1fr); justify-items: center; } .viz-share ul { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .viz-rank i::before { transition: none; } }

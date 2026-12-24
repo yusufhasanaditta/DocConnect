@@ -4,21 +4,21 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 
 | ID | What | Status | Note |
 |---|---|---|---|
-| F1 | Account from the desk: search first, temporary password, forced change | PARTIAL | Desk opens a card and an account with a password; no forced change, no SMS |
-| F2 | SMS providers, outbox, retry, one-tap links, QR slip | TODO |  |
-| F3 | Forgot password by OTP, desk fallback, limits | TODO |  |
-| F4 | Main owner and admins, permissions per area and action | PARTIAL | Areas exist and the server checks them; no view/create/edit/delete split |
+| F1 | Account from the desk: search first, temporary password, forced change | DONE | Search first, link request or new account, temporary password, forced change |
+| F2 | SMS providers, outbox, retry, one-tap links, QR slip | DONE | textbee and bulk adapters, one-tap SMS/WhatsApp, QR slip, outbox. Simulated until a key is set |
+| F3 | Forgot password by OTP, desk fallback, limits | PARTIAL | Code by SMS and reception/admin reset for every role. No email codes: no mail service |
+| F4 | Main owner and admins, permissions per area and action | DONE | Main owner, admins, and add/change/delete per area, checked by the server |
 | F5 | Parts not bought are invisible everywhere | PARTIAL | Pages hidden; needs a sweep for traces |
 | F6 | Many chambers and hospitals, right place on the prescription | PARTIAL | Chambers and tenants exist; no room on the prescription |
 | F7 | One ledger, old prices frozen | PARTIAL | Bills exist per clinic; prices are frozen on the bill |
 | F8 | Professional invoice, A4, PDF, phone | PARTIAL | Invoice prints; needs a proper layout |
-| F9 | Vitals with time, place and person | TODO | Vitals have no time |
+| F9 | Vitals with time, place and person | DONE | Units, date and time, who and where, trends, same list for patient and doctor |
 | F10 | Notifications open the exact item, activity log | PARTIAL |  |
 | F11 | Real medicine database | DONE | 42,730 real brands with source and date, typo search, admin-approved changes, frozen on prescriptions. Rights must be confirmed before commercial use |
 | P1 | Report viewer with zoom, trends, groups | TODO |  |
 | P2 | Timeline rebuilt | DONE | Checked in Bangla at 320, 360, 390, 768, 1024, 1440: nothing clipped |
 | P3 | Small A4 prescription cards | PARTIAL | Cards exist; place and count missing |
-| P4 | Family requests both sides accept | TODO |  |
+| P4 | Family requests both sides accept | DONE | Search, both accept, choose what is shared, disconnect |
 | P5 | Everything on a laptop is on a phone | DONE | docs/PARITY.md, 0 missing in four apps |
 | P6 | Fluid motion, sheet drag, reduced motion | PARTIAL | Sheets follow the finger; tab drop has a spring |
 | P7 | Floating bottom bar | DONE | One bar for all apps, targets at least 44 px |
@@ -73,17 +73,17 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 
 | No | Test | Status |
 |---|---|---|
-| 1 | Reception opens a patient, SMS in the outbox, login, change, forgot | TODO |
-| 2 | Family: both sides accept | TODO |
+| 1 | Reception opens a patient, SMS in the outbox, login, change, forgot | DONE |
+| 2 | Family: both sides accept | DONE |
 | 3 | Two chambers, prescription shows the right one | TODO |
 | 4 | Pin once, problem shows the pinned one first | TODO |
 | 5 | Prescription to sale, stock, invoice, patient cost | TODO |
 | 6 | ICU not given before payment | TODO |
-| 7 | Vitals show the same time to patient and doctor | TODO |
+| 7 | Vitals show the same time to patient and doctor | DONE |
 | 8 | Lab upload, verification, patient sees picture and values | TODO |
 | 9 | Referral to B, A sees the answer | TODO |
 | 10 | Hospital invite, room, patient sees it | TODO |
-| 11 | Permission removed: button gone and server refuses | TODO |
+| 11 | Permission removed: button gone and server refuses | DONE |
 | 12 | Part not bought leaves no trace, appears after purchase | TODO |
 | 13 | Ambulance driver signs in | TODO |
 | 14 | Shortlisted applicant sees it | TODO |

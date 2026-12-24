@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Bell, Building2, ChevronRight, ClipboardList, HeartPulse, LogOut, Stethoscope, Ticket, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PasswordForm } from '../../components/account/PasswordGate';
 import AccountForm from '../../components/care/AccountForm';
 import { careDoctor, careHospital } from '../../data/careData';
 import { useCare } from '../../context/careContext';
@@ -44,6 +45,8 @@ const CareAccount = () => {
             <>
               <h2 className="c-h2">{t('Signed in', 'সাইন ইন করা আছে')}</h2>
               <p className="c-body">{t('Your visits and records follow you to any device you sign in on.', 'যে ডিভাইসে সাইন ইন করবেন, সেখানেই ভিজিট ও রেকর্ড পাবেন।')}</p>
+              {view.accounts[0]?.username ? <p className="c-sub">{t('Sign-in name', 'সাইন ইন নাম')}: <b>{view.accounts[0].username}</b></p> : null}
+              <details><summary>{t('Change my password', 'পাসওয়ার্ড বদলান')}</summary><PasswordForm /></details>
               <button type="button" className="c-btn c-btn--soft" onClick={() => auth('logout').catch(() => toast(t('Could not sign out. Try again', 'সাইন আউট হয়নি। আবার চেষ্টা করুন')))}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button>
             </>
           )}

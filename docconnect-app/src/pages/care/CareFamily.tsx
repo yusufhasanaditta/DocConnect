@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BellRing, ChevronRight, Eye, EyeOff, Plus, ShieldAlert, UserRound } from 'lucide-react';
 import CareTop from '../../components/care/CareTop';
 import Sheet from '../../components/doctor/Sheet';
+import KinLinks from '../../components/health/KinLinks';
 import PersonForm from '../../components/health/PersonForm';
 import SosSheet from '../../components/health/SosSheet';
 import Qr from '../../components/health/Qr';
@@ -47,7 +48,8 @@ const CareFamily = () => {
           {self ? row(self) : <li><button type="button" className="c-card c-link-row" disabled={!signedIn} onClick={() => setForm({ relation: 'self' })}><UserRound size={20} aria-hidden="true" /><span><strong>{t('Fill in my own details', 'নিজের তথ্য দিন')}</strong><small>{t('Makes your emergency card', 'এতে জরুরি কার্ড তৈরি হয়')}</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>}
           {others.map(row)}
         </ul>
-        <button type="button" className="c-btn c-btn--soft" disabled={!signedIn} onClick={() => setForm({ relation: 'child' })}><Plus size={18} aria-hidden="true" /> {t('Add someone', 'কাউকে যুক্ত করুন')}</button>
+        <KinLinks />
+        <button type="button" className="c-btn c-btn--soft" disabled={!signedIn} onClick={() => setForm({ relation: 'child' })}><Plus size={18} aria-hidden="true" /> {t('Add someone by hand', 'নিজে কাউকে যোগ করুন')}</button>
       </div>
       {form ? <PersonForm {...form} onClose={() => setForm(undefined)} /> : null}
       {telling ? <SosSheet kind={telling} onClose={() => setTelling(undefined)} /> : null}

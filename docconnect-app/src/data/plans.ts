@@ -18,7 +18,7 @@ export const ORG_KINDS: Record<OrgKind, Pair> = { clinic: ['Clinic or chamber', 
 export const PLAN_IDS = Object.keys(PLANS) as Plan[];
 
 export const JOBS: Record<Job, { name: Pair; areas: Area[] }> = {
-  admin: { name: ['Main admin', 'প্রধান অ্যাডমিন'], areas: ['desk', 'money', 'books', 'refund', 'lab', 'sign', 'pharmacy', 'ambulance', 'care', 'setup'] },
+  admin: { name: ['Admin', 'অ্যাডমিন'], areas: ['desk', 'money', 'books', 'refund', 'lab', 'sign', 'pharmacy', 'ambulance', 'care', 'setup'] },
   assistant: { name: ['Assistant doctor', 'সহকারী ডাক্তার'], areas: ['desk', 'care'] },
   reception: { name: ['Receptionist', 'রিসেপশনিস্ট'], areas: ['desk', 'money', 'ambulance'] },
   nurse: { name: ['Nurse', 'নার্স'], areas: ['care'] },

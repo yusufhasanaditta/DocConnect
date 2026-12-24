@@ -3,6 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import CareProvider from '../../context/CareProvider';
 import { useCare } from '../../context/careContext';
+import ForgotSheet from '../account/ForgotSheet';
 import { usePrefs } from '../../hooks/usePrefs';
 import { errorText } from '../../lib/careErrors';
 
@@ -11,6 +12,7 @@ const SignIn = () => {
   const { lang } = usePrefs();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = Object.fromEntries(new FormData(e.currentTarget));
@@ -29,7 +31,9 @@ const SignIn = () => {
         <label className="ad-field">Password<input className="ad-input" name="password" type="password" required minLength={8} autoComplete="current-password" /></label>
         {error ? <p className="ad-gate-error" role="alert">{error}</p> : null}
         <button type="submit" className="ad-btn ad-btn--primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="button" className="ad-btn ad-btn--ghost" onClick={() => setForgot(true)}>Forgot password?</button>
       </form>
+      {forgot ? <ForgotSheet onClose={() => setForgot(false)} /> : null}
     </main>
   );
 };

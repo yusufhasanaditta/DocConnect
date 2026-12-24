@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Activity, BadgeCheck, Bell, ClipboardList, Building2, ChartNoAxesCombined, FileText, FlaskConical,
-  Flag, LayoutDashboard, Pill, LogOut, Megaphone, Menu, Search, Settings, ShieldAlert,
+  Flag, LayoutDashboard, Pill, LogOut, Megaphone, Menu, MessageSquareText, Search, Settings, ShieldAlert,
   ShieldCheck, Users, Wallet, LifeBuoy, ScrollText,
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -55,6 +55,7 @@ const GROUPS: { label: string; items: { to: string; end?: boolean; label: string
     label: 'Operations',
     items: [
       { to: '/admin/support', label: 'Support', Icon: LifeBuoy, badge: c.openTickets },
+      { to: '/admin/messages', label: 'Text messages', Icon: MessageSquareText },
       { to: '/admin/health', label: 'System Health', Icon: Activity },
       { to: '/admin/experiments', label: 'Experiments', Icon: FlaskConical },
     ],

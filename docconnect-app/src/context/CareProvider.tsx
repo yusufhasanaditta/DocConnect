@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import PasswordGate from '../components/account/PasswordGate';
 import RouteSkeleton from '../components/shared/RouteSkeleton';
 import { useLang } from '../hooks/usePrefs';
 import { useToast } from '../hooks/useToast';
@@ -42,15 +43,14 @@ const CareProvider = ({ side, children }: { side: Role; children: ReactNode }) =
   }, [connection, toast, p]);
   const auth = useCallback<CareConnection['auth']>(async (path, body) => connection?.auth(path, body) ?? null, [connection]);
 
-
   const value = useMemo(
     () => connection && {
       view: view ?? signedOutView(side), mode: connection.mode, signedIn: view !== null, act, auth,
-      addStaff: connection.addStaff, addPatient: connection.addPatient, findPhone: connection.findPhone, upload: connection.upload, fileUrl: connection.fileUrl,
+      addStaff: connection.addStaff, addPatient: connection.addPatient, ask: connection.ask, findPhone: connection.findPhone, upload: connection.upload, fileUrl: connection.fileUrl,
     },
     [connection, view, side, act, auth]
   );
-  return value ? <CareContext value={value}>{children}</CareContext> : <RouteSkeleton />;
+  return value ? <CareContext value={value}>{value.view.mustChange ? <PasswordGate /> : children}</CareContext> : <RouteSkeleton />;
 };
 
 export default CareProvider;

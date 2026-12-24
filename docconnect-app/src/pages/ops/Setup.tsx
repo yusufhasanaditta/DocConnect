@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Trash2 } from 'lucide-react';
-import PlanPicker from '../../components/ops/PlanPicker';
 import OpsPage from '../../components/ops/OpsPage';
 import { ORG_TONES } from '../../data/plans';
 import { useLang } from '../../hooks/usePrefs';
@@ -50,7 +49,6 @@ const Setup = () => {
             ))}
             <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setServices([...services, { id: crypto.randomUUID(), name: '', price: 0 }])}>{t('Add a service', 'সেবা যোগ')}</button><button type="submit" className="c-btn c-btn--primary">{t('Save', 'রাখুন')}</button></div>
           </form>
-          <PlanPicker onSaved={saved} />
         </div>
       </div>
     </OpsPage>

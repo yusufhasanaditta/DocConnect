@@ -6,6 +6,7 @@ import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { errorText } from '../../lib/careErrors';
 import { DEMO_STAFF } from '../../lib/clinicSeed';
+import { PasswordForm } from '../account/PasswordGate';
 import { homeOf } from './opsNav';
 import { LangToggle, ThemeToggle } from '../care/PrefToggles';
 
@@ -26,10 +27,10 @@ const RolePick = () => {
       {isSample ? (
         <label className="c-field"><span>{t('Sample staff: work as', 'নমুনা কর্মী: যাঁর কাজ দেখবেন')}</span>
           <select className="form-input" value={view.me.id} onChange={(e) => swap(e.target.value)}>
-            {DEMO_STAFF.map((x) => <option key={x.id} value={x.id}>{p(JOBS[x.job].name)}, {x.name}</option>)}
+            {DEMO_STAFF.map((x) => <option key={x.id} value={x.id}>{x.id === 'seed-s-aditya' || x.id === 'seed-s-parvin' || x.id === 'seed-s-moushumi' ? t('Main owner', 'প্রধান মালিক') : p(JOBS[x.job].name)}, {x.name}</option>)}
           </select>
         </label>
-      ) : <button type="button" className="c-btn c-btn--soft" onClick={leave}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button>}
+      ) : <><details><summary>{t('Change my password', 'পাসওয়ার্ড বদলান')}</summary><PasswordForm /></details><button type="button" className="c-btn c-btn--soft" onClick={leave}><LogOut size={17} aria-hidden="true" /> {t('Sign out', 'সাইন আউট')}</button></>}
       <div className="side-prefs"><LangToggle /><ThemeToggle /></div>
     </div>
   );

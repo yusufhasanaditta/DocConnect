@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
 import Sheet from '../../components/doctor/Sheet';
 import OpsPage from '../../components/ops/OpsPage';
-import PhoneDesk, { type NewLogin } from '../../components/ops/PhoneDesk';
+import PhoneDesk from '../../components/ops/PhoneDesk';
 import Slip from '../../components/ops/Slip';
 import { careDoctor } from '../../data/careData';
 import { LAB_TESTS } from '../../data/labTests';
@@ -20,7 +20,6 @@ const FrontDesk = () => {
   const { view, act, chambers, visits, today, base, can } = useOps();
   const navigate = useNavigate();
   const [file, setFile] = useState<PatientFile>();
-  const [login, setLogin] = useState<NewLogin>();
   const [ordering, setOrdering] = useState<PatientFile>();
   const [tests, setTests] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -59,7 +58,7 @@ const FrontDesk = () => {
         <section className="c-card c-form">
           {file ? (
             <>
-              <div className="c-head"><h2>{file.name}</h2><button type="button" className="icon-btn" aria-label={t('Someone else', 'অন্য কেউ')} onClick={() => { setFile(undefined); setLogin(undefined); }}><X size={20} /></button></div>
+              <div className="c-head"><h2>{file.name}</h2><button type="button" className="icon-btn" aria-label={t('Someone else', 'অন্য কেউ')} onClick={() => setFile(undefined)}><X size={20} /></button></div>
               <h3 className="c-h2">{t('Which doctor?', 'কোন ডাক্তার?')}</h3>
               <div className="found">
                 {open.filter((c) => c.open).map((c) => {
@@ -73,7 +72,8 @@ const FrontDesk = () => {
                 })}
               </div>
             </>
-          ) : <PhoneDesk onFile={(f, l) => { setFile(f); setLogin(l); }} onSlip={setSlip} onTests={setOrdering} />}
+          ) : null}
+          <div hidden={Boolean(file)}><PhoneDesk onFile={setFile} onSlip={setSlip} onTests={setOrdering} /></div>
         </section>
 
         <section className="c-form">
@@ -102,8 +102,8 @@ const FrontDesk = () => {
         </section>
       </div>
       {token ? (
-        <Sheet title={t('Token', 'টোকেন')} onClose={() => { setSlip(''); setLogin(undefined); }} footer={<button type="button" className="c-btn c-btn--primary c-btn--block" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button>}>
-          <Slip visit={token} login={login} />
+        <Sheet title={t('Token', 'টোকেন')} onClose={() => setSlip('')} footer={<button type="button" className="c-btn c-btn--primary c-btn--block" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button>}>
+          <Slip visit={token} />
         </Sheet>
       ) : null}
       {ordering ? (

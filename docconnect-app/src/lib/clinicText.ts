@@ -1,6 +1,6 @@
 import type { Pair } from '../data/careData.ts';
 import type { Form } from '../data/drugs.ts';
-import type { LabStatus, OrderStatus, OrgState, PayBy, Relation, Sex, Slot3, TripStatus } from './clinicTypes.ts';
+import type { LabStatus, OrderStatus, OrgState, PayBy, Relation, Sex, Slot3, TripStatus, Vitals } from './clinicTypes.ts';
 
 type Status<T extends string> = Record<T, { label: Pair; tone: string }>;
 export const LAB_STATUS: Status<LabStatus> = {
@@ -26,6 +26,10 @@ export const RELATION: Record<Relation, Pair> = {
 export const SLOT_NAME: Record<Slot3, Pair> = { morning: ['Morning', 'সকাল'], noon: ['Afternoon', 'দুপুর'], night: ['Night', 'রাত'] };
 export const PAY: Record<PayBy, Pair> = { cash: ['Cash', 'নগদ'], bkash: ['bKash', 'বিকাশ'], card: ['Card', 'কার্ড'] };
 /** What a bill really brought in: paid, less anything given back. */
+/** A reading in words and units. */
+export const readVitals = (v: Vitals, t: (en: string, bn: string) => string, n: (x: string) => string) => [
+  v.bp && `${t('BP', 'রক্তচাপ')} ${v.bp} mmHg`, v.pulse && `${t('Pulse', 'পালস')} ${v.pulse}`, v.temp && `${v.temp} °F`, v.spo2 && `SpO2 ${v.spo2}%`, v.sugar && `${t('Sugar', 'সুগার')} ${v.sugar} mmol/L`, v.weight && `${v.weight} kg`, v.height && `${v.height} cm`,
+].filter(Boolean).map((x) => n(x as string)).join(', ');
 export const kept = (b: { paid: number; refunded: number }) => b.paid - b.refunded;
 export const FORM_NAME: Record<Form, Pair> = {
   tablet: ['Tablet', 'ট্যাবলেট'], capsule: ['Capsule', 'ক্যাপসুল'], syrup: ['Syrup', 'সিরাপ'], drops: ['Drops', 'ড্রপ'], cream: ['Cream', 'ক্রিম'], inhaler: ['Inhaler', 'ইনহেলার'],

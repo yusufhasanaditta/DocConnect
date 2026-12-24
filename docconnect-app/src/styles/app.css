@@ -6,6 +6,8 @@
 @import '../pages/doctor/Features.css';
 @import '../pages/care/Care.css';
 @import '../components/health/Health.css';
+@import '../components/charts/Charts.css';
+@import '../components/account/Account.css';
 @import '../components/practice/Practice.css';
 @import '../components/practice/Rounds.css';
 @import '../components/ops/Ops.css';

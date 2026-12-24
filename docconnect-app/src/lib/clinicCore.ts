@@ -4,19 +4,36 @@ import { BLOOD_GROUPS, JOBS } from '../data/plans.ts';
 import { amount, count, fail, oneOf, type Clock } from './careRules.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState } from './careTypes.ts';
-import type { Area, Bill, ClinicAction, Org, Post, Stock, StockMove, Vitals } from './clinicTypes.ts';
+import type { Area, Bill, ClinicAction, Org, Post, Stock, StockMove, Verb, VitalLog, Vitals } from './clinicTypes.ts';
 
 /** What every clinic rule is built from. Tenant actions start with `need`,
  *  which finds the person's own clinic and checks they may open that area. */
 
 export const postOf = (s: CareState, a: Actor): Post | undefined => {
-  if (a.role === 'hospital') return s.orgs.some((o) => o.id === a.id) ? { orgId: a.id, job: 'admin', areas: JOBS.admin.areas } : undefined;
+  if (a.role === 'hospital') return s.orgs.some((o) => o.id === a.id) ? { orgId: a.id, job: 'admin', areas: JOBS.admin.areas, main: true } : undefined;
   if (a.role === 'doctor') {
     const own = s.orgs.find((o) => o.ownerId === a.id);
-    return own && { orgId: own.id, job: 'admin', areas: JOBS.admin.areas };
+    return own && { orgId: own.id, job: 'admin', areas: JOBS.admin.areas, main: true };
   }
   const staff = a.role === 'staff' ? s.staff.find((x) => x.id === a.id && x.active) : undefined;
-  return staff && { orgId: staff.orgId, job: staff.job, areas: staff.areas };
+  return staff && { orgId: staff.orgId, job: staff.job, areas: staff.areas, main: staff.main === true, limits: staff.limits };
+};
+/** Only the owner picks admins and pays for the plan. */
+export const needMain = (s: CareState, a: Actor) => { const at = need(s, a, 'setup'); if (!at.post.main) fail('main_only'); return at; };
+/** Which area an action belongs to, and what it does there. An owner can leave
+ *  somebody with reading only, or adding without deleting. */
+const RULES: Partial<Record<ClinicAction['type'], [Verb, ...Area[]]>> = {
+  'file.save': ['create', 'desk', 'care'], 'desk.book': ['create', 'desk'], 'desk.arrive': ['edit', 'desk'], 'link.ask': ['create', 'desk'],
+  'bill.make': ['create', 'money'], 'bill.pay': ['edit', 'money', 'books'], 'bill.refund': ['delete', 'refund'], 'expense.add': ['create', 'books'], 'expense.remove': ['delete', 'books'],
+  'lab.order': ['create', 'desk', 'lab'], 'lab.step': ['edit', 'lab', 'sign'], 'lab.told': ['edit', 'sign'], 'stock.add': ['create', 'pharmacy'], 'stock.out': ['delete', 'pharmacy'], 'sale.make': ['create', 'pharmacy'], 'order.step': ['edit', 'pharmacy'],
+  'vehicle.save': ['edit', 'ambulance'], 'trip.assign': ['edit', 'ambulance'], 'ward.save': ['edit', 'setup'], 'stay.admit': ['create', 'care'], 'stay.leave': ['delete', 'care'], 'chart.set': ['edit', 'care'], 'chart.mark': ['edit', 'care'], 'ward.note': ['create', 'care'], 'ward.done': ['edit', 'care'],
+  'org.save': ['edit', 'setup'], 'org.invite': ['create', 'setup'], 'org.drop': ['delete', 'setup'], 'staff.add': ['create', 'setup'], 'staff.set': ['edit', 'setup'],
+};
+export const allows = (post: Post | undefined, type: ClinicAction['type']) => {
+  const rule = RULES[type];
+  if (!rule || !post?.limits) return true;
+  const [verb, ...areas] = rule;
+  return areas.some((x) => post.areas.includes(x) && (post.limits![x]?.includes(verb) ?? true));
 };
 export const need = (s: CareState, a: Actor, ...areas: Area[]): { org: Org; post: Post } => {
   const post = postOf(s, a) ?? fail('forbidden');
@@ -50,7 +67,14 @@ export const vitalsOf = (v: Vitals | undefined): Vitals => {
   if (v?.temp) out.temp = amount(v.temp, 115, 80);
   if (v?.weight) out.weight = amount(v.weight, 400, 0.3);
   if (v?.spo2) out.spo2 = amount(v.spo2, 100, 30);
+  if (v?.sugar) out.sugar = amount(v.sugar, 50, 1);
+  if (v?.height) out.height = amount(v.height, 250, 20);
   return out;
+};
+/** A reading for the record, unless it only repeats the last one from the same visit. */
+export const logVitals = (s: CareState, c: Clock, me: Actor, about: Pick<VitalLog, 'patientId' | 'personId' | 'orgId' | 'visitId' | 'place'>, vitals: Vitals): VitalLog[] => {
+  const was = about.visitId ? s.vitalLogs.find((x) => x.visitId === about.visitId) : undefined;
+  return !Object.keys(vitals).length || (was && JSON.stringify(was.vitals) === JSON.stringify(vitals)) ? s.vitalLogs : [{ id: c.id(), ...about, vitals, by: me.name, at: c.now }, ...s.vitalLogs].slice(0, 20_000);
 };
 
 export const newBill = (s: CareState, c: Clock, me: Actor, b: Omit<Bill, 'id' | 'no' | 'staff' | 'at' | 'total' | 'paid' | 'refunded' | 'refundWhy'> & { paid?: number }): Bill => {

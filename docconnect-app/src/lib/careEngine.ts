@@ -229,7 +229,8 @@ export const adoptGuest = (s: CareState, guest: Actor, user: Actor): CareState =
     follows: s.follows.map((f) => (f.userId === guest.id ? { ...f, userId: user.id } : f)),
     rxs: named(s.rxs), labs: named(s.labs), bills: named(s.bills), orders: named(s.orders), trips: named(s.trips), files: move(s.files),
     persons: owned(s.persons.filter((p) => !(hasSelf && p.id === `self:${guest.id}`))).map((p) => (p.id === `self:${guest.id}` ? { ...p, id: `self:${user.id}` } : p)),
-    doses: owned(s.doses), doseShifts: owned(s.doseShifts), sos: owned(s.sos), uploads: owned(s.uploads), papers: move(s.papers), doseTimes: owned(s.doseTimes.filter((t) => !(hasTimes && t.ownerId === guest.id))),
+    doses: owned(s.doses), doseShifts: owned(s.doseShifts), sos: owned(s.sos), uploads: owned(s.uploads), papers: move(s.papers), vitalLogs: move(s.vitalLogs), accounts: s.accounts.filter((x) => x.id !== guest.id),
+    links: s.links.filter((x) => !(x.fromId === guest.id && x.toId === user.id) && !(x.toId === guest.id && x.fromId === user.id)).map((x) => ({ ...x, ...(x.fromId === guest.id ? { fromId: user.id, fromName: user.name } : {}), ...(x.toId === guest.id ? { toId: user.id, toName: user.name } : {}) })), doseTimes: owned(s.doseTimes.filter((t) => !(hasTimes && t.ownerId === guest.id))),
     donors: s.donors.map((d) => (d.userId === guest.id ? { ...d, userId: user.id } : d)),
     bloodAsks: s.bloodAsks.map((b) => (b.fromId === guest.id ? { ...b, fromId: user.id, fromName: user.name } : b)),
   };

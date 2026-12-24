@@ -3,6 +3,7 @@ import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
 import type { Area, Chamber, ClinicView, LabJob, Org, Paper, Rx, Trip } from './clinicTypes.ts';
 import { DEFAULT_TIMES } from './medicine.ts';
+import { relativesOf } from './linkRules.ts';
 import { personKey } from './person.ts';
 import { canCarry, isBusy } from './tripRules.ts';
 
@@ -92,6 +93,11 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     donors: me.role === 'patient' ? s.donors.filter((d) => d.on || d.userId === me.id).map((d) => (d.userId === me.id ? d : { ...d, phone: '', userId: '' })) : [],
     bloodAsks: s.bloodAsks.filter((b) => b.fromId === me.id || myDonor.has(b.donorId)),
     medFixes: s.medFixes.filter((x) => x.status === 'yes' || x.byId === me.id || me.role === 'super').map((x) => (x.byId === me.id || me.role === 'super' ? x : { ...x, byId: '', by: '', note: '' })),
+    accounts: s.accounts.filter((x) => x.id === me.id),
+    sms: me.role === 'super' ? s.sms : s.sms.filter((x) => ours(x) && x.orgId && can('desk', 'setup')).slice(0, 300),
+    links: s.links.filter((x) => x.fromId === me.id || x.toId === me.id || (x.kind === 'desk' && ours(x) && can('desk'))).map((x) => (x.fromId === me.id || x.toId === me.id ? x : { ...x, toId: '' })),
+    vitalLogs: s.vitalLogs.filter((x) => own(x) || (isDoctor && (shared.has(personKey(x)) || s.visits.some((v) => v.id === x.visitId && v.doctorId === me.id))) || (ours(x) && can('care', 'desk'))),
+    relatives: me.role === 'patient' ? relativesOf(s, me) : [],
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,
     tenants: me.role !== 'super' ? [] : s.orgs.map((o) => ({

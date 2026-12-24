@@ -4,7 +4,8 @@ import { labTest } from '../data/labTests.ts';
 import { JOBS, MODULE_IDS } from '../data/plans.ts';
 import { dhakaClock, dhakaDate, mainChamber, plusDays, slotsOn } from './careSlots.ts';
 import type { Visit } from './careTypes.ts';
-import type { Bill, Chamber, ClinicState, Expense, Job, LabJob, Org, PatientFile, Rx, RxItem, Staff, Stock, Stay, Trip, WardNote } from './clinicTypes.ts';
+import { accountOf } from './linkRules.ts';
+import type { Account, Bill, Chamber, ClinicState, Expense, Job, LabJob, Org, PatientFile, Rx, RxItem, Staff, Stock, Stay, Trip, VitalLog, WardNote } from './clinicTypes.ts';
 
 /** Invented clinics, staff and patients. Ids start with "seed-" so that a real
  *  deployment can leave them out and a demo can renew them each day. */
@@ -53,13 +54,15 @@ const seedChambers = (): Chamber[] => CARE_DOCTORS.flatMap((d) => {
 });
 
 const STAFF: [id: string, org: string, name: string, job: Job][] = [
-  ['aditya', NODI, 'Aditya Sen', 'admin'], ['rina', NODI, 'Rina Begum', 'reception'], ['sohel', NODI, 'Sohel Rana', 'reception'], ['mitu', NODI, 'Mitu Akter', 'lab'], ['anwar', NODI, 'Dr. Anwar Hossain', 'pathologist'],
+  ['aditya', NODI, 'Aditya Sen', 'admin'], ['farzana', NODI, 'Farzana Haque', 'admin'], ['rina', NODI, 'Rina Begum', 'reception'], ['sohel', NODI, 'Sohel Rana', 'reception'], ['mitu', NODI, 'Mitu Akter', 'lab'], ['anwar', NODI, 'Dr. Anwar Hossain', 'pathologist'],
   ['jamal', NODI, 'Jamal Uddin', 'pharmacist'], ['salma', NODI, 'Salma Khatun', 'nurse'], ['biplob', NODI, 'Biplob Das', 'accountant'], ['kabir', NODI, 'Kabir Mia', 'driver'], ['babul', NODI, 'Babul Hossain', 'driver'],
   ['shila', OWN_CLINIC, 'Shila Rani', 'reception'], ['nayeem', OWN_CLINIC, 'Dr. Nayeem Hasan', 'assistant'],
   ['parvin', SHOP, 'Parvin Sultana', 'admin'], ['tuhin', SHOP, 'Tuhin Ahmed', 'pharmacist'],
   ['liton', RIDES, 'Liton Sheikh', 'driver'], ['moushumi', RIDES, 'Moushumi Akter', 'admin'],
 ];
 const staffId = (key: string) => `seed-s-${key}`;
+/** Owners. Farzana is an admin the owner let in, with less to open. */
+const OWNERS = ['aditya', 'parvin', 'moushumi'].map(staffId);
 const DOMAINS: Record<string, string> = { [NODI]: 'nodihospital.com', [OWN_CLINIC]: 'dhanmondichamber.com', [SHOP]: 'shefapharmacy.com', [RIDES]: 'jatraambulance.com' };
 export const DEMO_STAFF = STAFF.map(([id, orgId, name, job]) => ({ id: staffId(id), orgId, name, job, username: `${id}@${DOMAINS[orgId]}` }));
 
@@ -153,9 +156,16 @@ const seedTrips = (now: number): Trip[] => [{
   kind: 'ac', vehicleId: '', driver: '', plate: '', status: 'asked', fare: 1020, toName: 'Nodi General Hospital', toLat: 23.7527, toLng: 90.3816, driverId: '', stars: 0, at: now - 90_000, since: now - 90_000,
 }, openCall('seed-t2', now, 0)];
 
+/** Sample people who can be found and asked, and who answer by themselves. */
+const seedAccounts = (now: number): Account[] => ([['Mina Akter', 21], ['Rahim Uddin', 22], ['Sadia Rahman', 23]] as const).map(([name, n]) => accountOf({ id: `seed-u${n}`, role: 'patient', name }, `017000000${n}`, now)).map((x) => ({ ...x, username: x.name.toLowerCase().replace(' ', '') }));
+const seedVitals = (now: number, files: PatientFile[]): VitalLog[] => files.slice(0, 5).flatMap((f, i) => [0, 9, 24].map((days, k) => ({
+  id: `seed-vl${i}${k}`, patientId: f.patientId, personId: '', orgId: NODI, visitId: '', by: k ? 'Salma Khatun' : 'Rina Begum', place: 'Nodi General Hospital', at: now - days * DAY - i * HOUR,
+  vitals: { bp: `${118 + i * 6 + k * 3}/${76 + i * 2 + k}`, pulse: 74 + i * 3 + k, temp: 98.4, weight: 58 + i * 4 + k * 0.4, spo2: 98, sugar: Math.round((5.4 + i * 1.1 + k * 0.6) * 10) / 10 },
+})));
+
 export const seedClinic = (now: number): ClinicState & { visits: Visit[] } => {
   const files = seedFiles(now);
-  const staff: Staff[] = DEMO_STAFF.map((x) => ({ ...x, areas: x.id === staffId('biplob') ? [...JOBS[x.job].areas, 'refund'] : JOBS[x.job].areas, active: true }));
+  const staff: Staff[] = DEMO_STAFF.map((x) => ({ ...x, areas: x.id === staffId('biplob') ? [...JOBS[x.job].areas, 'refund'] : x.id === staffId('farzana') ? JOBS.admin.areas.filter((a) => a !== 'books' && a !== 'refund') : JOBS[x.job].areas, active: true, main: OWNERS.includes(x.id), phone: '' }));
   const vehicle = (n: number, plate: string, kind: Trip['kind'], driver: string) => ({ id: `seed-v-${n}`, orgId: NODI, plate, kind, driverId: staffId(driver), on: true });
   const task = (n: number, kind: WardNote['kind'], stayId: string, text: string, vitals: WardNote['vitals'] = {}): WardNote => ({ id: `seed-n${n}`, orgId: NODI, stayId, kind, text, vitals, done: false, by: 'Salma Khatun', at: now - n * 40 * 60_000 });
   const spent = (n: number, kind: Expense['kind'], label: string, amount: number): Expense => ({ id: `seed-e${n}`, orgId: NODI, kind, label, amount, date: plusDays(dhakaDate(now), -n), by: 'Biplob Das', at: now - n * DAY });
@@ -167,7 +177,7 @@ export const seedClinic = (now: number): ClinicState & { visits: Visit[] } => {
     vehicles: [vehicle(1, 'Dhaka Metro CHA 71-0001', 'ac', 'kabir'), vehicle(2, 'Dhaka Metro CHA 71-0002', 'icu', 'babul'), { ...vehicle(3, 'Dhaka Metro CHA 71-0003', 'ac', 'liton'), orgId: RIDES }], trips: [...seedTrips(now), ...doneTrips(now)],
     wards: [ward(1, 'ICU', 'icu', 12, 12000), ward(2, 'Medicine ward', 'ward', 24, 1200), ward(3, 'Cabins', 'cabin', 8, 4500)],
     stays: [stay(1, 1, 3, files[4], 'Chest pain, under watch', [{ id: 'c1', drugId: 'asp75', dose: [0, 1, 0], note: '' }, { id: 'c2', drugId: 'ator20', dose: [0, 0, 1], note: '' }, { id: 'c3', drugId: 'biso25', dose: [1, 0, 0], note: 'Hold if pulse is under 55' }]), stay(2, 2, 7, files[1], 'Dengue, day 4', [{ id: 'c4', drugId: 'para500', dose: [1, 1, 1], note: 'No NSAIDs' }, { id: 'c5', drugId: 'ors', dose: [1, 1, 1], note: '' }])],
-    given: [], shifts: [], stockMoves: [], doseShifts: [], papers: [], notes: [], sos: [], uploads: [], medFixes: [],
+    given: [], shifts: [], stockMoves: [], doseShifts: [], papers: [], notes: [], sos: [], uploads: [], medFixes: [], sms: [], links: [], accounts: seedAccounts(now), vitalLogs: seedVitals(now, files),
     wardNotes: [task(1, 'vitals', 'seed-y2', '', { bp: '100/70', pulse: 96, temp: 101.2, spo2: 97 }), task(2, 'task', 'seed-y2', 'Repeat platelet count at 6 pm'), task(3, 'task', 'seed-y1', 'ECG before the evening round'), task(4, 'handover', '', 'Bed 7 fever still rising, keep fluids going. ICU bed 3 stable since noon.')],
     expenses: [spent(1, 'expense', 'Electricity bill', 48500), spent(2, 'expense', 'Reagents for the lab', 36200), spent(3, 'salary', 'Rina Begum, reception', 22000), spent(3.5, 'salary', 'Salma Khatun, nurse', 28000)].map((e, i) => ({ ...e, id: `seed-e${i}`, date: plusDays(dhakaDate(now), -i - 1) })),
     doses: [], doseTimes: [], bloodAsks: [],

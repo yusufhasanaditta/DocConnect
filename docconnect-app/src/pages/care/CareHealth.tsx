@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
 import PaperForm from '../../components/health/PaperForm';
 import { PaperThumb, RxThumb } from '../../components/health/RxThumb';
+import VitalsPanel from '../../components/health/VitalsPanel';
 import TodayDoses from '../../components/health/TodayDoses';
 import { SPECIALTIES, careDoctor } from '../../data/careData';
 import { labTest } from '../../data/labTests';
@@ -14,7 +15,7 @@ import { dhakaDate } from '../../lib/careSlots';
 import { LAB_STATUS } from '../../lib/clinicText';
 import { errorText } from '../../lib/careErrors';
 
-const TABS = ['today', 'rx', 'reports', 'timeline'] as const;
+const TABS = ['today', 'rx', 'reports', 'vitals', 'timeline'] as const;
 type Tab = (typeof TABS)[number];
 interface Moment { type: 'visit' | 'rx' | 'report' | 'paper'; id: string; at: string; to: string; Icon: LucideIcon; kind: string; title: string; note: string }
 
@@ -83,7 +84,7 @@ const CareHealth = () => {
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState<'rx' | 'report'>();
   const tab = TABS.find((x) => x === params.get('tab')) ?? 'today';
-  const names: Record<Tab, string> = { today: t('Today', 'আজ'), rx: t('Prescriptions', 'প্রেসক্রিপশন'), reports: t('Reports', 'রিপোর্ট'), timeline: t('Timeline', 'সময়রেখা') };
+  const names: Record<Tab, string> = { today: t('Today', 'আজ'), rx: t('Prescriptions', 'প্রেসক্রিপশন'), reports: t('Reports', 'রিপোর্ট'), vitals: t('Vitals', 'শরীরের মাপ'), timeline: t('Timeline', 'সময়রেখা') };
   const rxs = [...view.rxs].sort((a, b) => b.at - a.at);
   const labs = [...view.labs].sort((a, b) => b.at - a.at);
   const papers = [...view.papers].sort((a, b) => b.date.localeCompare(a.date));
@@ -107,7 +108,7 @@ const CareHealth = () => {
         <nav className="tabs-row" aria-label={t('My health', 'আমার স্বাস্থ্য')}>
           {TABS.map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setParams({ tab: x }, { replace: true })}>{names[x]}</button>)}
         </nav>
-        {isNew && tab !== 'timeline' ? (
+        {isNew && tab !== 'timeline' && tab !== 'vitals' ? (
           <div className="c-empty">
             <Pill size={28} aria-hidden="true" />
             <h2>{t('Your prescriptions live here', 'আপনার প্রেসক্রিপশন এখানে থাকবে')}</h2>
@@ -135,6 +136,7 @@ const CareHealth = () => {
             </div>
           </>
         ) : null}
+        {tab === 'vitals' ? <VitalsPanel logs={view.vitalLogs} onSave={signedIn} /> : null}
         {tab === 'timeline' ? <Timeline moments={moments} /> : null}
         <section>
           <h2 className="c-h2 c-inline"><QrCode size={18} aria-hidden="true" /> {t('Been to a clinic desk?', 'ক্লিনিকের ডেস্কে গিয়েছিলেন?')}</h2>

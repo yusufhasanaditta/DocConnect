@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { plusDays } from '../src/lib/careSlots.ts';
 import { dosesOn } from '../src/lib/medicine.ts';
 import { openDb } from './db.ts';
-import { RX, client, consult, demo, newFile, today } from './testKit.ts';
+import { RX, client, consult, demo, newFile, today, firstSignIn } from './testKit.ts';
 
 test('desk to doctor to patient to lab to pharmacy', async () => {
   const { doctor, file, visit, rx } = await consult('Flow Patient');
@@ -117,8 +117,7 @@ test('a clinic signs up, adds staff and waits for a check', async () => {
   const added = await owner.post('staff', { name: 'New Receptionist', job: 'reception', username: 'nila' });
   assert.equal((await owner.post('staff', { name: 'Same Name', job: 'nurse', username: 'nila' })).status, 409);
   assert.equal(added.status, 200);
-  const staff = client('staff');
-  assert.equal((await staff.post('login', { user: 'nila@shaplaclinic.com', password: added.body.password })).status, 200);
+  const staff = await firstSignIn('staff', 'nila@shaplaclinic.com', added.body.password);
   assert.equal((await staff.view()).post?.job, 'reception');
   assert.equal((await staff.post('staff', { name: 'Not Allowed', job: 'admin', username: 'x' })).status, 403);
 
@@ -224,8 +223,7 @@ test('reception opens a patient account from a name and a number', async () => {
   assert.equal((await nurse.post('patient', form)).status, 403);
   const made = await desk.post('patient', form);
   assert.ok(made.body.password.length >= 8);
-  const own = client('patient');
-  assert.equal((await own.post('login', { phone: form.phone, password: made.body.password })).status, 200);
+  const own = await firstSignIn('patient', form.phone, made.body.password);
   assert.equal((await own.view()).files[0].name, form.name);
   assert.equal((await desk.post('phone', { phone: form.phone })).body.files.length, 1);
   // The number has an account now; a second card must not hand it over.

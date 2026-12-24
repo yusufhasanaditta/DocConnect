@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { JOBS } from '../src/data/plans.ts';
@@ -7,9 +7,13 @@ import { CareError, adoptGuest, applyAction, viewFor } from '../src/lib/careEngi
 import { UPLOAD_MAX, UPLOAD_TYPES, addPatient, addUpload, findByPhone, staffByName } from '../src/lib/accounts.ts';
 import { newOrg } from '../src/lib/clinicEngine.ts';
 import type { OrgKind } from '../src/lib/clinicTypes.ts';
+import { need, ofOrg } from '../src/lib/clinicCore.ts';
+import { accountOf, findPeople } from '../src/lib/linkRules.ts';
+import { loginText, otpText, resetText, type SmsLang } from '../src/lib/smsText.ts';
 import type { Actor, CareErrorCode, Role } from '../src/lib/careTypes.ts';
 import type { Db } from './db.ts';
 import { genericInfo, medicineList } from './medicines.ts';
+import { createSms, type SmsProvider } from './sms.ts';
 import { serveStatic } from './static.ts';
 
 const ROLES: Role[] = ['patient', 'doctor', 'hospital', 'staff', 'super'];
@@ -18,7 +22,7 @@ const PHONE = /^01[3-9]\d{8}$/;
 const TICK_MS = 5_000;
 
 const STATUS: Partial<Record<CareErrorCode, number>> = {
-  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, day_full: 409, out_of_stock: 409, dispensed: 409, busy_vehicle: 409, name_used: 409, too_big: 413, plan_limit: 402, suspended: 403, too_many: 429,
+  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, day_full: 409, out_of_stock: 409, dispensed: 409, busy_vehicle: 409, name_used: 409, too_big: 413, plan_limit: 402, suspended: 403, too_many: 429, wait: 429, main_only: 403, must_change: 403, bad_otp: 400, sms_off: 503,
 };
 
 const HEADERS = {
@@ -33,7 +37,11 @@ const HEADERS = {
   ].join('; '),
 };
 
-export interface Options { demo: boolean; dist: string; secureCookies: boolean }
+export interface Options { demo: boolean; dist: string; secureCookies: boolean; sms?: SmsProvider; smsLang?: SmsLang; /** Where people open the site; goes into messages. */ siteUrl?: string; smsPause?: number }
+const OTP_LIFE = 5 * 60_000;
+const OTP_WAIT = 60_000;
+const OTP_TRIES = 5;
+const PATIENT_NAME = /^[a-z][a-z0-9]{2,29}$/;
 
 const readBody = async (req: IncomingMessage, max: number): Promise<Buffer> => {
   const chunks: Buffer[] = [];
@@ -81,7 +89,7 @@ const limiter = (max: number, windowMs: number) => {
   return Object.assign(spend, { refund });
 };
 
-export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
+export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, smsLang = 'bn', siteUrl = '', smsPause }: Options) => {
   const root = resolve(dist);
   const listeners = new Set<ServerResponse>();
   const limitLogin = limiter(10, 10 * 60_000);
@@ -96,13 +104,24 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
   const notify = () => { for (const res of listeners) res.write('data: change\n\n'); };
 
+  const sms = createSms(db, { provider, lang: smsLang, notify, pause: smsPause });
+  const newPassword = () => randomBytes(6).toString('base64url').replace(/[-_]/g, 'x');
+
   const tokenOf = (req: IncomingMessage, side: Role) =>
     req.headers.cookie?.split(/;\s*/).find((c) => c.startsWith(`dc_${side}=`))?.slice(side.length + 4);
-  const actorOf = (req: IncomingMessage, side: Role): Actor => {
+  /** `isLocked` lets somebody with a temporary password in, only to change it. */
+  const actorOf = (req: IncomingMessage, side: Role, isLocked = false): Actor => {
     const token = tokenOf(req, side);
     const actor = token && db.findSession(token);
     if (!actor || actor.role !== side) throw new CareError('signed_out');
+    if (!isLocked && db.mustChange(actor.id)) throw new CareError('must_change');
     return actor;
+  };
+  /** Until the password is their own, the view holds nothing about anybody. */
+  const viewOf = (user: Actor) => (db.mustChange(user.id) ? { ...viewFor(db.getState(), { ...user, id: `locked-${user.id}` }), me: user, mustChange: true } : viewFor(db.getState(), user));
+  const remember = (user: Actor, phone: string, username = '') => {
+    const s = db.getState();
+    if (user.role === 'patient' && !s.accounts.some((x) => x.id === user.id)) db.save({ ...s, accounts: [...s.accounts, accountOf(user, phone, Date.now(), username)] });
   };
   const cookie = (side: Role, token: string, maxAge: number) =>
     `dc_${side}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;
@@ -113,7 +132,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     if (guest && guest.id.startsWith('guest-') && user.role === 'patient' && guest.id !== user.id) db.save(adoptGuest(db.getState(), guest, user));
     const { token, maxAge } = db.openSession(user);
     res.setHeader('Set-Cookie', cookie(user.role, token, maxAge));
-    json(res, 200, { role: user.role, view: viewFor(db.getState(), user) });
+    json(res, 200, { role: user.role, view: viewOf(user) });
   };
   const demoActor = (side: Role, as: unknown): Actor => {
     const person = demoPerson(side, as);
@@ -121,8 +140,8 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
   };
   const passwordIn = (v: unknown) => { if (typeof v !== 'string' || v.length < 8 || v.length > 200) throw new CareError('invalid'); return v; };
   const credentials = ({ phone, password }: Record<string, unknown>) => {
-    if (typeof phone !== 'string' || !PHONE.test(phone)) throw new CareError('invalid');
-    return { phone, password: passwordIn(password) };
+    if (typeof phone !== 'string' || !PHONE.test(phone.trim())) throw new CareError('invalid');
+    return { phone: phone.trim(), password: passwordIn(password) };
   };
   /** Staff sign in with aditya@popularhospital.com, an owner also by phone. */
   const staffLogin = (body: Record<string, unknown>) => {
@@ -134,6 +153,12 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     const clean = typeof value === 'string' ? value.trim() : '';
     if (clean.length < 2 || clean.length > 60) throw new CareError('invalid');
     return clean;
+  };
+  const urlFor = (path: string) => `${siteUrl.replace(/\/$/, '')}${path}`;
+  /** karim4821: easy to say on the phone, and nobody else's. */
+  const givePatientName = async (id: string, name: string) => {
+    const base = (name.toLowerCase().normalize('NFKD').match(/[a-z]+/g) ?? []).find((w) => w.length > 2 && !['md', 'mst', 'mrs', 'miss'].includes(w))?.slice(0, 12) ?? 'patient';
+    for (;;) { const user = `${base}${randomInt(1000, 100_000)}`; if (await db.addAlias(id, user)) return user; }
   };
   const clock = () => ({ now: Date.now(), id: randomUUID });
 
@@ -147,7 +172,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     const admin = await db.addUser(loginKey('staff', phone), password, owner, 'staff');
     if (!admin) throw new CareError('phone_used');
     const s = db.getState();
-    db.save({ ...s, orgs: [...s.orgs, org], staff: [...s.staff, { id: admin.id, orgId: org.id, name: owner, job: 'admin', areas: JOBS.admin.areas, active: true, username: `admin@${org.domain}` }] });
+    db.save({ ...s, orgs: [...s.orgs, org], staff: [...s.staff, { id: admin.id, orgId: org.id, name: owner, job: 'admin', areas: JOBS.admin.areas, active: true, main: true, phone, username: `admin@${org.domain}` }] });
     // The same person can use the clinic's own sign-in name.
     await db.addAlias(admin.id, loginKey('staff', `admin@${org.domain}`));
     notify();
@@ -157,16 +182,20 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
   /** The admin hands the new person a password that is shown only once. */
   const addStaff = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
     const id = randomUUID();
-    const action = { type: 'staff.add', name: body.name, job: body.job, username: body.username } as never;
+    const action = { type: 'staff.add', name: body.name, job: body.job, username: body.username, phone: body.phone || undefined } as never;
     const trial = applyAction(db.getState(), action, actor, { now: Date.now(), id: () => id });
-    const { username } = trial.staff.find((x) => x.id === id)!;
-    const password = body.password ? passwordIn(body.password) : randomBytes(9).toString('base64url');
-    if (!(await db.addUser(loginKey('staff', username), password, nameIn(body.name), 'staff', id))) throw new CareError('name_used');
+    const { username, phone = '', orgId, job } = trial.staff.find((x) => x.id === id)!;
+    const password = body.password ? passwordIn(body.password) : newPassword();
+    if (!(await db.addUser(loginKey('staff', username), password, nameIn(body.name), 'staff', id, true))) throw new CareError('name_used');
     let first = true;
     const next = applyAction(db.getState(), action, actor, { now: Date.now(), id: () => (first ? ((first = false), id) : randomUUID()) });
     db.save(next);
+    const url = urlFor(job === 'driver' ? '/drive' : '/desk/start');
+    const place = next.orgs.find((o) => o.id === orgId)?.name ?? 'DocConnect';
+    const text = loginText({ place, name: nameIn(body.name), user: username, phone, password, url, job: JOBS[job].name[sms.lang === 'bn' ? 1 : 0] }, sms.lang);
+    const smsId = phone ? sms.send({ orgId, to: phone, kind: 'login', text, secret: password, by: actor.name }) : '';
     notify();
-    return json(res, 200, { password, view: viewFor(next, actor) });
+    return json(res, 200, { password, username, phone, url, text, smsId, view: viewFor(db.getState(), actor) });
   };
 
   /** Reception opens a card. A number nobody uses yet also gets an account,
@@ -176,12 +205,75 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     const { state: trial } = addPatient(db.getState(), body as never, actor, clock());
     const phone = trial.files.at(-1)!.phone;
     const id = randomUUID();
-    const password = randomBytes(6).toString('base64url');
-    const made = await db.addUser(phone, password, trial.files.at(-1)!.name, 'patient', id);
+    const password = newPassword();
+    const name = trial.files.at(-1)!.name;
+    const made = await db.addUser(phone, password, name, 'patient', id, true);
+    const username = made ? await givePatientName(id, name) : '';
     const { state, fileId } = addPatient(db.getState(), body as never, actor, clock(), made ? id : undefined);
     db.save(state);
+    if (!made) { notify(); return json(res, 200, { fileId, password: '', view: viewFor(state, actor) }); }
+    remember(made, phone, username);
+    const org = need(db.getState(), actor, 'desk').org;
+    const url = urlFor('/care/me');
+    const text = loginText({ place: org.name, name, user: username, phone, password, url }, sms.lang);
+    const smsId = sms.send({ orgId: org.id, to: phone, kind: 'login', text, secret: password, by: actor.name });
     notify();
-    return json(res, 200, { fileId, password: made ? password : '', view: viewFor(state, actor) });
+    return json(res, 200, { fileId, password, username, phone, url, text, smsId, view: viewFor(db.getState(), actor) });
+  };
+
+  const audit = (orgId: string, who: string, what: string, about: string) => { const s = db.getState(); db.save({ ...s, audit: [{ id: randomUUID(), orgId, who, what, about, at: Date.now() }, ...s.audit].slice(0, 2000) }); };
+  /** Reception, after checking who is standing there, or an admin for their
+   *  own staff. The old password stops working at once. */
+  const resetFor = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>, who: 'patient' | 'staff') => {
+    const s = db.getState();
+    const { org, post } = need(s, actor, who === 'patient' ? 'desk' : 'setup');
+    const file = who === 'patient' ? ofOrg(s.files, body.fileId, org.id) : undefined;
+    const member = who === 'staff' ? ofOrg(s.staff, body.id, org.id) : undefined;
+    if (member && (member.main || (member.job === 'admin' && !post.main))) throw new CareError('main_only');
+    const user = db.userById(file?.patientId ?? member!.id);
+    // A card alone is not proof: the number on it has to be the account's own.
+    if (!user || (file && (user.role !== 'patient' || user.phone !== file.phone))) throw new CareError('not_found');
+    const check = typeof body.check === 'string' ? body.check.trim().slice(0, 80) : '';
+    if (check.length < 3) throw new CareError('invalid');
+    const password = newPassword();
+    await db.setPassword(user.id, password, true);
+    const phone = file?.phone ?? member?.phone ?? '';
+    const name = member?.username ?? (s.accounts.find((x) => x.id === user.id)?.username || phone);
+    const url = urlFor(member ? (member.job === 'driver' ? '/drive' : '/desk/start') : '/care/me');
+    const text = resetText({ place: org.name, user: name, password, url }, sms.lang);
+    audit(org.id, actor.name, 'password.reset', `${user.name}: checked by ${check}`);
+    const smsId = phone ? sms.send({ orgId: org.id, to: phone, kind: 'reset', text, secret: password, by: actor.name }) : '';
+    notify();
+    return json(res, 200, { password, username: name, phone, url, text, smsId, view: viewFor(db.getState(), actor) });
+  };
+
+  /** The same answer whether or not the account exists, so this cannot be used
+   *  to find out who has one. */
+  const forgot = (res: ServerResponse, side: Role, body: Record<string, unknown>) => {
+    if (!provider && !demo) throw new CareError('sms_off');
+    const user = db.findUser(loginKey(side, String(body.phone ?? body.user ?? '').trim().toLowerCase()));
+    const phone = user?.role !== side ? '' : PHONE.test(user.phone) ? user.phone : side === 'staff' ? user.phone.replace('staff:', '') : '';
+    const to = PHONE.test(phone) ? phone : db.getState().staff.find((x) => x.id === user?.id)?.phone ?? '';
+    if (user && PHONE.test(to)) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      if (db.putOtp(user.id, code, OTP_WAIT)) sms.send({ orgId: '', to, kind: 'otp', text: otpText(code, sms.lang), secret: code, by: 'DocConnect' });
+    }
+    return json(res, 200, { ok: true, via: provider ? 'sms' : 'simulated' });
+  };
+  const forgotNew = async (req: IncomingMessage, res: ServerResponse, side: Role, body: Record<string, unknown>) => {
+    const password = passwordIn(body.password);
+    const user = db.findUser(loginKey(side, String(body.phone ?? body.user ?? '').trim().toLowerCase()));
+    if (!user || user.role !== side || !db.takeOtp(user.id, String(body.code ?? ''), OTP_TRIES, OTP_LIFE)) throw new CareError('bad_otp');
+    await db.setPassword(user.id, password, false);
+    return signIn(req, res, { id: user.id, role: user.role, name: user.name });
+  };
+  const changePassword = async (req: IncomingMessage, res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
+    const password = passwordIn(body.password);
+    if (!db.userById(actor.id)) throw new CareError('forbidden');
+    if (!db.mustChange(actor.id) && !(await db.isPassword(actor.id, String(body.old ?? '')))) throw new CareError('wrong_login');
+    if (await db.isPassword(actor.id, password)) throw new CareError('same_password');
+    await db.setPassword(actor.id, password, false);
+    return signIn(req, res, actor);
   };
 
   const saveFile = async (req: IncomingMessage, res: ServerResponse, actor: Actor, name: string) => {
@@ -209,7 +301,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
 
     // A first visit is not a failure, so it is not answered like one.
     if (route === 'GET /api/view' && !tokenOf(req, side)) return json(res, 200, { error: 'signed_out' });
-    if (route === 'GET /api/view') return json(res, 200, viewFor(db.getState(), actorOf(req, side)));
+    if (route === 'GET /api/view') return json(res, 200, viewOf(actorOf(req, side, true)));
     if (route === 'GET /api/file') return sendFile(res, actorOf(req, side), url.searchParams.get('id') ?? '');
     if (route === 'GET /api/meds') {
       limitMeds(actorOf(req, side).id);
@@ -221,8 +313,13 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       limitGeneric(actorOf(req, side).id);
       return json(res, 200, await genericInfo(db, (url.searchParams.get('name') ?? '').slice(0, 80)));
     }
+    if (route === 'GET /api/sms') {
+      const actor = actorOf(req, side);
+      if (side !== 'super') need(db.getState(), actor, 'setup', 'desk');
+      return json(res, 200, { provider: provider ? { id: provider.id, name: provider.name, perDay: provider.perDay, perMonth: provider.perMonth } : null, used: sms.used(), lang: sms.lang, canReveal: demo && !provider });
+    }
     if (route === 'GET /api/events') {
-      actorOf(req, side);
+      actorOf(req, side, true);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write('retry: 3000\n\n');
       listeners.add(res);
@@ -237,7 +334,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       if (!demo) throw new CareError('forbidden');
       limitActions(`demo ${ip}`);
       const { as, sample } = await readJson(req);
-      if (!sample) return signIn(req, res, demoActor(side, as));
+      if (!sample) { const person = demoActor(side, as); remember(person, ''); return signIn(req, res, person); }
       const actor = actorOf(req, side);
       db.save(addSampleHistory(db.getState(), actor, Date.now(), randomUUID));
       notify();
@@ -274,6 +371,26 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       limitLogin.refund(name);
       return signIn(req, res, user);
     }
+    if (route === 'POST /api/forgot' || route === 'POST /api/forgot/new') {
+      limitLogin(ip);
+      return route === 'POST /api/forgot' ? forgot(res, side, body) : forgotNew(req, res, side, body);
+    }
+    if (route === 'POST /api/password') {
+      const actor = actorOf(req, side, true);
+      limitLogin(actor.id);
+      return changePassword(req, res, actor, body);
+    }
+    // Patients may also use the short name a desk gave them.
+    if (route === 'POST /api/login' && side === 'patient' && PATIENT_NAME.test(String(body.phone).trim().toLowerCase())) {
+      const name = String(body.phone).trim().toLowerCase();
+      limitLogin(ip);
+      limitLogin(name);
+      const user = await db.checkUser(name, passwordIn(body.password));
+      if (!user || user.role !== 'patient') throw new CareError('wrong_login');
+      limitLogin.refund(ip);
+      limitLogin.refund(name);
+      return signIn(req, res, user);
+    }
     if (route === 'POST /api/login' || route === 'POST /api/signup') {
       const { phone, password } = credentials(body);
       limitLogin(ip);
@@ -287,6 +404,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       }
       const user = await db.addUser(phone, password, nameIn(body.name), 'patient');
       if (!user) throw new CareError('phone_used');
+      remember(user, phone, await givePatientName(user.id, user.name));
       return signIn(req, res, user);
     }
     if (route === 'POST /api/org') {
@@ -304,7 +422,36 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       limitPhones(actor.id);
       if (route === 'POST /api/patient') return openPatient(res, actor, body);
       const phone = String(body.phone);
-      return json(res, 200, findByPhone(db.getState(), actor, phone, Date.now(), PHONE.test(phone) ? db.idByPhone(phone) : undefined));
+      return json(res, 200, findByPhone(db.getState(), actor, phone, Date.now()));
+    }
+    if (route === 'POST /api/people') {
+      const actor = actorOf(req, side);
+      limitPhones(actor.id);
+      if (side === 'staff') need(db.getState(), actor, 'desk'); else if (side !== 'patient') need(db.getState(), actor, 'desk');
+      return json(res, 200, { found: findPeople(db.getState(), actor, String(body.q ?? '').slice(0, 60)) });
+    }
+    if (route === 'POST /api/patient/reset' || route === 'POST /api/staff/reset') {
+      const actor = actorOf(req, side);
+      limitCodes(actor.id);
+      return resetFor(res, actor, body, route === 'POST /api/patient/reset' ? 'patient' : 'staff');
+    }
+    if (route === 'POST /api/sms/retry' || route === 'POST /api/sms/show' || route === 'POST /api/sms/test') {
+      const actor = actorOf(req, side);
+      limitActions(actor.id);
+      if (route === 'POST /api/sms/test') {
+        if (side !== 'super') throw new CareError('forbidden');
+        const to = String(body.to);
+        if (!PHONE.test(to)) throw new CareError('invalid');
+        sms.send({ orgId: '', to, kind: 'test', text: sms.lang === 'bn' ? 'ডককানেক্ট থেকে পরীক্ষামূলক বার্তা।' : 'A test message from DocConnect.', secret: '', by: actor.name });
+        return json(res, 200, { view: viewFor(db.getState(), actor) });
+      }
+      const row = viewFor(db.getState(), actor).sms.find((x) => x.id === body.id);
+      if (!row) throw new CareError('not_found');
+      // Only in a demo with no service: the message never left, so somebody
+      // has to be able to read what it would have said.
+      if (route === 'POST /api/sms/show') { const text = demo && !provider ? sms.reveal(row.id) : undefined; if (!text) throw new CareError('not_found'); return json(res, 200, { text }); }
+      if (row.status !== 'failed' || !sms.retry(row.id)) throw new CareError('not_found');
+      return json(res, 200, { view: viewFor(db.getState(), actor) });
     }
     if (route === 'POST /api/act') {
       const actor = actorOf(req, side);

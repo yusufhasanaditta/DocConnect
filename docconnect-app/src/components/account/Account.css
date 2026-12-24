@@ -1,0 +1,21 @@
+.pass-gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px calc(24px + var(--safe-bottom)); background: var(--bg-main); }
+.pass-gate > form { width: min(100%, 420px); }
+.pass-gate .c-inline { justify-content: space-between; }
+.login-slip { display: grid; justify-items: center; gap: 4px; padding: 18px; border: 1.5px dashed var(--border-color); border-radius: 16px; text-align: center; }
+.login-slip dl { width: 100%; display: grid; gap: 8px; margin-top: 8px; }
+.login-slip dt { font-size: 13px; color: var(--text-secondary); }
+.login-slip dd { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.sms-row { display: grid; gap: 8px; }
+.sms-row header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.sms-row p { overflow-wrap: anywhere; }
+.limit-row { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+.limit-row .c-switch { padding: 0; border: 0; }
+.limit-row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.vital-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.vital-now li { display: grid; gap: 2px; padding: 14px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--surface-shadow); }
+.vital-now button { display: contents; text-align: left; color: inherit; }
+.vital-now li[data-on='true'] { box-shadow: 0 0 0 2px var(--care, var(--primary-color)); }
+.vital-now b { font-size: 21px; font-variant-numeric: tabular-nums; }
+.vital-now small { font-size: 13px; color: var(--text-secondary); }
+.kin { display: grid; gap: 10px; }
+.kin-shares { display: flex; flex-wrap: wrap; gap: 6px; }

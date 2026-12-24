@@ -12,12 +12,14 @@ import Lab from './Lab';
 import Overview from './Overview';
 import People from './People';
 import Pharmacy from './Pharmacy';
+import Plans from './Plans';
 import QueueScreen from './QueueScreen';
 import Setup from './Setup';
+import SmsPage from './SmsPage';
 import Wards from './Wards';
 
 const PAGES: Record<string, () => React.ReactNode> = {
-  '': Overview, front: FrontDesk, screen: QueueScreen, billing: Billing, accounts: Accounts, lab: Lab, pharmacy: Pharmacy, ambulance: Ambulances, wards: Wards, people: People, setup: Setup, audit: AuditLog,
+  '': Overview, front: FrontDesk, screen: QueueScreen, billing: Billing, accounts: Accounts, lab: Lab, pharmacy: Pharmacy, ambulance: Ambulances, wards: Wards, people: People, setup: Setup, plans: Plans, messages: SmsPage, audit: AuditLog,
 };
 
 /** The same clinic workspace in three places: staff, hospital and a doctor's

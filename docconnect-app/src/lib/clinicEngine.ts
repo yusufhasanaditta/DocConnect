@@ -5,9 +5,10 @@ import { BLOOD_GROUPS, JOBS, MODULE_IDS, ORG_TONES, PLANS, PLANS_FOR, VEHICLES }
 import { amount, clockOf, count, dateOf, fail, maybe, newCode, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
 import { dhakaClock, dhakaDate, slotsOn } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
-import { SEXES, areaOf, birthYear, bloodOf, byId, doctorOnly, moved, need, newBill, ofOrg, patientOnly, postOf, put, takeStock, vitalsOf, type Do, type Patch } from './clinicCore.ts';
+import { SEXES, allows, areaOf, birthYear, bloodOf, byId, doctorOnly, logVitals, moved, need, needMain, newBill, ofOrg, patientOnly, postOf, put, takeStock, vitalsOf, type Do, type Patch } from './clinicCore.ts';
+import { LINKS } from './linkRules.ts';
 import { EXTRA } from './clinicExtra.ts';
-import type { Bill, Chamber, ClinicAction, LabJob, LabStatus, MedOrder, Org, OrgKind, OrderStatus, Person, Rx, RxItem } from './clinicTypes.ts';
+import type { Area, Bill, Chamber, ClinicAction, LabJob, LabStatus, MedOrder, Org, OrgKind, OrderStatus, Person, Rx, RxItem } from './clinicTypes.ts';
 import { itemDrug, quantityOf } from './medicine.ts';
 import { TRIPS } from './tripRules.ts';
 
@@ -53,7 +54,7 @@ const saveRx: Do<'rx.save'> = (s, a, me, c) => {
   });
   const patch: Patch = {
     rxs: put(s.rxs, rx), labs: [...s.labs.filter((l) => l.rxId !== rx.id || started.includes(l)), ...fresh],
-    visits: s.visits.map((v) => (v === visit ? { ...v, vitals } : v)),
+    visits: s.visits.map((v) => (v === visit ? { ...v, vitals } : v)), vitalLogs: logVitals(s, c, me, { patientId: visit.patientId, personId: visit.personId, orgId: visit.orgId, visitId: visit.id, place: s.chambers.find((x) => x.id === visit.chamberId)?.name ?? '' }, vitals),
     doseShifts: old ? s.doseShifts.filter((d) => !d.line.startsWith(`${rx.id}|`)) : s.doseShifts,
     doses: old ? s.doses.filter((d) => !d.key.startsWith(`${rx.id}|`)) : s.doses,
   };
@@ -168,7 +169,7 @@ const shiftBeds = (s: CareState, orgId: string, kind: string, by: number, c: Clo
 };
 
 const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
-  ...EXTRA, ...TRIPS,
+  ...EXTRA, ...TRIPS, ...LINKS,
   /* Patient ---------------------------------------------------------------- */
   'person.save': (s, { person: p }, me, c) => {
     patientOnly(me);
@@ -207,7 +208,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     const code = text(a.code, 20).toUpperCase();
     const file = s.files.find((f) => f.code === code && f.patientId.startsWith('file-')) ?? fail('bad_code');
     const move = <T extends { patientId: string }>(list: T[]) => list.map((x) => (x.patientId === file.patientId ? { ...x, patientId: me.id } : x));
-    return { files: move(s.files), visits: move(s.visits), rxs: move(s.rxs), labs: move(s.labs), bills: move(s.bills), messages: move(s.messages), papers: move(s.papers) };
+    return { files: move(s.files), visits: move(s.visits), rxs: move(s.rxs), labs: move(s.labs), bills: move(s.bills), messages: move(s.messages), papers: move(s.papers), vitalLogs: move(s.vitalLogs) };
   },
   'order.place': (s, a, me, c) => {
     patientOnly(me);
@@ -250,10 +251,11 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     const date = dateOf(a.date);
     return { chambers: put(s.chambers, { ...ch, leave: ch.leave.includes(date) ? ch.leave.filter((d) => d !== date) : [...ch.leave, date].sort().slice(-60) }) };
   },
-  'vitals.set': (s, a, me) => {
+  'vitals.set': (s, a, me, c) => {
     const visit = byId(s.visits, a.visitId);
     if (visit.doctorId !== me.id) { const { org } = need(s, me, 'care', 'desk'); if (visit.orgId !== org.id) fail('not_found'); }
-    return { visits: put(s.visits, { ...visit, vitals: vitalsOf(a.vitals) }) };
+    const vitals = vitalsOf(a.vitals);
+    return { visits: put(s.visits, { ...visit, vitals }), vitalLogs: logVitals(s, c, me, { patientId: visit.patientId, personId: visit.personId, orgId: visit.orgId, visitId: visit.id, place: s.chambers.find((x) => x.id === visit.chamberId)?.name ?? '' }, vitals) };
   },
   'rx.save': saveRx,
   'lab.seen': (s, a, me) => {
@@ -363,7 +365,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     return [{ stays: s.stays.filter((x) => x !== stay), beds: shiftBeds(s, org.id, ward.kind, 1, c) }, org.id, `${ward.name}, bed ${stay.bed}: discharged`];
   },
   'org.save': (s, { patch: p }, me) => {
-    const { org } = need(s, me, 'setup');
+    const { org } = p.modules ? needMain(s, me) : need(s, me, 'setup');
     const names = (v: unknown) => [...new Set(some(v, 60, (x) => text(x, 60)))];
     const modules = p.modules ? [...new Set(some(p.modules, 4, (m) => oneOf(m, MODULE_IDS)))] : org.modules;
     if (p.modules && !PLANS[org.plan].modules) fail('plan_limit');
@@ -379,7 +381,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     return [{ orgs: put(s.orgs, next) }, org.id, 'Settings changed'];
   },
   'org.plan': (s, a, me) => {
-    const { org } = need(s, me, 'setup');
+    const { org } = needMain(s, me);
     const plan = oneOf(a.plan, Object.keys(PLANS) as Org['plan'][]);
     if (!PLANS_FOR[org.kind].includes(plan)) fail('plan_limit');
     const cap = PLANS[plan];
@@ -415,23 +417,30 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     }, org.id, `Removed ${careDoctor(a.doctorId)?.name[0] ?? 'doctor'}`];
   },
   'staff.add': (s, a, me, c) => {
-    const { org } = need(s, me, 'setup');
+    const { org, post } = need(s, me, 'setup');
     if (s.staff.filter((x) => x.orgId === org.id && x.active).length >= PLANS[org.plan].staff) fail('plan_limit');
     const job = oneOf(a.job, Object.keys(JOBS) as (keyof typeof JOBS)[]);
+    if (job === 'admin' && !post.main) fail('main_only');
     // The part before the @ is theirs to choose; the rest is the clinic's.
     const local = text(a.username, 30).toLowerCase();
     if (!/^[a-z][a-z0-9._-]*$/.test(local)) fail('invalid');
     const username = `${local}@${org.domain}`;
     if (s.staff.some((x) => x.username === username)) fail('name_used');
-    return [{ staff: [...s.staff, { id: c.id(), orgId: org.id, name: text(a.name, 60), job, areas: JOBS[job].areas, active: true, username }] }, org.id, `Added ${JOBS[job].name[0].toLowerCase()}`];
+    return [{ staff: [...s.staff, { id: c.id(), orgId: org.id, name: text(a.name, 60), job, areas: JOBS[job].areas.filter((x) => post.areas.includes(x)), active: true, username, phone: a.phone ? phoneOf(a.phone) : '' }] }, org.id, `Added ${JOBS[job].name[0].toLowerCase()}`];
   },
   'staff.set': (s, a, me) => {
-    const { org } = need(s, me, 'setup');
+    const { org, post } = need(s, me, 'setup');
     const x = ofOrg(s.staff, a.id, org.id);
-    if (x.id === me.id) fail('forbidden');
+    if (x.id === me.id || x.main) fail('forbidden');
+    if ((x.job === 'admin' || a.job === 'admin') && !post.main) fail('main_only');
+    const job = a.job ? oneOf(a.job, Object.keys(JOBS) as (keyof typeof JOBS)[]) : x.job;
+    const areas = [...new Set(some(a.areas, 12, (v) => oneOf(v, JOBS.admin.areas)))];
+    // Nobody hands out more than they hold.
+    if (areas.some((v) => !post.areas.includes(v) && !x.areas.includes(v))) fail('forbidden');
+    const limits = Object.fromEntries(Object.entries(a.limits ?? x.limits ?? {}).filter(([k]) => areas.includes(k as Area)).map(([k, v]) => [oneOf(k, JOBS.admin.areas), [...new Set(some(v, 3, (y) => oneOf(y, ['create', 'edit', 'delete'] as const)))]]));
     const active = a.active === true;
     if (active && !x.active && s.staff.filter((y) => y.orgId === org.id && y.active).length >= PLANS[org.plan].staff) fail('plan_limit');
-    return [{ staff: put(s.staff, { ...x, active, areas: [...new Set(some(a.areas, 12, (v) => oneOf(v, JOBS.admin.areas)))] }) }, org.id, `${x.name}: ${active ? 'access changed' : 'access removed'}`];
+    return [{ staff: put(s.staff, { ...x, job, active, areas, limits }) }, org.id, `${x.name}: ${active ? 'access changed' : 'access removed'}`];
   },
   'tenant.set': (s, a, me) => {
     if (me.role !== 'super') fail('forbidden');
@@ -444,6 +453,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
 const AUDIT_KEEP = 2000;
 export const isClinicAction = (a: { type: string }): a is ClinicAction => Object.hasOwn(HANDLERS, a.type);
 export const clinicPatch = (s: CareState, a: ClinicAction, me: Actor, c: Clock): Patch => {
+  if (!allows(postOf(s, me), a.type)) fail('forbidden');
   const out = (HANDLERS[a.type] as Do<typeof a.type>)(s, a as never, me, c);
   if (!Array.isArray(out)) return out;
   const [patch, orgId, about] = out;

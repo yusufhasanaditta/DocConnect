@@ -1,8 +1,9 @@
 import { applyAction } from './careEngine.ts';
-import { fail, phoneOf, text, type Clock } from './careRules.ts';
+import { PHONE, fail, text, type Clock } from './careRules.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
 import { need, postOf } from './clinicCore.ts';
+import { maskName, maskPhone, type Found } from './linkRules.ts';
 import { DEMO_STAFF } from './clinicSeed.ts';
 import type { PatientFile } from './clinicTypes.ts';
 
@@ -13,7 +14,7 @@ export const UPLOAD_MAX = 3 * 1024 * 1024;
 export const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 export type NewPatient = Pick<PatientFile, 'name' | 'phone' | 'birthYear' | 'sex' | 'blood'>;
-export interface FoundPatient { files: PatientFile[]; visits: Visit[]; hasAccount: boolean }
+export interface FoundPatient { files: PatientFile[]; visits: Visit[]; hasAccount: boolean; /** The account behind it, half hidden, when it is not on a card here yet. */ account?: Found; asked?: boolean }
 
 /** Sample staff only. Real staff always need their password. */
 export const staffByName = (s: CareState, username: string) => {
@@ -31,13 +32,17 @@ export const addPatient = (s: CareState, form: NewPatient, me: Actor, c: Clock, 
 };
 
 /** Everything today's desk needs from a number alone, from this clinic only. */
-export const findByPhone = (s: CareState, me: Actor, phone: string, now: number, userId?: string): FoundPatient => {
+export const findByPhone = (s: CareState, me: Actor, ask: string, now: number): FoundPatient => {
   const { org } = need(s, me, 'desk');
-  const number = phoneOf(phone);
-  const files = s.files.filter((f) => f.orgId === org.id && f.phone === number);
-  const ids = new Set([...files.map((f) => f.patientId), ...s.persons.filter((p) => p.phone === number && p.relation === 'self').map((p) => p.ownerId), userId].filter(Boolean));
+  const key = ask.trim().toUpperCase();
+  const number = PHONE.test(key) ? key : '';
+  const account = s.accounts.find((x) => (number ? x.phone === number : x.uid === key));
+  if (!number && !account && !/^(ID|PT)-/.test(key)) fail('invalid');
+  const files = s.files.filter((f) => f.orgId === org.id && ((number && f.phone === number) || f.code === key || (account && f.patientId === account.id)));
+  const ids = new Set([...files.map((f) => f.patientId), ...s.persons.filter((p) => number && p.phone === number && p.relation === 'self').map((p) => p.ownerId), account?.id].filter(Boolean));
   const today = dhakaDate(now);
-  return { files, visits: s.visits.filter((v) => v.orgId === org.id && v.date === today && v.status !== 'cancelled' && ids.has(v.patientId)).sort((a, b) => a.serial - b.serial), hasAccount: Boolean(userId) };
+  return { files, visits: s.visits.filter((v) => v.orgId === org.id && v.date === today && v.status !== 'cancelled' && ids.has(v.patientId)).sort((a, b) => a.serial - b.serial), hasAccount: Boolean(account),
+    ...(account && !files.some((f) => f.patientId === account.id) ? { account: { uid: account.uid, name: maskName(account.name), phone: maskPhone(account.phone) }, asked: s.links.some((x) => x.orgId === org.id && x.toId === account.id && x.status === 'asked') } : {}) };
 };
 
 export const addUpload = (s: CareState, me: Actor, f: { name: string; mime: string; size: number }, c: Clock) => {

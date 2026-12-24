@@ -3,7 +3,7 @@ import type { Vitals } from '../../lib/clinicTypes';
 
 const VitalsFields = ({ value, onChange }: { value: Vitals; onChange: (v: Vitals) => void }) => {
   const { t } = useLang();
-  const number = (key: 'pulse' | 'temp' | 'weight' | 'spo2', label: string, max: number, step = 1) => (
+  const number = (key: 'pulse' | 'temp' | 'weight' | 'spo2' | 'sugar' | 'height', label: string, max: number, step = 1) => (
     <label className="c-field"><span>{label}</span><input className="form-input" type="number" inputMode="decimal" min={0} max={max} step={step} value={value[key] ?? ''} onChange={(e) => onChange({ ...value, [key]: e.target.value ? Number(e.target.value) : undefined })} /></label>
   );
   return (
@@ -13,6 +13,8 @@ const VitalsFields = ({ value, onChange }: { value: Vitals; onChange: (v: Vitals
       {number('temp', t('Temp °F', 'তাপমাত্রা °ফা'), 115, 0.1)}
       {number('weight', t('Weight kg', 'ওজন কেজি'), 400, 0.1)}
       {number('spo2', 'SpO2 %', 100)}
+      {number('sugar', t('Sugar mmol/L', 'সুগার mmol/L'), 60, 0.1)}
+      {number('height', t('Height cm', 'উচ্চতা সেমি'), 250)}
     </div>
   );
 };

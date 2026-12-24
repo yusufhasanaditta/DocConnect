@@ -2,7 +2,7 @@ import { FORM_UNIT, classesFor, drugOf, type Form } from '../data/drugs.ts';
 import { amount, clockOf, count, dateOf, fail, maybe, oneOf, some, text } from './careRules.ts';
 import { closingOn, dhakaDate, plusDays } from './careSlots.ts';
 import type { CareState } from './careTypes.ts';
-import { byId, doctorOnly, moved, need, ofOrg, patientOnly, put, vitalsOf, type Do } from './clinicCore.ts';
+import { byId, doctorOnly, logVitals, moved, need, ofOrg, patientOnly, put, vitalsOf, type Do } from './clinicCore.ts';
 import type { ChartLine, ClinicAction, Paper } from './clinicTypes.ts';
 import { personKey } from './person.ts';
 
@@ -173,7 +173,9 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
     const vitals = kind === 'vitals' ? vitalsOf(a.vitals) : {};
     if (kind === 'vitals' && (!stay || !Object.keys(vitals).length)) fail('invalid');
     const body = kind === 'vitals' ? maybe(a.text, 600) : text(a.text, 600);
-    return [{ wardNotes: [{ id: c.id(), orgId: org.id, stayId: stay?.id ?? '', kind, text: body, vitals, done: false, by: me.name, at: c.now }, ...s.wardNotes].slice(0, 5000) }, org.id, kind === 'handover' ? 'Shift handover' : `${kind === 'task' ? 'Ward task' : 'Vitals'}${stay ? `, bed ${stay.bed}` : ''}`];
+    const card = stay && s.files.find((f) => f.id === stay.fileId);
+    const vitalLogs = kind === 'vitals' && card ? logVitals(s, c, me, { patientId: card.patientId, personId: '', orgId: org.id, visitId: '', place: `${org.name}, ${s.wards.find((w) => w.id === stay!.wardId)?.name ?? ''} ${stay!.bed}` }, vitals) : s.vitalLogs;
+    return [{ vitalLogs, wardNotes: [{ id: c.id(), orgId: org.id, stayId: stay?.id ?? '', kind, text: body, vitals, done: false, by: me.name, at: c.now }, ...s.wardNotes].slice(0, 5000) }, org.id, kind === 'handover' ? 'Shift handover' : `${kind === 'task' ? 'Ward task' : 'Vitals'}${stay ? `, bed ${stay.bed}` : ''}`];
   },
   'ward.done': (s, a, me) => {
     const { org } = need(s, me, 'care');

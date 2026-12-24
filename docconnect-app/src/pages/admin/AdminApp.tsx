@@ -27,6 +27,7 @@ import Health from './Health';
 import Experiments from './Experiments';
 import Activity from './Activity';
 import Roles from './Roles';
+import SmsAdmin from './SmsAdmin';
 import AdminSettings from './AdminSettings';
 import './Admin.css';
 
@@ -57,6 +58,7 @@ const AdminApp = () => (
       <Route path="risk" element={<Risk />} />
       <Route path="health" element={<Health />} />
       <Route path="experiments" element={<Experiments />} />
+      <Route path="messages" element={<SmsAdmin />} />
       <Route path="activity" element={<Activity />} />
       <Route path="roles" element={<Roles />} />
       <Route path="settings" element={<AdminSettings />} />

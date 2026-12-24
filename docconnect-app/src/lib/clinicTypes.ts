@@ -7,6 +7,9 @@ import type { Drug } from '../data/drugs.ts';
 /** What a member of staff may open. A job is only a starting set of these. */
 /** books: expenses, salaries and dues. refund: giving money back. */
 export type Area = 'desk' | 'money' | 'books' | 'refund' | 'lab' | 'sign' | 'pharmacy' | 'ambulance' | 'care' | 'setup';
+/** What may be done inside an open area. Nothing noted means all of it. */
+export type Verb = 'create' | 'edit' | 'delete';
+export type Limits = Partial<Record<Area, Verb[]>>;
 export type Job = 'admin' | 'assistant' | 'reception' | 'nurse' | 'lab' | 'pathologist' | 'pharmacist' | 'accountant' | 'driver';
 export type Plan = 'solo' | 'clinic' | 'hospital' | 'pharmacy' | 'ambulance';
 /** What an organisation is. A pharmacy or an ambulance service can stand alone. */
@@ -41,7 +44,11 @@ export interface Org {
   services: PriceLine[];
   since: number;
 }
-export interface Staff { id: string; orgId: string; name: string; job: Job; areas: Area[]; active: boolean; /** aditya@popularhospital.com */ username: string }
+export interface Staff { id: string; orgId: string; name: string; job: Job; areas: Area[]; active: boolean; /** aditya@popularhospital.com */ username: string;
+  phone?: string;
+  /** The owner: the only one who picks admins and the plan. */
+  main?: boolean;
+  limits?: Limits }
 
 /** One place a doctor sits. Has the same hour fields as a CareDoctor. */
 export interface Chamber {
@@ -105,7 +112,9 @@ export interface PatientFile {
   at: number;
 }
 
-export interface Vitals { bp?: string; pulse?: number; temp?: number; weight?: number; spo2?: number }
+export interface Vitals { bp?: string; pulse?: number; temp?: number; weight?: number; spo2?: number; /** mmol/L */ sugar?: number; /** cm */ height?: number }
+/** One reading with who took it, where and when. Never written over. */
+export interface VitalLog { id: string; patientId: string; personId: string; orgId: string; visitId: string; vitals: Vitals; by: string; place: string; at: number }
 export type Food = 'before' | 'after' | 'any';
 export interface RxItem {
   drugId: string;
@@ -275,6 +284,22 @@ export interface Paper {
 export interface PrivateNote { id: string; doctorId: string; about: string; text: string; at: number }
 /** Who was to be told in an emergency. No gateway sends these yet. */
 export interface Sos { id: string; ownerId: string; kind: 'sos' | 'surgery'; text: string; to: { name: string; phone: string }[]; at: number }
+/** A person with a patient account, kept so others can ask to link to it. */
+export interface Account { id: string; uid: string; name: string; phone: string; username: string; at: number }
+export type SmsStatus = 'queued' | 'sent' | 'failed' | 'opened' | 'simulated';
+export type SmsKind = 'login' | 'reset' | 'otp' | 'sos' | 'test' | 'notice';
+/** One message in the outbox. `text` has every password and code hidden. */
+export interface Sms { id: string; orgId: string; to: string; kind: SmsKind; text: string; status: SmsStatus; via: string; tries: number; error: string; by: string; at: number }
+export type ShareItem = 'card' | 'medicines' | 'reports' | 'visits';
+/** Two accounts that asked to be joined. A desk asks to put its card on an
+ *  account; a relative asks to see chosen parts of a record. */
+export interface Link {
+  id: string; kind: 'desk' | 'family'; status: 'asked' | 'yes' | 'no' | 'ended'; fromId: string; fromName: string; toId: string; toName: string; at: number;
+  /** Desk: whose card. */ orgId: string; fileId: string;
+  /** Family: who the other is to the one who asked. */ relation: Relation; fromShare: ShareItem[]; toShare: ShareItem[];
+}
+/** What a relative let me see. */
+export interface Relative { linkId: string; name: string; uid: string; relation: Relation; shares: ShareItem[]; person?: Person; rxs: Rx[]; labs: LabJob[]; visits: { date: string; time: string; doctorId: string; status: string }[]; vitals: VitalLog[] }
 /** The bytes live apart from the state; this is only the label on them. */
 export interface Upload { id: string; ownerId: string; orgId: string; name: string; mime: string; size: number; at: number }
 
@@ -314,21 +339,33 @@ export interface ClinicState {
   sos: Sos[];
   uploads: Upload[];
   medFixes: MedFix[];
+  accounts: Account[];
+  sms: Sms[];
+  links: Link[];
+  vitalLogs: VitalLog[];
 }
 export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
 
 /** What a member of staff, an owner or an admin is working in. */
-export interface Post { orgId: string; job: Job; areas: Area[] }
+export interface Post { orgId: string; job: Job; areas: Area[]; main?: boolean; limits?: Limits }
 export interface ClinicView extends Omit<ClinicState, 'doseTimes'> {
   post?: Post;
   times: DoseTimes;
   tenants: TenantRow[];
+  relatives: Relative[];
 }
 
 type NewPerson = Omit<Person, 'id' | 'ownerId'> & { id?: string };
 export type ClinicAction =
   | { type: 'person.save'; person: NewPerson }
   | { type: 'person.remove'; id: string }
+  | { type: 'link.ask'; uid: string }
+  | { type: 'link.answer'; id: string; yes: boolean; share?: ShareItem[] }
+  | { type: 'family.ask'; uid: string; relation: Relation; share: ShareItem[] }
+  | { type: 'family.share'; id: string; share: ShareItem[] }
+  | { type: 'link.end'; id: string }
+  | { type: 'sms.opened'; to: string; kind: SmsKind; about: string }
+  | { type: 'vitals.log'; vitals: Vitals; personId?: string }
   | { type: 'dose.mark'; key: string; status: DoseMark['status'] | 'clear' }
   | { type: 'dose.times'; times: DoseTimes }
   | { type: 'dose.shift'; line: string; time: string }
@@ -385,6 +422,6 @@ export type ClinicAction =
   | { type: 'org.invite'; doctorId: string }
   | { type: 'org.answer'; orgId: string; yes: boolean }
   | { type: 'org.drop'; doctorId: string }
-  | { type: 'staff.add'; name: string; job: Job; username: string }
-  | { type: 'staff.set'; id: string; areas: Area[]; active: boolean }
+  | { type: 'staff.add'; name: string; job: Job; username: string; phone?: string }
+  | { type: 'staff.set'; id: string; areas: Area[]; active: boolean; limits?: Limits; job?: Job }
   | { type: 'tenant.set'; orgId: string; state: OrgState };

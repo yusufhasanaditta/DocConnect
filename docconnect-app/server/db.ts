@@ -23,7 +23,10 @@ export const openDb = (file: string, demo: boolean) => {
     CREATE TABLE IF NOT EXISTS aliases (name TEXT PRIMARY KEY, user_id TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS lookups (key TEXT PRIMARY KEY, json TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS care (key TEXT PRIMARY KEY, json TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS otps (user_id TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL, made INTEGER NOT NULL);
   `);
+  // Databases made before temporary passwords existed.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'must_change'").get()) db.exec('ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0');
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
 
   const putCare = db.prepare('INSERT INTO care (key, json) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json');
@@ -55,7 +58,7 @@ export const openDb = (file: string, demo: boolean) => {
     getState: () => state,
     save,
     /** A second name the same person can sign in with. */
-    addAlias: async (userId: string, name: string) => { db.prepare('INSERT OR IGNORE INTO aliases (name, user_id) VALUES (?, ?)').run(name, userId); },
+    addAlias: async (userId: string, name: string) => db.prepare('INSERT OR IGNORE INTO aliases (name, user_id) VALUES (?, ?)').run(name, userId).changes > 0,
     idByPhone: (phone: string) => (db.prepare("SELECT id FROM users WHERE phone = ? AND role = 'patient'").get(phone) as { id: string } | undefined)?.id,
     /** Public facts fetched from elsewhere, kept so they are not asked for twice. */
     getLookup: (key: string) => db.prepare('SELECT json, at FROM lookups WHERE key = ?').get(key) as { json: string; at: number } | undefined,
@@ -63,10 +66,40 @@ export const openDb = (file: string, demo: boolean) => {
     putFile: (id: string, bytes: Uint8Array) => { db.prepare('INSERT INTO files (id, bytes) VALUES (?, ?)').run(id, bytes); },
     getFile: (id: string) => (db.prepare('SELECT bytes FROM files WHERE id = ?').get(id) as { bytes: Uint8Array } | undefined)?.bytes,
     /** Undefined when the phone number already has an account. */
-    addUser: async (phone: string, password: string, name: string, role: Role, id: string = randomUUID()): Promise<Actor | undefined> => {
+    addUser: async (phone: string, password: string, name: string, role: Role, id: string = randomUUID(), isTemporary = false): Promise<Actor | undefined> => {
       const { salt, hash } = await hashPassword(password);
-      const added = db.prepare('INSERT OR IGNORE INTO users (id, phone, role, name, salt, hash) VALUES (?, ?, ?, ?, ?, ?)').run(id, phone, role, name, salt, hash);
+      const added = db.prepare('INSERT OR IGNORE INTO users (id, phone, role, name, salt, hash, must_change) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, phone, role, name, salt, hash, isTemporary ? 1 : 0);
       return added.changes ? { id, role, name } : undefined;
+    },
+    /** The account behind a number or a sign-in name, without its secrets. */
+    findUser: (name: string) => db.prepare('SELECT id, role, name, phone FROM users WHERE phone = ?1 OR id = (SELECT user_id FROM aliases WHERE name = ?1)').get(name) as (Actor & { phone: string }) | undefined,
+    userById: (id: string) => db.prepare('SELECT id, role, name, phone FROM users WHERE id = ?').get(id) as (Actor & { phone: string }) | undefined,
+    mustChange: (id: string) => Boolean((db.prepare('SELECT must_change AS m FROM users WHERE id = ?').get(id) as { m: number } | undefined)?.m),
+    /** Signs the person out everywhere, so an old password opens nothing. */
+    setPassword: async (id: string, password: string, isTemporary: boolean) => {
+      const { salt, hash } = await hashPassword(password);
+      db.prepare('UPDATE users SET salt = ?, hash = ?, must_change = ? WHERE id = ?').run(salt, hash, isTemporary ? 1 : 0, id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+      db.prepare('DELETE FROM otps WHERE user_id = ?').run(id);
+    },
+    isPassword: async (id: string, password: string) => {
+      const user = db.prepare('SELECT salt, hash FROM users WHERE id = ?').get(id) as { salt: string; hash: string } | undefined;
+      return Boolean(user) && timingSafeEqual(Buffer.from((await hashPassword(password, user!.salt)).hash), Buffer.from(user!.hash));
+    },
+    /** False while the last code is too fresh to ask for another. */
+    putOtp: (userId: string, code: string, waitMs: number) => {
+      const old = db.prepare('SELECT made FROM otps WHERE user_id = ?').get(userId) as { made: number } | undefined;
+      if (old && Date.now() - old.made < waitMs) return false;
+      db.prepare('INSERT INTO otps (user_id, hash, tries, made) VALUES (?1, ?2, 0, ?3) ON CONFLICT (user_id) DO UPDATE SET hash = ?2, tries = 0, made = ?3').run(userId, digest(`${userId}:${code}`), Date.now());
+      return true;
+    },
+    /** Each wrong guess is counted; too many, or too late, and the code is dead. */
+    takeOtp: (userId: string, code: string, maxTries: number, lifeMs: number) => {
+      const row = db.prepare('SELECT hash, tries, made FROM otps WHERE user_id = ?').get(userId) as { hash: string; tries: number; made: number } | undefined;
+      if (!row || row.tries >= maxTries || Date.now() - row.made > lifeMs) return false;
+      if (timingSafeEqual(Buffer.from(row.hash), Buffer.from(digest(`${userId}:${code}`)))) { db.prepare('DELETE FROM otps WHERE user_id = ?').run(userId); return true; }
+      db.prepare('UPDATE otps SET tries = tries + 1 WHERE user_id = ?').run(userId);
+      return false;
     },
     checkUser: async (phone: string, password: string): Promise<Actor | undefined> => {
       const user = db.prepare('SELECT id, role, name, salt, hash FROM users WHERE phone = ?1 OR id = (SELECT user_id FROM aliases WHERE name = ?1)').get(phone) as UserRow | undefined;

@@ -12,6 +12,7 @@ export interface CareContextValue {
   auth: CareConnection['auth'];
   addStaff: CareConnection['addStaff'];
   addPatient: CareConnection['addPatient'];
+  ask: CareConnection['ask'];
   findPhone: CareConnection['findPhone'];
   upload: CareConnection['upload'];
   fileUrl: CareConnection['fileUrl'];
