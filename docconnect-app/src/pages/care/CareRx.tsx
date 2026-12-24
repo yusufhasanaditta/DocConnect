@@ -5,16 +5,16 @@ import { Chip } from '../../components/care/CareBits';
 import CareTop from '../../components/care/CareTop';
 import Sheet from '../../components/doctor/Sheet';
 import Printable from '../../components/health/Printable';
+import RxMedicines from '../../components/health/RxMedicines';
 import RxPaper from '../../components/health/RxPaper';
 import { AREAS } from '../../data/careData';
-import { drugOf } from '../../data/drugs';
 import { useCare } from '../../context/careContext';
 import { useHere } from '../../hooks/useHere';
 import { useLang } from '../../hooks/usePrefs';
 import { ORDER_STATUS } from '../../lib/clinicText';
 import type { Rx } from '../../lib/clinicTypes';
 import { kmLabel, roadKm } from '../../lib/geo';
-import { quantityOf } from '../../lib/medicine';
+import { itemDrug, quantityOf } from '../../lib/medicine';
 import NotFound from '../NotFound';
 
 const OrderSheet = ({ rx, onClose }: { rx: Rx; onClose: () => void }) => {
@@ -23,7 +23,7 @@ const OrderSheet = ({ rx, onClose }: { rx: Rx; onClose: () => void }) => {
   const here = useHere();
   const [mode, setMode] = useState<'pickup' | 'home'>('home');
   const shops = view.orgs.filter((o) => o.state === 'active' && o.modules.includes('pharmacy')).sort((a, b) => roadKm(here, a) - roadKm(here, b)).slice(0, 5);
-  const total = Math.round(rx.items.reduce((sum, i) => sum + (drugOf(i.drugId)?.price ?? 0) * quantityOf(i), 0));
+  const total = Math.round(rx.items.reduce((sum, i) => sum + (itemDrug(i)?.price ?? 0) * quantityOf(i), 0));
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -67,6 +67,7 @@ const CareRx = () => {
           <Link to="/care/health" className="c-btn c-btn--soft"><Pill size={18} aria-hidden="true" /> {t('Medicine times', 'ওষুধের সময়')}</Link>
           <button type="button" className="c-btn c-btn--soft" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print or PDF', 'প্রিন্ট বা পিডিএফ')}</button>
         </div>
+        <RxMedicines rx={rx} />
         <Printable><RxPaper rx={rx} /></Printable>
       </div>
       {ordering ? <OrderSheet rx={rx} onClose={() => setOrdering(false)} /> : null}

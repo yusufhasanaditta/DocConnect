@@ -8,7 +8,7 @@ import type { Actor, CareState, Visit } from './careTypes.ts';
 import { SEXES, areaOf, birthYear, bloodOf, byId, doctorOnly, moved, need, newBill, ofOrg, patientOnly, postOf, put, takeStock, vitalsOf, type Do, type Patch } from './clinicCore.ts';
 import { EXTRA } from './clinicExtra.ts';
 import type { Bill, Chamber, ClinicAction, LabJob, LabStatus, MedOrder, Org, OrgKind, OrderStatus, Person, Rx, RxItem } from './clinicTypes.ts';
-import { quantityOf } from './medicine.ts';
+import { itemDrug, quantityOf } from './medicine.ts';
 import { TRIPS } from './tripRules.ts';
 
 export { postOf, takeStock };
@@ -28,10 +28,13 @@ const saveRx: Do<'rx.save'> = (s, a, me, c) => {
   const old = s.rxs.find((r) => r.visitId === visit.id);
   if (old?.dispensed) fail('dispensed');
   const items = some(a.items, 20, (x): RxItem => {
+    const kept = old?.items.find((o) => o.drugId === (x as RxItem)?.drugId)?.med;
     const i = x as RxItem;
     const dose = some(i?.dose, 3, (n) => { const v = amount(n, 10); return Number.isInteger(v * 2) ? v : fail('invalid'); });
-    if (!drugOf(i.drugId) || dose.length !== 3) fail('invalid');
-    return { drugId: i.drugId, dose: dose as RxItem['dose'], days: count(i.days, 180) || fail('invalid'), food: oneOf(i.food, ['before', 'after', 'any'] as const), note: maybe(i.note, 160), eat: maybe(i.eat, 120), avoid: maybe(i.avoid, 120) };
+    const med = kept ?? drugOf(i.drugId) ?? fail('invalid');
+    // Nobody's dose is guessed: none at all needs a word on when to take it.
+    if (dose.length !== 3 || (!dose.some(Boolean) && !maybe(i.note, 160))) fail('no_dose');
+    return { drugId: med.id, med, why: maybe(i.why, 120), dose: dose as RxItem['dose'], days: count(i.days, 180) || fail('invalid'), food: oneOf(i.food, ['before', 'after', 'any'] as const), note: maybe(i.note, 160), eat: maybe(i.eat, 120), avoid: maybe(i.avoid, 120) };
   });
   const tests = testIds(a.tests);
   const advice = maybe(a.advice, 1000);
@@ -213,7 +216,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     if (rx.dispensed || !rx.items.length) fail('dispensed');
     if (s.orders.some((o) => o.rxId === rx.id && o.status !== 'cancelled')) fail('already_booked');
     const mode = oneOf(a.mode ?? 'home', ['pickup', 'home'] as const);
-    const total = rx.items.reduce((t, i) => t + drugOf(i.drugId)!.price * quantityOf(i), 0);
+    const total = rx.items.reduce((t, i) => t + itemDrug(i)!.price * quantityOf(i), 0);
     const order: MedOrder = { id: c.id(), orgId: org.id, rxId: rx.id, patientId: me.id, patientName: rx.patientName, address: mode === 'pickup' ? '' : text(a.address, 200), phone: phoneOf(a.phone), mode, status: 'placed', total: Math.round(total), at: c.now };
     return { orders: [order, ...s.orders], rxs: put(s.rxs, { ...rx, openTo: [...new Set([...rx.openTo, org.id])] }) };
   },
@@ -322,7 +325,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     const drug = drugOf(a.drugId) ?? fail('invalid');
     const expiry = dateOf(a.expiry);
     if (expiry <= dhakaDate(c.now)) fail('invalid');
-    const row = { id: c.id(), orgId: org.id, drugId: drug.id, batch: text(a.batch, 30), expiry, qty: count(a.qty, 1_000_000) || fail('invalid'), price: amount(a.price, 100_000, 0.01), cost: amount(a.cost ?? 0, 100_000) };
+    const row = { id: c.id(), orgId: org.id, drugId: drug.id, med: drug, batch: text(a.batch, 30), expiry, qty: count(a.qty, 1_000_000) || fail('invalid'), price: amount(a.price, 100_000, 0.01), cost: amount(a.cost ?? 0, 100_000) };
     return [{ stock: [...s.stock, row], stockMoves: [...moved(c, me, [], [row], 'Received'), ...s.stockMoves] }, org.id, `${drug.brand} +${row.qty}`];
   },
   'sale.make': (s, a, me, c) => {

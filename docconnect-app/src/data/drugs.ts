@@ -1,117 +1,156 @@
 import type { Pair } from './careData.ts';
 
-/** A small sample formulary. Generic names are real; brand names and prices
- *  are invented. It is far too short to prescribe from in real life. */
+/** The everyday medicines, with a usual dose to start from. Brand, maker and
+ *  price are real, taken from the open lists in data/medicines on the date shown
+ *  (docs/FREE_STACK.md). All other medicines come from public/data/medicines.json. */
 export type DrugClass =
   | 'penicillin' | 'cephalosporin' | 'macrolide' | 'quinolone' | 'sulfa' | 'nitroimidazole' | 'nsaid' | 'paracetamol' | 'ppi' | 'antacid' | 'statin'
   | 'ace' | 'arb' | 'ccb' | 'beta' | 'loop' | 'ksparing' | 'biguanide' | 'sulfonylurea' | 'dpp4' | 'antiplatelet' | 'anticoagulant' | 'nitrate'
   | 'antihistamine' | 'leukotriene' | 'inhaler' | 'ssri' | 'opioid' | 'thyroid' | 'iron' | 'calcium' | 'vitamin' | 'steroid' | 'ors' | 'pde5' | 'cardiacglycoside'
-  | 'antifungal' | 'antiviral' | 'anthelmintic' | 'antiemetic' | 'antispasmodic' | 'laxative' | 'antidiarrhoeal' | 'h2blocker' | 'alphablocker' | 'thiazide' | 'sglt2' | 'insulin' | 'antiepileptic' | 'tca' | 'benzodiazepine' | 'tetracycline' | 'topical' | 'eyedrop' | 'tranexamic' | 'uricacid' | 'mucolytic';
-export type Form = 'tablet' | 'capsule' | 'syrup' | 'inhaler' | 'sachet' | 'drops' | 'cream' | 'injection';
-export interface Drug { id: string; generic: string; brand: string; strength: string; form: Form; cls: DrugClass; price: number; dose: [number, number, number]; days: number; food: 'before' | 'after' | 'any' }
+  | 'antifungal' | 'antiviral' | 'anthelmintic' | 'antiemetic' | 'antispasmodic' | 'laxative' | 'antidiarrhoeal' | 'h2blocker' | 'alphablocker' | 'thiazide' | 'sglt2' | 'insulin' | 'antiepileptic' | 'tca' | 'benzodiazepine' | 'tetracycline' | 'topical' | 'eyedrop' | 'tranexamic' | 'uricacid' | 'mucolytic' | 'other';
+export type Form = 'tablet' | 'capsule' | 'syrup' | 'inhaler' | 'sachet' | 'drops' | 'cream' | 'injection' | 'suppository' | 'other';
+export interface Drug {
+  id: string; generic: string; brand: string; strength: string; form: Form; cls: DrugClass; price: number;
+  /** All zeros on a medicine from the big list: the app never guesses a dose. */
+  dose: [number, number, number]; days: number; food: 'before' | 'after' | 'any';
+  maker?: string; use?: string; formName?: string; pack?: string; source?: string; sourceDate?: string; priceDate?: string;
+  /** Every class in it: a combination has more than one. */
+  classes?: DrugClass[];
+}
 
-const d = (id: string, generic: string, brand: string, strength: string, form: Form, cls: DrugClass, price: number, dose: [number, number, number], days: number, food: Drug['food'] = 'after'): Drug =>
-  ({ id, generic, brand, strength, form, cls, price, dose, days, food });
+/** `made` is brand, maker and the date of the price. */
+const d = (id: string, generic: string, made: string, strength: string, form: Form, cls: DrugClass, price: number, dose: [number, number, number], days: number, food: Drug['food'] = 'after'): Drug => {
+  const [brand, maker, priceDate] = made.split('|');
+  return { id, generic, brand, maker, priceDate, sourceDate: priceDate, source: priceDate === '2022' ? 'MedEx dataset' : 'DGDA dataset', strength, form, cls, price, dose, days, food };
+};
 
 export const DRUGS: Drug[] = [
-  d('para500', 'Paracetamol', 'Shanta', '500 mg', 'tablet', 'paracetamol', 1.2, [1, 1, 1], 5),
-  d('parasyr', 'Paracetamol', 'Shanta Kids', '120 mg/5 ml', 'syrup', 'paracetamol', 35, [1, 1, 1], 5),
-  d('ibu400', 'Ibuprofen', 'Bethamuk', '400 mg', 'tablet', 'nsaid', 2.5, [1, 0, 1], 5),
-  d('napro500', 'Naproxen', 'Joraflex', '500 mg', 'tablet', 'nsaid', 9, [1, 0, 1], 7),
-  d('amox500', 'Amoxicillin', 'Shurokkha', '500 mg', 'capsule', 'penicillin', 7, [1, 1, 1], 7),
-  d('coamox', 'Amoxicillin and clavulanate', 'Shurokkha Plus', '625 mg', 'tablet', 'penicillin', 34, [1, 0, 1], 7),
-  d('cefix200', 'Cefixime', 'Nirapod', '200 mg', 'capsule', 'cephalosporin', 35, [1, 0, 1], 7),
-  d('cefur500', 'Cefuroxime', 'Kobocef', '500 mg', 'tablet', 'cephalosporin', 50, [1, 0, 1], 7),
-  d('azi500', 'Azithromycin', 'Triodin', '500 mg', 'tablet', 'macrolide', 35, [1, 0, 0], 3),
-  d('clari500', 'Clarithromycin', 'Clarobon', '500 mg', 'tablet', 'macrolide', 45, [1, 0, 1], 7),
-  d('cipro500', 'Ciprofloxacin', 'Sprohin', '500 mg', 'tablet', 'quinolone', 15, [1, 0, 1], 7),
-  d('metro400', 'Metronidazole', 'Metrakon', '400 mg', 'tablet', 'nitroimidazole', 1.8, [1, 1, 1], 7),
-  d('cotri', 'Co-trimoxazole', 'Duijog', '960 mg', 'tablet', 'sulfa', 3, [1, 0, 1], 5),
-  d('ome20', 'Omeprazole', 'Omloghor', '20 mg', 'capsule', 'ppi', 5, [1, 0, 1], 14, 'before'),
-  d('eso20', 'Esomeprazole', 'Esojol', '20 mg', 'tablet', 'ppi', 7, [1, 0, 1], 14, 'before'),
-  d('antacid', 'Aluminium and magnesium hydroxide', 'Shitol', '200 ml', 'syrup', 'antacid', 85, [2, 2, 2], 7),
-  d('metf500', 'Metformin', 'Chinikom', '500 mg', 'tablet', 'biguanide', 4, [1, 0, 1], 30),
-  d('gli80', 'Gliclazide', 'Glikomol', '80 mg', 'tablet', 'sulfonylurea', 7, [1, 0, 1], 30, 'before'),
-  d('lina5', 'Linagliptin', 'Linabondhu', '5 mg', 'tablet', 'dpp4', 22, [1, 0, 0], 30, 'any'),
-  d('amlo5', 'Amlodipine', 'Chapkom', '5 mg', 'tablet', 'ccb', 5, [0, 0, 1], 30, 'any'),
-  d('losa50', 'Losartan', 'Losabhalo', '50 mg', 'tablet', 'arb', 8, [1, 0, 0], 30, 'any'),
-  d('rami5', 'Ramipril', 'Ramijoy', '5 mg', 'capsule', 'ace', 9, [0, 0, 1], 30, 'any'),
-  d('biso25', 'Bisoprolol', 'Bishram', '2.5 mg', 'tablet', 'beta', 6, [1, 0, 0], 30, 'any'),
-  d('furo40', 'Furosemide', 'Panikom', '40 mg', 'tablet', 'loop', 1, [1, 0, 0], 14, 'any'),
-  d('spiro25', 'Spironolactone', 'Spironil', '25 mg', 'tablet', 'ksparing', 5, [1, 0, 0], 30),
-  d('ator20', 'Atorvastatin', 'Tailkom', '20 mg', 'tablet', 'statin', 18, [0, 0, 1], 30, 'any'),
-  d('asp75', 'Aspirin', 'Roktopath', '75 mg', 'tablet', 'antiplatelet', 0.8, [0, 1, 0], 30),
-  d('clop75', 'Clopidogrel', 'Klopijoy', '75 mg', 'tablet', 'antiplatelet', 11, [0, 1, 0], 30),
-  d('warf5', 'Warfarin', 'Warfakon', '5 mg', 'tablet', 'anticoagulant', 4, [0, 0, 1], 30, 'any'),
-  d('gtn', 'Glyceryl trinitrate', 'Hridoy Spray', '400 mcg', 'inhaler', 'nitrate', 260, [0, 0, 0], 30, 'any'),
-  d('dig', 'Digoxin', 'Digotal', '0.25 mg', 'tablet', 'cardiacglycoside', 2, [1, 0, 0], 30, 'any'),
-  d('ceti10', 'Cetirizine', 'Hachi Bondho', '10 mg', 'tablet', 'antihistamine', 3, [0, 0, 1], 7, 'any'),
-  d('fexo120', 'Fexofenadine', 'Fexonil', '120 mg', 'tablet', 'antihistamine', 9, [0, 0, 1], 10, 'any'),
-  d('monte10', 'Montelukast', 'Shashnil', '10 mg', 'tablet', 'leukotriene', 16, [0, 0, 1], 30, 'any'),
-  d('salb', 'Salbutamol', 'Shashkori', '100 mcg', 'inhaler', 'inhaler', 200, [2, 0, 2], 30, 'any'),
-  d('pred20', 'Prednisolone', 'Prednobon', '20 mg', 'tablet', 'steroid', 5, [1, 0, 0], 5),
-  d('sert50', 'Sertraline', 'Monbhalo', '50 mg', 'tablet', 'ssri', 10, [1, 0, 0], 30),
-  d('tram50', 'Tramadol', 'Bethakom', '50 mg', 'capsule', 'opioid', 8, [1, 0, 1], 5),
-  d('levo50', 'Levothyroxine', 'Thyrojoy', '50 mcg', 'tablet', 'thyroid', 2.5, [1, 0, 0], 30, 'before'),
-  d('iron', 'Ferrous sulphate and folic acid', 'Roktim', '200 mg', 'capsule', 'iron', 3, [0, 1, 0], 30),
-  d('calc', 'Calcium and vitamin D3', 'Harshokti', '500 mg', 'tablet', 'calcium', 7, [0, 0, 1], 30),
-  d('vitb', 'Vitamin B complex', 'Bitamin B', '', 'tablet', 'vitamin', 2, [1, 0, 1], 30),
-  d('ors', 'Oral rehydration salts', 'Jibon Jol', '10.25 g', 'sachet', 'ors', 6, [1, 1, 1], 3, 'any'),
-  d('sild50', 'Sildenafil', 'Silbon', '50 mg', 'tablet', 'pde5', 30, [0, 0, 1], 4, 'any'),
-  d('para665', 'Paracetamol', 'Shanta XR', '665 mg', 'tablet', 'paracetamol', 2.2, [1, 1, 1], 5),
-  d('diclo50', 'Diclofenac', 'Diclokom', '50 mg', 'tablet', 'nsaid', 1.5, [1, 0, 1], 5),
-  d('keto10', 'Ketorolac', 'Ketobon', '10 mg', 'tablet', 'nsaid', 12, [1, 0, 1], 3),
-  d('amoxsyr', 'Amoxicillin', 'Shurokkha Kids', '125 mg/5 ml', 'syrup', 'penicillin', 70, [1, 1, 1], 7),
-  d('fluclox500', 'Flucloxacillin', 'Fluclojoy', '500 mg', 'capsule', 'penicillin', 14, [1, 1, 1], 7, 'before'),
-  d('cephra500', 'Cephradine', 'Cephrabon', '500 mg', 'capsule', 'cephalosporin', 15, [1, 1, 1], 7),
-  d('cefixsyr', 'Cefixime', 'Nirapod Kids', '100 mg/5 ml', 'syrup', 'cephalosporin', 195, [1, 0, 1], 7),
-  d('azisyr', 'Azithromycin', 'Triodin Kids', '200 mg/5 ml', 'syrup', 'macrolide', 130, [1, 0, 0], 3),
-  d('levoflox', 'Levofloxacin', 'Levosprohin', '500 mg', 'tablet', 'quinolone', 16, [1, 0, 0], 7),
-  d('doxy100', 'Doxycycline', 'Doxijoy', '100 mg', 'capsule', 'tetracycline', 2.2, [1, 0, 1], 7),
-  d('fluco150', 'Fluconazole', 'Flucobon', '150 mg', 'capsule', 'antifungal', 22, [1, 0, 0], 1, 'any'),
-  d('acic400', 'Aciclovir', 'Virokom', '400 mg', 'tablet', 'antiviral', 15, [1, 1, 1], 7, 'any'),
-  d('alben400', 'Albendazole', 'Krimibon', '400 mg', 'tablet', 'anthelmintic', 5, [0, 0, 1], 1),
-  d('famo20', 'Famotidine', 'Famobhalo', '20 mg', 'tablet', 'h2blocker', 3, [1, 0, 1], 14, 'any'),
-  d('panto40', 'Pantoprazole', 'Pantojol', '40 mg', 'tablet', 'ppi', 7, [1, 0, 0], 14, 'before'),
-  d('ondan8', 'Ondansetron', 'Bomibon', '8 mg', 'tablet', 'antiemetic', 10, [1, 0, 1], 3, 'before'),
-  d('domp10', 'Domperidone', 'Dompijoy', '10 mg', 'tablet', 'antiemetic', 3.5, [1, 1, 1], 5, 'before'),
-  d('tiem50', 'Tiemonium', 'Pettbhalo', '50 mg', 'tablet', 'antispasmodic', 7, [1, 1, 1], 3),
-  d('hyos10', 'Hyoscine butylbromide', 'Khichonil', '10 mg', 'tablet', 'antispasmodic', 8, [1, 1, 1], 3, 'any'),
-  d('lactu', 'Lactulose', 'Shohoj', '3.35 g/5 ml', 'syrup', 'laxative', 140, [0, 0, 3], 7, 'any'),
-  d('zinc20', 'Zinc sulphate', 'Jinkabon', '20 mg', 'tablet', 'vitamin', 2.5, [1, 0, 0], 10),
-  d('zincsyr', 'Zinc sulphate', 'Jinkabon Kids', '4.05 mg/5 ml', 'syrup', 'vitamin', 45, [2, 0, 2], 10),
-  d('hctz', 'Hydrochlorothiazide', 'Thiazikom', '25 mg', 'tablet', 'thiazide', 1.5, [1, 0, 0], 30, 'any'),
-  d('telmi40', 'Telmisartan', 'Telmibhalo', '40 mg', 'tablet', 'arb', 12, [1, 0, 0], 30, 'any'),
-  d('olme20', 'Olmesartan', 'Olmejoy', '20 mg', 'tablet', 'arb', 10, [1, 0, 0], 30, 'any'),
-  d('ateno50', 'Atenolol', 'Atenokom', '50 mg', 'tablet', 'beta', 1, [1, 0, 0], 30, 'any'),
-  d('propra10', 'Propranolol', 'Propranil', '10 mg', 'tablet', 'beta', 0.8, [1, 0, 1], 30, 'any'),
-  d('rosu10', 'Rosuvastatin', 'Rosubhalo', '10 mg', 'tablet', 'statin', 20, [0, 0, 1], 30, 'any'),
-  d('empa10', 'Empagliflozin', 'Empajoy', '10 mg', 'tablet', 'sglt2', 25, [1, 0, 0], 30, 'any'),
-  d('sita50', 'Sitagliptin', 'Sitabondhu', '50 mg', 'tablet', 'dpp4', 15, [1, 0, 1], 30, 'any'),
-  d('insmix', 'Insulin 30/70', 'Insujoy Mix', '100 IU/ml', 'injection', 'insulin', 415, [10, 0, 8], 30, 'before'),
-  d('tams04', 'Tamsulosin', 'Tamsobhalo', '0.4 mg', 'capsule', 'alphablocker', 10, [0, 0, 1], 30),
-  d('febu40', 'Febuxostat', 'Febukom', '40 mg', 'tablet', 'uricacid', 12, [1, 0, 0], 30, 'any'),
-  d('levet500', 'Levetiracetam', 'Levetijoy', '500 mg', 'tablet', 'antiepileptic', 25, [1, 0, 1], 30, 'any'),
-  d('preg75', 'Pregabalin', 'Pregabon', '75 mg', 'capsule', 'antiepileptic', 16, [0, 0, 1], 14, 'any'),
-  d('ami10', 'Amitriptyline', 'Amikom', '10 mg', 'tablet', 'tca', 1.2, [0, 0, 1], 30, 'any'),
-  d('clon05', 'Clonazepam', 'Clonashanti', '0.5 mg', 'tablet', 'benzodiazepine', 6, [0, 0, 1], 7, 'any'),
-  d('esci10', 'Escitalopram', 'Escibhalo', '10 mg', 'tablet', 'ssri', 10, [1, 0, 0], 30, 'any'),
-  d('txa500', 'Tranexamic acid', 'Roktobon', '500 mg', 'capsule', 'tranexamic', 20, [1, 1, 1], 4, 'any'),
-  d('ambro', 'Ambroxol', 'Koshbhalo', '15 mg/5 ml', 'syrup', 'mucolytic', 50, [2, 2, 2], 5),
-  d('deslo5', 'Desloratadine', 'Deslonil', '5 mg', 'tablet', 'antihistamine', 4, [0, 0, 1], 10, 'any'),
-  d('chlor4', 'Chlorpheniramine', 'Histabon', '4 mg', 'tablet', 'antihistamine', 0.5, [0, 0, 1], 5, 'any'),
-  d('budefo', 'Budesonide and formoterol', 'Shashkori Duo', '160/4.5 mcg', 'inhaler', 'inhaler', 750, [2, 0, 2], 30, 'any'),
-  d('d3', 'Vitamin D3', 'Roddur', '40,000 IU', 'capsule', 'vitamin', 35, [1, 0, 0], 1),
-  d('folic5', 'Folic acid', 'Folijoy', '5 mg', 'tablet', 'vitamin', 0.6, [1, 0, 0], 30, 'any'),
-  d('moxieye', 'Moxifloxacin eye drops', 'Chokhbhalo', '0.5%', 'drops', 'eyedrop', 140, [1, 1, 1], 7, 'any'),
-  d('tears', 'Carboxymethylcellulose eye drops', 'Chokhjol', '0.5%', 'drops', 'eyedrop', 170, [1, 1, 1], 30, 'any'),
-  d('clotri', 'Clotrimazole', 'Dadbon', '1%', 'cream', 'topical', 45, [1, 0, 1], 14, 'any'),
-  d('fusidic', 'Fusidic acid', 'Fusibon', '2%', 'cream', 'topical', 90, [1, 0, 1], 7, 'any'),
-  d('perme', 'Permethrin', 'Chulkanil', '5%', 'cream', 'topical', 75, [0, 0, 1], 1, 'any'),
-  d('beta', 'Betamethasone', 'Betaderm', '0.1%', 'cream', 'topical', 40, [1, 0, 1], 7, 'any'),
+  d('para500', 'Paracetamol', 'Napa|Beximco Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'paracetamol', 0.8, [1, 1, 1], 5),
+  d('parasyr', 'Paracetamol', 'Napa|Beximco Pharmaceuticals Ltd.|2022', '120 mg/5 ml', 'syrup', 'paracetamol', 35, [1, 1, 1], 5),
+  d('ibu400', 'Ibuprofen', 'Flamex|Advanced Chemical Industries Limited|2025-12', '400 mg', 'tablet', 'nsaid', 1.43, [1, 0, 1], 5),
+  d('napro500', 'Naproxen', 'Naprox|Eskayef Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'nsaid', 11, [1, 0, 1], 7),
+  d('amox500', 'Amoxicillin', 'Moxacil|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'capsule', 'penicillin', 6.79, [1, 1, 1], 7),
+  d('coamox', 'Amoxicillin and clavulanate', 'Moxaclav|Square Pharmaceuticals PLC|2025-12', '625 mg', 'tablet', 'penicillin', 25.08, [1, 0, 1], 7),
+  d('cefix200', 'Cefixime', 'Cef-3|Square Pharmaceuticals Ltd.|2025-12', '200 mg', 'capsule', 'cephalosporin', 45, [1, 0, 1], 7),
+  d('cefur500', 'Cefuroxime', 'Kilmax|Eskayef Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'cephalosporin', 45, [1, 0, 1], 7),
+  d('azi500', 'Azithromycin', 'Zimax|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'macrolide', 40, [1, 0, 0], 3),
+  d('clari500', 'Clarithromycin', 'Klabex|Opsonin Pharma Ltd.|2025-12', '500 mg', 'tablet', 'macrolide', 40.27, [1, 0, 1], 7),
+  d('cipro500', 'Ciprofloxacin', 'Ciprocin|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'quinolone', 15.05, [1, 0, 1], 7),
+  d('metro400', 'Metronidazole', 'Amodis|Square Pharmaceuticals Ltd.|2025-12', '400 mg', 'tablet', 'nitroimidazole', 1.58, [1, 1, 1], 7),
+  d('cotri', 'Co-trimoxazole', 'Cotrim|Square Pharmaceuticals PLC|2025-12', '960 mg', 'tablet', 'sulfa', 2.66, [1, 0, 1], 5),
+  d('ome20', 'Omeprazole', 'Seclo|Square Pharmaceuticals Ltd.|2025-12', '20 mg', 'capsule', 'ppi', 5.02, [1, 0, 1], 14, 'before'),
+  d('eso20', 'Esomeprazole', 'Maxpro|Renata Limited|2025-12', '20 mg', 'tablet', 'ppi', 7, [1, 0, 1], 14, 'before'),
+  d('antacid', 'Aluminium and magnesium hydroxide', 'Entacyd|Square Pharmaceuticals Ltd.|2025-12', '200 ml', 'syrup', 'antacid', 55.16, [2, 2, 2], 7),
+  d('metf500', 'Metformin', 'Comet|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'biguanide', 4.02, [1, 0, 1], 30),
+  d('gli80', 'Gliclazide', 'Comprid|Square Lifesciences Limited|2025-12', '80 mg', 'tablet', 'sulfonylurea', 8, [1, 0, 1], 30, 'before'),
+  d('lina5', 'Linagliptin', 'Ligazid|Eskayef Pharmaceuticals Ltd.|2022', '5 mg', 'tablet', 'dpp4', 18, [1, 0, 0], 30, 'any'),
+  d('amlo5', 'Amlodipine', 'Amdocal|Beximco Pharmaceuticals Ltd.|2025-12', '5 mg', 'tablet', 'ccb', 5, [0, 0, 1], 30, 'any'),
+  d('losa50', 'Losartan', 'Osartil|Incepta Pharmaceuticals Ltd.|2025-12', '50 mg', 'tablet', 'arb', 8, [1, 0, 0], 30, 'any'),
+  d('rami5', 'Ramipril', 'Ripril|Square Pharmaceuticals PLC|2025-12', '5 mg', 'capsule', 'ace', 8.06, [0, 0, 1], 30, 'any'),
+  d('biso25', 'Bisoprolol', 'Bisocor|Square Pharmaceuticals Ltd.|2025-12', '2.5 mg', 'tablet', 'beta', 7, [1, 0, 0], 30, 'any'),
+  d('furo40', 'Furosemide', 'Lasix|Synovia pharma plc|2025-12', '40 mg', 'tablet', 'loop', 0.64, [1, 0, 0], 14, 'any'),
+  d('spiro25', 'Spironolactone', 'Inospiron|Incepta Pharmaceuticals Ltd.|2025-12', '25 mg', 'tablet', 'ksparing', 5, [1, 0, 0], 30),
+  d('ator20', 'Atorvastatin', 'Lipicon|Eskayef Pharmaceuticals Ltd.|2025-12', '20 mg', 'tablet', 'statin', 18, [0, 0, 1], 30, 'any'),
+  d('asp75', 'Aspirin', 'Carva|Square Pharmaceuticals Ltd.|2025-12', '75 mg', 'tablet', 'antiplatelet', 0.63, [0, 1, 0], 30),
+  d('clop75', 'Clopidogrel', 'Anclog|Square Pharmaceuticals Ltd.|2025-12', '75 mg', 'tablet', 'antiplatelet', 12.03, [0, 1, 0], 30),
+  d('warf5', 'Warfarin', 'Warin|Incepta Pharmaceuticals Ltd.|2025-12', '5 mg', 'tablet', 'anticoagulant', 3, [0, 0, 1], 30, 'any'),
+  d('gtn', 'Glyceryl trinitrate', 'Nitrocard Spray|Aristopharma Limited|2025-12', '400 mcg', 'inhaler', 'nitrate', 250, [0, 0, 0], 30, 'any'),
+  d('dig', 'Digoxin', 'Agoxin|Aristopharma Ltd.|2022', '0.25 mg', 'tablet', 'cardiacglycoside', 1.09, [1, 0, 0], 30, 'any'),
+  d('ceti10', 'Cetirizine', 'Alatrol|Square Lifesciences Limited|2025-12', '10 mg', 'tablet', 'antihistamine', 3.01, [0, 0, 1], 7, 'any'),
+  d('fexo120', 'Fexofenadine', 'Fexo|Square Pharmaceuticals Ltd.|2025-12', '120 mg', 'tablet', 'antihistamine', 9, [0, 0, 1], 10, 'any'),
+  d('monte10', 'Montelukast', 'Montene|Square Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'leukotriene', 16, [0, 0, 1], 30, 'any'),
+  d('salb', 'Salbutamol', 'Azmasol HFA|Beximco Pharmaceuticals Ltd.|2025-12', '100 mcg', 'inhaler', 'inhaler', 230, [2, 0, 2], 30, 'any'),
+  d('pred20', 'Prednisolone', 'Cortan|Incepta Pharmaceuticals Ltd.|2025-12', '20 mg', 'tablet', 'steroid', 6.27, [1, 0, 0], 5),
+  d('sert50', 'Sertraline', 'Bextralin|Beximco Pharmaceuticals Ltd.|2025-12', '50 mg', 'tablet', 'ssri', 5, [1, 0, 0], 30),
+  d('tram50', 'Tramadol', 'Anadol|Square Pharmaceuticals Ltd.|2025-12', '50 mg', 'capsule', 'opioid', 8.07, [1, 0, 1], 5),
+  d('levo50', 'Levothyroxine', 'Thyrin|Square Pharmaceuticals Ltd.|2025-12', '50 mcg', 'tablet', 'thyroid', 2.25, [1, 0, 0], 30, 'before'),
+  d('iron', 'Ferrous sulphate and folic acid', 'F + F|Zenith Pharmaceuticals Ltd.|2025-12', '150 mg + 0.5 mg', 'capsule', 'iron', 2.8, [0, 1, 0], 30),
+  d('calc', 'Calcium and vitamin D3', 'Calbo-D|Square Formulations Ltd.|2025-12', '500 mg', 'tablet', 'calcium', 5.02, [0, 0, 1], 30),
+  d('vitb', 'Vitamin B complex', 'Aristovit B|Beximco Pharmaceuticals Ltd.|2022', '', 'tablet', 'vitamin', 0.61, [1, 0, 1], 30),
+  d('ors', 'Oral rehydration salts', 'ORSaline N|SMC Enterprise Limited|2025-12', '10.25 g', 'sachet', 'ors', 5, [1, 1, 1], 3, 'any'),
+  d('sild50', 'Sildenafil', 'Vigorex|Square Pharmaceuticals Ltd.|2025-12', '50 mg', 'tablet', 'pde5', 30.1, [0, 0, 1], 4, 'any'),
+  d('para665', 'Paracetamol', 'Napa Extend|Beximco Pharmaceuticals Ltd.|2025-12', '665 mg', 'tablet', 'paracetamol', 1.51, [1, 1, 1], 5),
+  d('diclo50', 'Diclofenac', 'Clofenac|Square Pharmaceuticals Ltd.|2025-12', '50 mg', 'tablet', 'nsaid', 2, [1, 0, 1], 5),
+  d('keto10', 'Ketorolac', 'Rolac|Renata Limited|2025-12', '10 mg', 'tablet', 'nsaid', 12, [1, 0, 1], 3),
+  d('amoxsyr', 'Amoxicillin', 'Moxacil|Square Pharmaceuticals Ltd.|2025-12', '125 mg/5 ml', 'syrup', 'penicillin', 47.61, [1, 1, 1], 7),
+  d('fluclox500', 'Flucloxacillin', 'Phylopen DS|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'capsule', 'penicillin', 10.57, [1, 1, 1], 7, 'before'),
+  d('cephra500', 'Cephradine', 'Intracef|Beximco Pharmaceuticals Ltd.|2025-12', '500 mg', 'capsule', 'cephalosporin', 12.5, [1, 1, 1], 7),
+  d('cefixsyr', 'Cefixime', 'Orcef|Renata Limited|2025-12', '100 mg/5 ml', 'syrup', 'cephalosporin', 175, [1, 0, 1], 7),
+  d('azisyr', 'Azithromycin', 'Zimax|Square Pharmaceuticals Ltd.|2022', '200 mg/5 ml', 'syrup', 'macrolide', 95, [1, 0, 0], 3),
+  d('levoflox', 'Levofloxacin', 'Trevox|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'quinolone', 15.1, [1, 0, 0], 7),
+  d('doxy100', 'Doxycycline', 'Doxacil|Square Pharmaceuticals Ltd.|2025-12', '100 mg', 'capsule', 'tetracycline', 2, [1, 0, 1], 7),
+  d('fluco150', 'Fluconazole', 'Flucoder|Eskayef Pharmaceuticals Ltd.|2025-12', '150 mg', 'capsule', 'antifungal', 22, [1, 0, 0], 1, 'any'),
+  d('acic400', 'Aciclovir', 'Virux|Square Pharmaceuticals Ltd.|2025-12', '400 mg', 'tablet', 'antiviral', 22.24, [1, 1, 1], 7, 'any'),
+  d('alben400', 'Albendazole', 'Almex|Square Pharmaceuticals Ltd.|2025-12', '400 mg', 'tablet', 'anthelmintic', 5.02, [0, 0, 1], 1),
+  d('famo20', 'Famotidine', 'Famotack|Square Pharmaceuticals Ltd.|2025-12', '20 mg', 'tablet', 'h2blocker', 2, [1, 0, 1], 14, 'any'),
+  d('panto40', 'Pantoprazole', 'Trupan|Square Pharmaceuticals Ltd.|2025-12', '40 mg', 'tablet', 'ppi', 10, [1, 0, 0], 14, 'before'),
+  d('ondan8', 'Ondansetron', 'Emistat|Healthcare Pharmaceuticals Ltd.|2022', '8 mg', 'tablet', 'antiemetic', 11, [1, 0, 1], 3, 'before'),
+  d('domp10', 'Domperidone', 'Motigut|Square Lifesciences Limited|2025-12', '10 mg', 'tablet', 'antiemetic', 3.5, [1, 1, 1], 5, 'before'),
+  d('tiem50', 'Tiemonium', 'Algin|Renata Limited|2025-12', '50 mg', 'tablet', 'antispasmodic', 8, [1, 1, 1], 3),
+  d('hyos10', 'Hyoscine butylbromide', 'Spanil|Beximco Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'antispasmodic', 3.45, [1, 1, 1], 3, 'any'),
+  d('lactu', 'Lactulose', 'Avolac|Aristopharma Ltd.|2022', '3.35 g/5 ml', 'syrup', 'laxative', 140, [0, 0, 3], 7, 'any'),
+  d('zinc20', 'Zinc sulphate', 'Xinc|Eskayef Pharmaceuticals Ltd.|2025-12', '20 mg', 'tablet', 'vitamin', 3.5, [1, 0, 0], 10),
+  d('zincsyr', 'Zinc sulphate', 'Pep|Orion Pharma Ltd.|2022', '4.05 mg/5 ml', 'syrup', 'vitamin', 36, [2, 0, 2], 10),
+  d('hctz', 'Hydrochlorothiazide', 'Acuren|Incepta Pharmaceuticals Ltd.|2025-12', '25 mg', 'tablet', 'thiazide', 0.7, [1, 0, 0], 30, 'any'),
+  d('telmi40', 'Telmisartan', 'Telmilok|Square Pharmaceuticals Ltd.|2025-12', '40 mg', 'tablet', 'arb', 12.5, [1, 0, 0], 30, 'any'),
+  d('olme20', 'Olmesartan', 'Olmesan|Beximco Pharmaceuticals Ltd.|2025-12', '20 mg', 'tablet', 'arb', 10, [1, 0, 0], 30, 'any'),
+  d('ateno50', 'Atenolol', 'Tenoloc|ACME Laboratories Ltd.|2022', '50 mg', 'tablet', 'beta', 0.77, [1, 0, 0], 30, 'any'),
+  d('propra10', 'Propranolol', 'Indever|Advanced Chemical Industries Limited|2025-12', '10 mg', 'tablet', 'beta', 0.51, [1, 0, 1], 30, 'any'),
+  d('rosu10', 'Rosuvastatin', 'Rocovas|Incepta Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'statin', 20, [0, 0, 1], 30, 'any'),
+  d('empa10', 'Empagliflozin', 'Emjard|Square Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'sglt2', 25, [1, 0, 0], 30, 'any'),
+  d('sita50', 'Sitagliptin', 'Siglita|Square Pharmaceuticals Ltd.|2025-12', '50 mg', 'tablet', 'dpp4', 18.05, [1, 0, 1], 30, 'any'),
+  d('insmix', 'Insulin 30/70', 'Maxulin 30/70|Incepta Pharmaceuticals Ltd.|2025-12', '100 IU/ml', 'injection', 'insulin', 415, [10, 0, 8], 30, 'before'),
+  d('tams04', 'Tamsulosin', 'Uromax|Unimed Unihealth Pharmaceuticals Ltd.|2025-12', '0.4 mg', 'capsule', 'alphablocker', 10, [0, 0, 1], 30),
+  d('febu40', 'Febuxostat', 'Febus|Advanced Chemical Industries Limited|2025-12', '40 mg', 'tablet', 'uricacid', 12.04, [1, 0, 0], 30, 'any'),
+  d('levet500', 'Levetiracetam', 'Iracet|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'tablet', 'antiepileptic', 30, [1, 0, 1], 30, 'any'),
+  d('preg75', 'Pregabalin', 'Nervalin|Beximco Pharmaceuticals Ltd.|2025-12', '75 mg', 'capsule', 'antiepileptic', 16, [0, 0, 1], 14, 'any'),
+  d('ami10', 'Amitriptyline', 'Tryptin|Square Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'tca', 0.85, [0, 0, 1], 30, 'any'),
+  d('clon05', 'Clonazepam', 'Denixil|Renata Limited|2022', '0.5 mg', 'tablet', 'benzodiazepine', 6, [0, 0, 1], 7, 'any'),
+  d('esci10', 'Escitalopram', 'Oxapro|Square Pharmaceuticals Ltd.|2025-12', '10 mg', 'tablet', 'ssri', 10.03, [1, 0, 0], 30, 'any'),
+  d('txa500', 'Tranexamic acid', 'Frabex|Square Pharmaceuticals Ltd.|2025-12', '500 mg', 'capsule', 'tranexamic', 20, [1, 1, 1], 4, 'any'),
+  d('ambro', 'Ambroxol', 'Ambrox|Square Pharmaceuticals Ltd.|2025-12', '15 mg/5 ml', 'syrup', 'mucolytic', 50, [2, 2, 2], 5),
+  d('deslo5', 'Desloratadine', 'Deslorin|Advanced Chemical Industries Limited|2025-12', '5 mg', 'tablet', 'antihistamine', 2.51, [0, 0, 1], 10, 'any'),
+  d('chlor4', 'Chlorpheniramine', 'Histacin|Jayson Pharmaceuticals Ltd.|2025-12', '4 mg', 'tablet', 'antihistamine', 0.29, [0, 0, 1], 5, 'any'),
+  d('budefo', 'Budesonide and formoterol', 'Symbion|Beximco Pharmaceuticals Ltd.|2025-12', '160/4.5 mcg', 'inhaler', 'inhaler', 980, [2, 0, 2], 30, 'any'),
+  d('d3', 'Vitamin D3', 'D-Rise|Beximco Pharmaceuticals Ltd.|2025-12', '40,000 IU', 'capsule', 'vitamin', 35, [1, 0, 0], 1),
+  d('folic5', 'Folic acid', 'Folcid|Pharmik Laboratories Ltd.|2022', '5 mg', 'tablet', 'vitamin', 0.27, [1, 0, 0], 30, 'any'),
+  d('moxieye', 'Moxifloxacin eye drops', 'Visomox|Eskayef Pharmaceuticals Ltd.|2025-12', '0.5%', 'drops', 'eyedrop', 100, [1, 1, 1], 7, 'any'),
+  d('tears', 'Carboxymethylcellulose eye drops', 'Refresh Tears|Allergan|2022', '0.5%', 'drops', 'eyedrop', 300, [1, 1, 1], 30, 'any'),
+  d('clotri', 'Clotrimazole', 'Afun|Square Pharmaceuticals Ltd.|2022', '1%', 'cream', 'topical', 35.11, [1, 0, 1], 14, 'any'),
+  d('fusidic', 'Fusidic acid', 'Facid|Eskayef Pharmaceuticals Ltd.|2025-12', '2%', 'cream', 'topical', 90, [1, 0, 1], 7, 'any'),
+  d('perme', 'Permethrin', 'Elimate|Incepta Pharmaceuticals Ltd.|2022', '5%', 'cream', 'topical', 40, [0, 0, 1], 1, 'any'),
+  d('beta', 'Betamethasone', 'Betnova|NIPRO JMI Pharma Ltd.|2022', '0.1%', 'cream', 'topical', 33.6, [1, 0, 1], 7, 'any'),
 ];
 const BY_ID = new Map(DRUGS.map((x) => [x.id, x]));
-export const drugOf = (id: string) => BY_ID.get(id);
+let listed: (id: string) => Drug | undefined = () => undefined;
+/** The server, and a browser that has opened the big list, find the rest here. */
+export const setDrugList = (find: typeof listed) => { listed = find; };
+/** Medicines that came with somebody's records, or that an admin approved, so
+ *  they show without the big list. An approved correction replaces the old one. */
+export const registerDrugs = (list: (Drug | undefined)[], replace = false) => { for (const x of list) if (x && (replace || !BY_ID.has(x.id))) BY_ID.set(x.id, x); };
+export const drugOf = (id: string) => BY_ID.get(id) ?? listed(id);
+
+const NAMED: [RegExp, DrugClass][] = [
+  [/insulin/, 'insulin'], [/cillin/, 'penicillin'], [/^cef|^ceph/, 'cephalosporin'], [/thromycin/, 'macrolide'], [/floxacin/, 'quinolone'], [/sul(f|ph)a|trimoxazole/, 'sulfa'],
+  [/(metro|ti|sec|or)nidazole/, 'nitroimidazole'], [/cycline$/, 'tetracycline'], [/conazole|terbinafine|nystatin|griseofulvin/, 'antifungal'], [/vir$/, 'antiviral'], [/bendazole|ivermectin|levamisole|pyrantel/, 'anthelmintic'],
+  [/paracetamol|acetaminophen/, 'paracetamol'], [/ibuprofen|naproxen|diclofenac|ketorolac|aceclofenac|indomet|meloxicam|coxib|ketoprofen|piroxicam|mefenamic|flurbiprofen|etodolac/, 'nsaid'],
+  [/tramadol|morphine|pethidine|fentanyl|tapentadol|codeine|oxycodone|nalbuphine/, 'opioid'], [/(ome|panto|rabe|lanso)prazole/, 'ppi'], [/tidine$/, 'h2blocker'], [/hydroxide|magaldrate|alginate/, 'antacid'],
+  [/setron|domperidone|metoclopramide|prochlorperazine/, 'antiemetic'], [/hyoscine|tiemonium|drotaverine|mebeverine|dicyclo/, 'antispasmodic'], [/lactulose|bisacodyl|picosulfate|macrogol/, 'laxative'], [/loperamide|racecadotril/, 'antidiarrhoeal'],
+  [/pril$/, 'ace'], [/sartan/, 'arb'], [/dipine$|diltiazem|verapamil/, 'ccb'], [/olol$|carvedilol/, 'beta'], [/furosemide|frusemide|torasemide|torsemide|bumetanide/, 'loop'], [/spironolactone|eplerenone|amiloride|triamterene/, 'ksparing'], [/thiazide|indapamide|chlorthalidone/, 'thiazide'],
+  [/(ator|rosu|simva|prava|fluva|pitava|lova)statin/, 'statin'], [/aspirin|acetylsalicylic|clopidogrel|ticagrelor|prasugrel|cilostazol/, 'antiplatelet'], [/warfarin|xaban|dabigatran|heparin|enoxaparin/, 'anticoagulant'], [/trinitrate|isosorbide|nitroglycerin/, 'nitrate'], [/digoxin/, 'cardiacglycoside'],
+  [/metformin/, 'biguanide'], [/^gli(claz|mep|ben|piz)/, 'sulfonylurea'], [/gliptin$/, 'dpp4'], [/gliflozin$/, 'sglt2'], [/thyroxine/, 'thyroid'], [/afil$/, 'pde5'], [/[lz]osin$|dosin$/, 'alphablocker'], [/febuxostat|allopurinol|colchicine/, 'uricacid'],
+  [/cetirizine|loratadine|fexofenadine|chlorphen|rupatadine|bilastine|ebastine|ketotifen|hydroxyzine|promethazine/, 'antihistamine'], [/lukast$/, 'leukotriene'], [/salbutamol|salmeterol|tropium|formoterol/, 'inhaler'], [/bromhexine|ambroxol|acetylcysteine|guaiphenesin|guaifenesin|carbocisteine/, 'mucolytic'],
+  [/predniso|dexamethasone|betamethasone|hydrocortisone|deflazacort|triamcinolone|mometasone|fluticasone|budesonide|beclomet|clobetasol|fluocinolone/, 'steroid'], [/sertraline|fluoxetine|paroxetine|fluvoxamine|citalopram/, 'ssri'], [/triptyline|imipramine|clomipramine/, 'tca'], [/zepam$|zolam$|clobazam/, 'benzodiazepine'],
+  [/gabalin|gabapentin|racetam|valpro|carbamazepine|carbazepine|phenytoin|lamotrigine|topiramate|phenobarb/, 'antiepileptic'], [/tranexamic/, 'tranexamic'], [/ferrous|\biron\b|ferric/, 'iron'], [/calcium/, 'calcium'], [/vitamin|zinc|folic|cobalamin|calciferol|retinol/, 'vitamin'], [/rehydration/, 'ors'],
+];
+const SALT = / (sodium|hydrochloride|hcl|potassium|bes[iy]late|maleate|succinate|tartrate|trihydrate|calcium|magnesium|(bi)?sul(f|ph)ate|monohydrate|dihydrate|acetate|fumarate|mes[iy]late)$/;
+const partsOf = (generic: string) => generic.toLowerCase().replace(/\(.*?\)/g, '').split(/\+|&| and /).map((x) => x.trim().replace(SALT, ''));
+/** Read from the generic name, each part of a mixture by itself. Allergy and
+ *  interaction checks stand on this, so an unknown name stays unknown. */
+export const classesFor = (generic: string): DrugClass[] => [...new Set(partsOf(generic).flatMap((x) => NAMED.find(([rx]) => rx.test(x))?.[1] ?? []))];
+const classesOf = (x: Drug) => x.classes ?? [x.cls];
+/** On the skin or in the eye it does not meet the other medicines, though an allergy still counts. */
+const inBlood = (x: Drug) => (x.cls === 'topical' || x.cls === 'eyedrop' ? [x.cls] : classesOf(x));
 export const drugName = (x: Drug) => `${x.brand} ${x.strength}`.trim();
 
 export const findDrugs = (query: string, limit = 8) => {
@@ -123,7 +162,7 @@ export const findDrugs = (query: string, limit = 8) => {
 
 export const FORM_UNIT: Record<Form, Pair> = {
   tablet: ['tablet', 'ট্যাবলেট'], capsule: ['capsule', 'ক্যাপসুল'], syrup: ['spoon', 'চামচ'], inhaler: ['puff', 'পাফ'], sachet: ['sachet', 'প্যাকেট'],
-  drops: ['drop', 'ফোঁটা'], cream: ['thin layer', 'পাতলা প্রলেপ'], injection: ['unit', 'ইউনিট'],
+  drops: ['drop', 'ফোঁটা'], cream: ['thin layer', 'পাতলা প্রলেপ'], injection: ['unit', 'ইউনিট'], suppository: ['suppository', 'সাপোজিটরি'], other: ['dose', 'ডোজ'],
 };
 export const FOOD_TEXT: Record<Drug['food'], Pair> = {
   before: ['30 min before food', 'খাওয়ার ৩০ মিনিট আগে'], after: ['After food', 'খাওয়ার পরে'], any: ['With or without food', 'খালি বা ভরা পেটে'],
@@ -140,7 +179,7 @@ export const ALLERGIES: Record<string, { name: Pair; classes: DrugClass[] }> = {
 };
 
 type Side = DrugClass | `#${string}`;
-/** Pairs any formulary lists. `#id` names one drug, otherwise a whole class. */
+/** Pairs any formulary lists. `#id` names one generic, otherwise a whole class. */
 export const INTERACTIONS: { a: Side; b: Side; level: 'stop' | 'care'; why: Pair }[] = [
   { a: 'anticoagulant', b: 'nsaid', level: 'stop', why: ['High risk of bleeding', 'রক্তক্ষরণের ঝুঁকি বেশি'] },
   { a: 'anticoagulant', b: 'antiplatelet', level: 'stop', why: ['High risk of bleeding', 'রক্তক্ষরণের ঝুঁকি বেশি'] },
@@ -187,21 +226,25 @@ export const INTERACTIONS: { a: Side; b: Side; level: 'stop' | 'care'; why: Pair
 ];
 
 export interface RxWarning { level: 'stop' | 'care'; drugs: string[]; why: Pair }
-const sits = (side: Side, x: Drug) => (side.startsWith('#') ? x.id === side.slice(1) : x.cls === side);
+const sits = (side: Side, x: Drug) => (side.startsWith('#') ? partsOf(x.generic).includes(BY_ID.get(side.slice(1))!.generic.toLowerCase()) : inBlood(x).includes(side as DrugClass));
+
+const ONE_ONLY: DrugClass[] = ['nsaid', 'ppi', 'statin', 'antihistamine', 'macrolide', 'penicillin', 'cephalosporin', 'quinolone', 'arb', 'beta', 'dpp4', 'ssri'];
+const SUPPLEMENT: DrugClass[] = ['vitamin', 'calcium', 'iron'];
 
 /** Known pairs, allergies and doubled-up medicines in one prescription. */
 export const checkRx = (ids: string[], allergies: string[]): RxWarning[] => {
-  const list = [...new Set(ids)].map((id) => BY_ID.get(id)).filter((x): x is Drug => Boolean(x));
+  const list = [...new Set(ids)].map(drugOf).filter((x): x is Drug => Boolean(x));
   const out: RxWarning[] = [];
   for (const x of list) for (const key of allergies) {
     const allergy = ALLERGIES[key];
-    if (allergy?.classes.includes(x.cls)) out.push({ level: 'stop', drugs: [x.brand], why: [`Patient is allergic: ${allergy.name[0]}`, `রোগীর অ্যালার্জি: ${allergy.name[1]}`] });
+    if (allergy?.classes.some((c) => classesOf(x).includes(c))) out.push({ level: 'stop', drugs: [x.brand], why: [`Patient is allergic: ${allergy.name[0]}`, `রোগীর অ্যালার্জি: ${allergy.name[1]}`] });
     // Shared ring structure: a small but real risk of a cross reaction.
-    if (key === 'penicillin' && x.cls === 'cephalosporin') out.push({ level: 'care', drugs: [x.brand], why: ['Penicillin allergy: a cross reaction is possible', 'পেনিসিলিনে অ্যালার্জি: ক্রস রিঅ্যাকশন হতে পারে'] });
+    if (key === 'penicillin' && classesOf(x).includes('cephalosporin')) out.push({ level: 'care', drugs: [x.brand], why: ['Penicillin allergy: a cross reaction is possible', 'পেনিসিলিনে অ্যালার্জি: ক্রস রিঅ্যাকশন হতে পারে'] });
   }
   list.forEach((x, i) => list.slice(i + 1).forEach((y) => {
-    if (x.generic === y.generic) out.push({ level: 'stop', drugs: [x.brand, y.brand], why: ['Same medicine twice', 'একই ওষুধ দুইবার'] });
-    else if (x.cls === y.cls && ['nsaid', 'ppi', 'statin', 'antihistamine', 'macrolide', 'penicillin', 'cephalosporin', 'quinolone', 'arb', 'beta', 'dpp4', 'ssri'].includes(x.cls)) out.push({ level: 'care', drugs: [x.brand, y.brand], why: ['Two medicines of the same kind', 'একই ধরনের দুটি ওষুধ'] });
+    const shared = partsOf(x.generic).filter((g) => partsOf(y.generic).includes(g));
+    if (shared.length) out.push({ level: x.generic !== y.generic && shared.every((g) => SUPPLEMENT.includes(classesFor(g)[0])) ? 'care' : 'stop', drugs: [x.brand, y.brand], why: ['Same medicine twice', 'একই ওষুধ দুইবার'] });
+    else if (inBlood(x).some((c) => ONE_ONLY.includes(c) && inBlood(y).includes(c))) out.push({ level: 'care', drugs: [x.brand, y.brand], why: ['Two medicines of the same kind', 'একই ধরনের দুটি ওষুধ'] });
     for (const r of INTERACTIONS) if ((sits(r.a, x) && sits(r.b, y)) || (sits(r.a, y) && sits(r.b, x))) out.push({ level: r.level, drugs: [x.brand, y.brand], why: r.why });
   }));
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'stop' ? -1 : 1));

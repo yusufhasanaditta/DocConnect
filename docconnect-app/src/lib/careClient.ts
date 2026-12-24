@@ -1,7 +1,8 @@
 import { addSampleHistory, demoPerson, demoTick, freshen, seedState, upgrade } from './careDemo.ts';
-import { CareError, applyAction, viewFor } from './careEngine.ts';
+import { CareError, applyAction, approvedMeds, viewFor as viewOf } from './careEngine.ts';
 import { addPatient, addUpload, findByPhone, staffByName, type FoundPatient, type NewPatient } from './accounts.ts';
 import { JOBS } from '../data/plans.ts';
+import { registerDrugs } from '../data/drugs.ts';
 import { newOrg } from './clinicEngine.ts';
 import type { Job, OrgKind } from './clinicTypes.ts';
 import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
@@ -30,6 +31,14 @@ export interface CareConnection {
 }
 
 const newId = () => crypto.randomUUID();
+
+/** The medicines named in what a person can see, so every screen can show them
+ *  without the big list. */
+const learn = (v: CareView): CareView => {
+  registerDrugs([...v.rxs.flatMap((r) => r.items.map((i) => i.med)), ...v.stock.map((x) => x.med), ...v.stays.flatMap((x) => x.chart.map((l) => l.med))]);
+  registerDrugs(approvedMeds(v), true);
+  return v;
+};
 
 /* In the browser ----------------------------------------------------------- */
 const KEY = 'docconnect.care.v2';
@@ -65,6 +74,8 @@ const savedJob = (state: CareState) => {
   } catch { return undefined; }
 };
 const saveJob = (id: string) => { try { sessionStorage.setItem(JOB_KEY, id); } catch { /* Storage blocked: lasts until a refresh. */ } };
+
+const viewFor = (state: CareState, me: Parameters<typeof viewOf>[1]) => learn(viewOf(state, me));
 
 const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection => {
   const channel = new BroadcastChannel(KEY);
@@ -173,7 +184,9 @@ const call = async (side: Role, method: 'GET' | 'POST', path: string, body?: obj
   return data;
 };
 
-const connectServer = (side: Role, first: CareView | null, onView: (v: CareView | null) => void): CareConnection => {
+const connectServer = (side: Role, first: CareView | null, show: (v: CareView | null) => void): CareConnection => {
+  const onView = (v: CareView | null) => show(v && learn(v));
+  if (first) learn(first);
   let events: EventSource | undefined;
   const refresh = () => {
     call(side, 'GET', 'view').then((v) => onView(v as CareView)).catch((e: CareError) => {

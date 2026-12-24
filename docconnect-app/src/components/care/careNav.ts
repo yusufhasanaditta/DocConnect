@@ -1,4 +1,4 @@
-import { Ambulance, Bell, CalendarCheck, Droplet, HeartPulse, Hospital, UsersRound, House, MessageSquareText, Newspaper, Search, Siren, Stethoscope, UserRound } from 'lucide-react';
+import { Ambulance, Bell, CalendarCheck, Droplet, HeartPulse, Hospital, Pill, UsersRound, House, MessageSquareText, Newspaper, Search, Siren, Stethoscope, UserRound } from 'lucide-react';
 import type { Lang } from '../../hooks/usePrefs';
 import type { NavGroup } from '../shared/Sidebar';
 
@@ -14,6 +14,7 @@ export const careNav = ({ t }: Lang): NavGroup[] => [
   ] },
   { label: t('Mine', 'আমার'), items: [
     { to: '/care/health', label: t('My health', 'আমার স্বাস্থ্য'), Icon: HeartPulse },
+    { to: '/care/medicines', label: t('Medicine list', 'ওষুধের তালিকা'), Icon: Pill },
     { to: '/care/visits', label: t('Visits', 'ভিজিট'), Icon: CalendarCheck },
     { to: '/care/notes', label: t('Notes from doctors', 'ডাক্তারের নোট'), Icon: MessageSquareText },
     { to: '/care/family', label: t('Family', 'পরিবার'), Icon: UsersRound },

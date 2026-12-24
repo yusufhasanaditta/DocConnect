@@ -1,3 +1,4 @@
+import { itemDrug } from '../../lib/medicine';
 import { useMemo, useState } from 'react';
 import { Ambulance, Bell, ChevronRight, Droplet, FlaskConical, Hospital, Pill, Search, Siren, Stethoscope, Store, UserRound, Video } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -8,7 +9,7 @@ import NextVisitCard from '../../components/care/NextVisitCard';
 import { LangToggle, ThemeToggle } from '../../components/care/PrefToggles';
 import { PlaceCard, PlaceSheet } from '../../components/places/PlaceCard';
 import { CARE_DOCTORS, CARE_HOSPITALS } from '../../data/careData';
-import { drugName, drugOf } from '../../data/drugs';
+import { drugName } from '../../data/drugs';
 import { useCare } from '../../context/careContext';
 import { useHere } from '../../hooks/useHere';
 import { useHasSidebar, useIsDesktop } from '../../hooks/useMediaQuery';
@@ -41,7 +42,7 @@ const CareHome = () => {
   const doctors = useMemo(() => [...CARE_DOCTORS].sort(byAvailability(view.presence, { lat, lng })), [view.presence, lat, lng]);
   const real = useMemo(() => (list ?? []).filter((x) => x.kind !== 'clinic' && x.kind !== 'diagnostic' && x.kind !== 'centre').map((place) => ({ place, km: roadKm({ lat, lng }, place) })).sort((a, b) => a.km - b.km).slice(0, 4), [list, lat, lng]);
   const freeNow = doctors.filter((d) => view.presence[d.id].status === 'now').length;
-  const nextDrug = next && drugOf(next.item.drugId);
+  const nextDrug = next && itemDrug(next.item);
   const map = <CareMap doctors={doctors} hospitals={CARE_HOSPITALS} active={active} />;
 
   const small = [

@@ -21,6 +21,7 @@ export const openDb = (file: string, demo: boolean) => {
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, role TEXT NOT NULL, name TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, bytes BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS aliases (name TEXT PRIMARY KEY, user_id TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS lookups (key TEXT PRIMARY KEY, json TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS care (key TEXT PRIMARY KEY, json TEXT NOT NULL);
   `);
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
@@ -56,6 +57,9 @@ export const openDb = (file: string, demo: boolean) => {
     /** A second name the same person can sign in with. */
     addAlias: async (userId: string, name: string) => { db.prepare('INSERT OR IGNORE INTO aliases (name, user_id) VALUES (?, ?)').run(name, userId); },
     idByPhone: (phone: string) => (db.prepare("SELECT id FROM users WHERE phone = ? AND role = 'patient'").get(phone) as { id: string } | undefined)?.id,
+    /** Public facts fetched from elsewhere, kept so they are not asked for twice. */
+    getLookup: (key: string) => db.prepare('SELECT json, at FROM lookups WHERE key = ?').get(key) as { json: string; at: number } | undefined,
+    putLookup: (key: string, value: unknown) => { db.prepare('INSERT INTO lookups (key, json, at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json, at = excluded.at').run(key, JSON.stringify(value), Date.now()); },
     putFile: (id: string, bytes: Uint8Array) => { db.prepare('INSERT INTO files (id, bytes) VALUES (?, ?)').run(id, bytes); },
     getFile: (id: string) => (db.prepare('SELECT bytes FROM files WHERE id = ?').get(id) as { bytes: Uint8Array } | undefined)?.bytes,
     /** Undefined when the phone number already has an account. */

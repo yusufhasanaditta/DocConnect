@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { BellRing, CalendarPlus, Check, Clock3 } from 'lucide-react';
 import Sheet from '../doctor/Sheet';
-import { FOOD_TEXT, FORM_UNIT, drugName, drugOf } from '../../data/drugs';
+import { FOOD_TEXT, FORM_UNIT, drugName } from '../../data/drugs';
 import { useCare } from '../../context/careContext';
 import { useMedicine } from '../../hooks/useMedicine';
 import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { SLOT_NAME } from '../../lib/clinicText';
 import type { DoseTimes } from '../../lib/clinicTypes';
-import { SLOTS, activeItems, lineKey, type Dose } from '../../lib/medicine';
+import { itemDrug, SLOTS, activeItems, lineKey, type Dose } from '../../lib/medicine';
 import { downloadMedicineCalendar } from '../../lib/medicineCalendar';
 import { Chip } from '../care/CareBits';
 
@@ -37,7 +37,7 @@ const TimesSheet = ({ onClose }: { onClose: () => void }) => {
 const DoseTimeSheet = ({ dose, onClose }: { dose: Dose; onClose: () => void }) => {
   const { t, p, time } = useLang();
   const { view, act } = useCare();
-  const drug = drugOf(dose.item.drugId)!;
+  const drug = itemDrug(dose.item)!;
   const line = lineKey(dose.rx.id, dose.rx.items.indexOf(dose.item), dose.slot);
   const isMoved = view.doseShifts.some((x) => x.line === line);
   const save = async (value: string) => { if (await act({ type: 'dose.shift', line, time: value })) onClose(); };
@@ -58,7 +58,7 @@ const DoseRow = ({ dose }: { dose: Dose }) => {
   const { t, p, n, time } = useLang();
   const { act } = useCare();
   const [moving, setMoving] = useState(false);
-  const drug = drugOf(dose.item.drugId);
+  const drug = itemDrug(dose.item);
   if (!drug) return null;
   const isTaken = dose.state === 'taken';
   const mark = (status: 'taken' | 'skipped' | 'clear') => act({ type: 'dose.mark', key: dose.key, status });
@@ -96,7 +96,7 @@ const TodayDoses = () => {
     setPermission(answer);
     toast(answer === 'granted' ? t('Reminders on while DocConnect is open', 'ডককানেক্ট খোলা থাকলে মনে করিয়ে দেবে') : t('Your browser blocked reminders. Use the calendar file instead', 'ব্রাউজার আটকে দিয়েছে। ক্যালেন্ডার ফাইল ব্যবহার করুন'));
   };
-  const nextDrug = next && drugOf(next.item.drugId);
+  const nextDrug = next && itemDrug(next.item);
 
   return (
     <>

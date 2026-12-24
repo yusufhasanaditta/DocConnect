@@ -1,4 +1,5 @@
 import type { AreaId } from '../data/careData.ts';
+import type { Drug } from '../data/drugs.ts';
 
 /** Everything a clinic or hospital runs on. Each record carries the `orgId`
  *  it belongs to; the engine never lets one tenant reach another's. */
@@ -116,6 +117,11 @@ export interface RxItem {
   /** What to eat with it, and what to keep away from. */
   eat?: string;
   avoid?: string;
+  /** What it is for, in the doctor's words. */
+  why?: string;
+  /** The medicine as it was that day. A later change of name or price never
+   *  reaches a prescription that was already written. */
+  med?: Drug;
 }
 export interface Rx {
   id: string;
@@ -166,7 +172,9 @@ export interface LabJob {
   told: string;
 }
 
-export interface Stock { id: string; orgId: string; drugId: string; batch: string; expiry: string; qty: number; price: number; /** What it was bought for, 0 if not noted. */ cost: number }
+/** A medicine somebody wants added to the list, or one they say is wrong. */
+export interface MedFix { id: string; kind: 'add' | 'fix'; drug: Drug; note: string; byId: string; by: string; at: number; status: 'waiting' | 'yes' | 'no' }
+export interface Stock { id: string; orgId: string; drugId: string; med?: Drug; batch: string; expiry: string; qty: number; price: number; /** What it was bought for, 0 if not noted. */ cost: number }
 /** Every change of stock, in or out, with its reason. */
 export interface StockMove { id: string; orgId: string; drugId: string; batch: string; qty: number; why: string; by: string; at: number }
 export type PayBy = 'cash' | 'bkash' | 'card';
@@ -241,7 +249,7 @@ export interface Trip {
 export type WardKind = 'icu' | 'ward' | 'cabin';
 export interface Ward { id: string; orgId: string; name: string; kind: WardKind; beds: number; price: number }
 export interface Stay { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientName: string; reason: string; at: number; chart: ChartLine[] }
-export interface ChartLine { id: string; drugId: string; dose: [number, number, number]; note: string }
+export interface ChartLine { id: string; drugId: string; med?: Drug; dose: [number, number, number]; note: string }
 export type GivenState = 'given' | 'refused' | 'missed';
 /** One dose on a ward, ticked by the nurse who stood at the bed. */
 export interface Given { id: string; orgId: string; stayId: string; lineId: string; date: string; slot: Slot3; status: GivenState; by: string; at: number }
@@ -305,6 +313,7 @@ export interface ClinicState {
   notes: PrivateNote[];
   sos: Sos[];
   uploads: Upload[];
+  medFixes: MedFix[];
 }
 export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
 
@@ -358,6 +367,8 @@ export type ClinicAction =
   | { type: 'lab.told'; id: string; who: string }
   | { type: 'lab.seen'; id: string }
   | { type: 'stock.add'; drugId: string; batch: string; expiry: string; qty: number; price: number; cost?: number }
+  | { type: 'med.suggest'; id?: string; note: string; drug: Pick<Drug, 'brand' | 'generic' | 'strength' | 'form' | 'price'> & { maker: string; use: string } }
+  | { type: 'med.decide'; id: string; yes: boolean }
   | { type: 'stock.out'; id: string; qty: number; why: string }
   | { type: 'sale.make'; lines: { drugId: string; qty: number }[]; by: PayBy; trx: string; rxId?: string; name: string; discount?: number }
   | { type: 'vehicle.save'; vehicle: Omit<Vehicle, 'orgId' | 'id'> & { id?: string } }

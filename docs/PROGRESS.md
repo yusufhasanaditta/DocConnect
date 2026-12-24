@@ -14,7 +14,7 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 | F8 | Professional invoice, A4, PDF, phone | PARTIAL | Invoice prints; needs a proper layout |
 | F9 | Vitals with time, place and person | TODO | Vitals have no time |
 | F10 | Notifications open the exact item, activity log | PARTIAL |  |
-| F11 | Real medicine database | TODO | Data downloaded, importer not written |
+| F11 | Real medicine database | DONE | 42,730 real brands with source and date, typo search, admin-approved changes, frozen on prescriptions. Rights must be confirmed before commercial use |
 | P1 | Report viewer with zoom, trends, groups | TODO |  |
 | P2 | Timeline rebuilt | DONE | Checked in Bangla at 320, 360, 390, 768, 1024, 1440: nothing clipped |
 | P3 | Small A4 prescription cards | PARTIAL | Cards exist; place and count missing |
@@ -88,7 +88,7 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 | 13 | Ambulance driver signs in | TODO |
 | 14 | Shortlisted applicant sees it | TODO |
 | 15 | Back and forward never white | DONE |
-| 16 | Import twice, no duplicates | TODO |
+| 16 | Import twice, no duplicates | DONE |
 
 ## Bugs found at the start
 

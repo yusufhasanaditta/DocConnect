@@ -1,8 +1,9 @@
 import { useId, useState, type KeyboardEvent } from 'react';
-import { DRUGS, DRUG_GROUPS, FORM_UNIT, drugName, findDrugs, type Drug, type Form } from '../../data/drugs';
+import { DRUGS, DRUG_GROUPS, FORM_UNIT, drugName, registerDrugs, type Drug, type Form } from '../../data/drugs';
+import { useMedicines } from '../../hooks/useMedicines';
 import { useLang } from '../../hooks/usePrefs';
+import { FORM_NAME } from '../../lib/clinicText';
 
-const FORM_NAME: Record<Form, [string, string]> = { tablet: ['Tablet', 'ট্যাবলেট'], capsule: ['Capsule', 'ক্যাপসুল'], syrup: ['Syrup', 'সিরাপ'], drops: ['Drops', 'ড্রপ'], cream: ['Cream', 'ক্রিম'], inhaler: ['Inhaler', 'ইনহেলার'], sachet: ['Sachet', 'প্যাকেট'], injection: ['Injection', 'ইনজেকশন'] };
 
 /** Finds a medicine by brand or generic name, or by shelf and form. Arrow keys
  *  and Enter work. `flag` puts a warning on a medicine before it is picked. */
@@ -16,8 +17,9 @@ const DrugSearch = ({ label, onPick, filters, flag }: { label: string; onPick: (
   const isOpen = Boolean(query.trim() || group || form);
   const classes = DRUG_GROUPS.find((g) => g.id === group)?.classes;
   const fits = (d: Drug) => (!classes || classes.includes(d.cls)) && (!form || d.form === form);
-  const found = !isOpen ? [] : (query.trim() ? findDrugs(query, DRUGS.length) : DRUGS).filter(fits).slice(0, query.trim() ? 10 : 40);
-  const pick = (drug?: Drug) => { if (drug) { onPick(drug); setQuery(''); setGroup(''); setForm(''); setAt(0); } };
+  const { items, busy, failed } = useMedicines({ q: query });
+  const found = !isOpen ? [] : (query.trim() ? items : DRUGS).filter(fits).slice(0, query.trim() ? 20 : 40);
+  const pick = (drug?: Drug) => { if (drug) { registerDrugs([drug]); onPick(drug); setQuery(''); setGroup(''); setForm(''); setAt(0); } };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setAt(Math.min(found.length - 1, at + 1)); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setAt(Math.max(0, at - 1)); }
@@ -39,8 +41,8 @@ const DrugSearch = ({ label, onPick, filters, flag }: { label: string; onPick: (
         </label>
         {isOpen ? (
           <ul className="combo-list" id={id} role="listbox">
-            {found.map((d, i) => { const bad = flag?.(d); return <li key={d.id} role="presentation"><button type="button" role="option" id={`${id}-${i}`} aria-selected={i === at} tabIndex={-1} onClick={() => pick(d)}><span>{drugName(d)}<small>{d.generic}, {p(FORM_NAME[d.form]).toLowerCase()}</small>{bad ? <small className="combo-bad">{bad}</small> : null}</span><small>{money(d.price)}</small></button></li>; })}
-            {found.length ? null : <li className="c-sub" style={{ padding: 10 }}>{t('Not in the sample list', 'নমুনা তালিকায় নেই')}</li>}
+            {found.map((d, i) => { const bad = flag?.(d); return <li key={d.id} role="presentation"><button type="button" role="option" id={`${id}-${i}`} aria-selected={i === at} tabIndex={-1} onClick={() => pick(d)}><span>{drugName(d)}<small>{d.generic}, {p(FORM_NAME[d.form]).toLowerCase()}</small>{d.maker ? <small>{d.maker}</small> : null}{bad ? <small className="combo-bad">{bad}</small> : null}</span><small>{d.price ? money(d.price) : ''}</small></button></li>; })}
+            {found.length ? null : <li className="c-sub" style={{ padding: 10 }}>{busy ? t('Searching…', 'খোঁজা হচ্ছে…') : failed ? t('The full list did not open. Check the connection.', 'পুরো তালিকা খোলেনি। সংযোগ দেখুন।') : t('Not in the medicine list', 'ওষুধের তালিকায় নেই')}</li>}
           </ul>
         ) : null}
       </div>

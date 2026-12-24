@@ -9,10 +9,11 @@
     "serve": "node server/demo.ts",
     "build": "node scripts/copy-ocr.mjs && vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "lint": "oxlint",
+    "medicines": "node scripts/importMedicines.ts",
     "preview": "vite preview",
     "predeploy": "vite build --base=/DocConnect/ && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "deploy": "gh-pages -d dist",
-    "test": "node --test server/server.test.ts server/clinic.test.ts"
+    "test": "node --test \"server/*.test.ts\""
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

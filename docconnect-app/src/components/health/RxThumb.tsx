@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { careDoctor } from '../../data/careData';
-import { drugName, drugOf } from '../../data/drugs';
+import { drugName } from '../../data/drugs';
 import { useLang } from '../../hooks/usePrefs';
 import type { Paper, Rx } from '../../lib/clinicTypes';
-import { doseText } from '../../lib/medicine';
+import { itemDrug, doseText } from '../../lib/medicine';
 
 const LINES = 4;
 interface ThumbProps { to: string; head: string; sub: string; who: string; date: string; title: string; lines: [string, string][]; mark?: string }
@@ -30,7 +30,7 @@ export const RxThumb = ({ rx, to }: { rx: Rx; to?: string }) => {
   const { t, p, n, day } = useLang();
   const doctor = careDoctor(rx.doctorId);
   return <Thumb to={to ?? `/care/rx/${rx.id}`} head={p(doctor?.name ?? ['', ''])} sub={doctor?.degrees ?? ''} who={rx.patientName} date={day(rx.date)} title={rx.diagnosis || t('Prescription', 'প্রেসক্রিপশন')}
-    lines={rx.items.map((i) => { const drug = drugOf(i.drugId); return [drug ? drugName(drug) : '', n(doseText(i.dose))]; })} />;
+    lines={rx.items.map((i) => { const drug = itemDrug(i); return [drug ? drugName(drug) : '', n(doseText(i.dose))]; })} />;
 };
 export const PaperThumb = ({ paper, to }: { paper: Paper; to?: string }) => {
   const { t, n, day } = useLang();

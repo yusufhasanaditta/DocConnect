@@ -1,4 +1,4 @@
-import { drugOf } from '../data/drugs.ts';
+import { FORM_UNIT, classesFor, drugOf, type Form } from '../data/drugs.ts';
 import { amount, clockOf, count, dateOf, fail, maybe, oneOf, some, text } from './careRules.ts';
 import { closingOn, dhakaDate, plusDays } from './careSlots.ts';
 import type { CareState } from './careTypes.ts';
@@ -10,7 +10,7 @@ import { personKey } from './person.ts';
  *  accounts. Same shape as the other rules: a state in, a patch out. */
 export type ExtraAction =
   | 'dose.shift' | 'paper.save' | 'paper.remove' | 'sos.send' | 'chamber.extend' | 'note.save' | 'bill.pay' | 'bill.refund' | 'expense.add' | 'expense.remove'
-  | 'lab.told' | 'stock.out' | 'chart.set' | 'chart.mark' | 'ward.note' | 'ward.done';
+  | 'med.suggest' | 'med.decide' | 'lab.told' | 'stock.out' | 'chart.set' | 'chart.mark' | 'ward.note' | 'ward.done';
 
 const MAX_EXTRA = 180;
 /** A doctor may add to the papers of somebody they are seeing now. */
@@ -114,6 +114,27 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
     const job = ofOrg(s.labs, a.id, org.id);
     return [{ labs: put(s.labs, { ...job, told: `${text(a.who, 80)}, ${me.name}` }) }, org.id, `${job.code}: urgent value passed on`];
   },
+  /** Not in the list, or wrong in it. It joins the list once an admin agrees. */
+  'med.suggest': (s, a, me, c) => {
+    if (me.role !== 'doctor') need(s, me, 'pharmacy');
+    const old = a.id ? drugOf(a.id) ?? fail('not_found') : undefined;
+    if (s.medFixes.filter((x) => x.byId === me.id && x.status === 'waiting').length >= 30) fail('too_many');
+    const id = c.id();
+    const generic = text(a.drug?.generic, 160);
+    const classes = classesFor(generic);
+    const drug = {
+      dose: [0, 0, 0] as [number, number, number], days: 0, food: 'any' as const, ...old, id: old?.id ?? `x-${id}`, brand: text(a.drug.brand, 80), generic, strength: maybe(a.drug.strength, 80),
+      form: oneOf(a.drug.form, Object.keys(FORM_UNIT) as Form[]), maker: text(a.drug.maker, 100), use: maybe(a.drug.use, 160), price: amount(a.drug.price, 1_000_000), classes, cls: old?.cls ?? classes[0] ?? 'other',
+      source: 'Added on DocConnect', sourceDate: dhakaDate(c.now), priceDate: dhakaDate(c.now),
+    };
+    return { medFixes: [{ id, kind: old ? 'fix' : 'add', drug, note: maybe(a.note, 300), byId: me.id, by: me.name, at: c.now, status: 'waiting' }, ...s.medFixes] };
+  },
+  'med.decide': (s, a, me) => {
+    if (me.role !== 'super') fail('forbidden');
+    const fix = byId(s.medFixes, a.id);
+    if (fix.status !== 'waiting') fail('invalid');
+    return { medFixes: put(s.medFixes, { ...fix, status: a.yes === true ? 'yes' : 'no' }) };
+  },
   'stock.out': (s, a, me, c) => {
     const { org } = need(s, me, 'pharmacy');
     const row = ofOrg(s.stock, a.id, org.id);
@@ -131,7 +152,7 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
       if (!drugOf(l.drugId) || dose.length !== 3 || !dose.some(Boolean)) fail('invalid');
       // Same medicine and dose keeps its line, so earlier ticks stay with it.
       const old = stay.chart.find((o) => o.drugId === l.drugId && o.dose.join() === dose.join());
-      return { id: old?.id ?? c.id(), drugId: l.drugId, dose: dose as ChartLine['dose'], note: maybe(l.note, 160) };
+      return { id: old?.id ?? c.id(), drugId: l.drugId, med: old?.med ?? drugOf(l.drugId), dose: dose as ChartLine['dose'], note: maybe(l.note, 160) };
     });
     return [{ stays: put(s.stays, { ...stay, chart }) }, org.id, `Medicine chart, bed ${stay.bed}`];
   },

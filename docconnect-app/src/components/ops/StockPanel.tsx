@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { PackageMinus, Plus, Search } from 'lucide-react';
-import { DRUGS, drugName, drugOf, findDrugs, type Drug } from '../../data/drugs';
+import { drugName, drugOf, type Drug } from '../../data/drugs';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
@@ -10,6 +10,7 @@ import { stockAlerts } from '../../lib/stockAlerts';
 import { Chip } from '../care/CareBits';
 import Sheet from '../doctor/Sheet';
 import DrugSearch from '../practice/DrugSearch';
+import MedicineBook from '../practice/MedicineBook';
 
 type Tab = 'have' | 'low' | 'expiry' | 'list' | 'book';
 
@@ -28,7 +29,6 @@ const StockPanel = () => {
   const have = view.stock.filter((x) => x.qty > 0);
   const matches = (id: string, more = '') => `${drugOf(id)!.brand} ${drugOf(id)!.generic} ${more}`.toLowerCase().includes(query.trim().toLowerCase());
   const rows = (tab === 'expiry' ? expiring : have).filter((x) => matches(x.drugId, x.batch)).sort((a, b) => a.expiry.localeCompare(b.expiry));
-  const list = query.trim() ? findDrugs(query, DRUGS.length) : DRUGS;
   const left = (id: string) => have.filter((x) => x.drugId === id && x.expiry > today).reduce((s, x) => s + x.qty, 0);
   const begin = (d?: Drug) => { setDrug(d); setAdding(true); };
   const add = async (e: FormEvent<HTMLFormElement>) => {
@@ -48,7 +48,7 @@ const StockPanel = () => {
         <div className="kpi"><span>{t('Worth on the shelf', 'তাকের মূল্য')}</span><b>{money(Math.round(have.reduce((s, x) => s + x.qty * x.price, 0)))}</b></div>
         <div className="kpi"><span>{t('Medicines', 'ওষুধ')}</span><b>{n(new Set(have.map((x) => x.drugId)).size)}</b><small>{t(`${have.length} batches`, `${n(have.length)}টি ব্যাচ`)}</small></div>
       </div>
-      <div className="stock-bar"><div className="care-searchbar"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Medicine or batch', 'ওষুধ বা ব্যাচ')} aria-label={t('Find in stock', 'স্টকে খুঁজুন')} /></div><button type="button" className="c-btn c-btn--primary" onClick={() => begin()}><Plus size={18} aria-hidden="true" /> {t('Stock in', 'স্টক যোগ')}</button></div>
+      <div className="stock-bar">{tab === 'list' ? null : <div className="care-searchbar"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Medicine or batch', 'ওষুধ বা ব্যাচ')} aria-label={t('Find in stock', 'স্টকে খুঁজুন')} /></div>}<button type="button" className="c-btn c-btn--primary" onClick={() => begin()}><Plus size={18} aria-hidden="true" /> {t('Stock in', 'স্টক যোগ')}</button></div>
       <div className="c-scroller" role="group" aria-label={t('Show', 'দেখান')}>{TABS.map(([id, name]) => <button key={id} type="button" className={`c-pill${tab === id ? ' is-on' : ''}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
       {tab === 'have' || tab === 'expiry' ? rows.length ? (
         <ul className="ops-list">
@@ -61,7 +61,7 @@ const StockPanel = () => {
         </ul>
       ) : <p className="c-sub">{t('Nothing here.', 'এখানে কিছু নেই।')}</p> : null}
       {tab === 'low' ? low.length ? <ul className="ops-list">{low.filter((x) => matches(x.drugId)).map((x) => <li key={x.drugId}><div className="grow"><strong>{drugName(drugOf(x.drugId)!)}</strong><small>{t(`${x.qty} left`, `${n(x.qty)}টি আছে`)}</small></div><button type="button" className="c-btn c-btn--soft" onClick={() => begin(drugOf(x.drugId))}>{t('Stock in', 'স্টক যোগ')}</button></li>)}</ul> : <p className="c-sub">{t('Nothing is running low.', 'কিছু কমে আসেনি।')}</p> : null}
-      {tab === 'list' ? <ul className="ops-list">{list.map((d) => <li key={d.id}><div className="grow"><strong>{drugName(d)}</strong><small>{d.generic}, {money(d.price)}</small></div><span className="sum">{n(left(d.id))}</span><button type="button" className="c-btn c-btn--soft" onClick={() => begin(d)}>{t('Stock in', 'স্টক যোগ')}</button></li>)}</ul> : null}
+      {tab === 'list' ? <MedicineBook extra={(d) => (left(d.id) ? <small className="med-left">{t(`${left(d.id)} in stock`, `স্টকে ${n(left(d.id))}টি`)}</small> : null)} action={(d, close) => <button type="button" className="c-btn c-btn--primary" onClick={() => { close(); begin(d); }}>{t('Stock in', 'স্টক যোগ')}</button>} /> : null}
       {tab === 'book' ? view.stockMoves.length ? <ul className="ops-list">{view.stockMoves.filter((x) => matches(x.drugId, x.batch)).map((x) => <li key={x.id}><div className="grow"><strong>{drugName(drugOf(x.drugId)!)}</strong><small>{x.why}, {x.by}, {ago(x.at, Math.max(now, x.at))}</small></div><span className="sum">{x.qty > 0 ? '+' : ''}{n(x.qty)}</span></li>)}</ul> : <p className="c-sub">{t('Stock you add, sell or take out is written here.', 'যোগ, বিক্রি বা বাদ দেওয়া স্টক এখানে লেখা হয়।')}</p> : null}
       {adding ? (
         <Sheet title={t('Stock in', 'স্টক যোগ')} onClose={() => { setAdding(false); setDrug(undefined); }} footer={<button type="submit" form="stock" className="c-btn c-btn--primary c-btn--block" disabled={!drug}>{t('Add to stock', 'স্টকে যোগ করুন')}</button>}>
@@ -72,7 +72,7 @@ const StockPanel = () => {
               <label className="c-field"><span>{t('Expiry', 'মেয়াদ')}</span><input className="form-input" type="date" name="expiry" required min={plusDays(today, 1)} /></label>
               <label className="c-field"><span>{t('How many', 'কয়টি')}</span><input className="form-input" type="number" inputMode="numeric" name="qty" required min={1} max={1000000} /></label>
               <label className="c-field"><span>{t('Bought for, each', 'কেনা দাম')} (৳)</span><input className="form-input" type="number" inputMode="decimal" name="cost" min={0} step={0.01} /></label>
-              <label className="c-field"><span>{t('Sold for, each', 'বিক্রির দাম')} (৳)</span><input key={drug?.id} className="form-input" type="number" inputMode="decimal" name="price" required min={0.01} step={0.01} defaultValue={drug?.price} /></label>
+              <label className="c-field"><span>{t('Sold for, each', 'বিক্রির দাম')} (৳)</span><input key={drug?.id} className="form-input" type="number" inputMode="decimal" name="price" required min={0.01} step={0.01} defaultValue={drug?.price || ''} /></label>
             </div>
           </form>
         </Sheet>

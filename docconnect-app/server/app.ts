@@ -9,6 +9,7 @@ import { newOrg } from '../src/lib/clinicEngine.ts';
 import type { OrgKind } from '../src/lib/clinicTypes.ts';
 import type { Actor, CareErrorCode, Role } from '../src/lib/careTypes.ts';
 import type { Db } from './db.ts';
+import { genericInfo, medicineList } from './medicines.ts';
 import { serveStatic } from './static.ts';
 
 const ROLES: Role[] = ['patient', 'doctor', 'hospital', 'staff', 'super'];
@@ -88,6 +89,8 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
   const limitCodes = limiter(10, 10 * 60_000);
   const limitFiles = limiter(30, 10 * 60_000);
   const limitPhones = limiter(60, 10 * 60_000);
+  const limitMeds = limiter(600, 10 * 60_000);
+  const limitGeneric = limiter(40, 10 * 60_000);
 
   const json = (res: ServerResponse, status: number, body: unknown) =>
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
@@ -208,6 +211,16 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     if (route === 'GET /api/view' && !tokenOf(req, side)) return json(res, 200, { error: 'signed_out' });
     if (route === 'GET /api/view') return json(res, 200, viewFor(db.getState(), actorOf(req, side)));
     if (route === 'GET /api/file') return sendFile(res, actorOf(req, side), url.searchParams.get('id') ?? '');
+    if (route === 'GET /api/meds') {
+      limitMeds(actorOf(req, side).id);
+      const ask = (k: string) => (url.searchParams.get(k) ?? '').slice(0, 80);
+      const list = medicineList();
+      return json(res, 200, { count: list.count, sources: list.sources, items: ask('generic') ? list.brandsOf(ask('generic'), 40) : list.find(ask('q'), 30), generics: list.genericsFor(ask('problem')) });
+    }
+    if (route === 'GET /api/generic') {
+      limitGeneric(actorOf(req, side).id);
+      return json(res, 200, await genericInfo(db, (url.searchParams.get('name') ?? '').slice(0, 80)));
+    }
     if (route === 'GET /api/events') {
       actorOf(req, side);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });

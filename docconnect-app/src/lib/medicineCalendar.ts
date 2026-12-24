@@ -1,8 +1,8 @@
-import { drugName, drugOf } from '../data/drugs';
+import { drugName } from '../data/drugs';
 import { dhakaDate, plusDays, slotTime } from './careSlots';
 import type { DoseShift, DoseTimes, Rx } from './clinicTypes';
 import { downloadText } from './download';
-import { SLOTS, dosesOn } from './medicine';
+import { itemDrug, SLOTS, dosesOn } from './medicine';
 import { icsText } from './renewals';
 
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
@@ -16,7 +16,7 @@ export const downloadMedicineCalendar = (rx: Rx, times: DoseTimes, now: number, 
     // Whole days only, so the first alarm is always one still to come.
     const from = [today, plusDays(today, 1)].find((d) => d <= last && dosesOn([rx], d, times, [], now, shifts).some((x) => x.item === item && x.slot === slot && x.at > now));
     const dose = from && dosesOn([rx], from, times, [], now, shifts).find((x) => x.item === item && x.slot === slot);
-    const drug = drugOf(item.drugId);
+    const drug = itemDrug(item);
     if (!dose || !drug) return [];
     const days = Math.round((slotTime(last, '00:00') - slotTime(from, '00:00')) / 86_400_000) + 1;
     return ['BEGIN:VEVENT', `UID:${rx.id}-${i}-${slot}@docconnect`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(dose.at)}`, `DTEND:${stamp(dose.at + 600_000)}`,

@@ -4,14 +4,14 @@ import BillSheet from '../../components/ops/BillSheet';
 import OpsPage from '../../components/ops/OpsPage';
 import SellPanel from '../../components/ops/SellPanel';
 import StockPanel from '../../components/ops/StockPanel';
-import { drugName, drugOf } from '../../data/drugs';
+import { drugName } from '../../data/drugs';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { dhakaDate } from '../../lib/careSlots';
 import { ORDER_STATUS, kept } from '../../lib/clinicText';
 import type { OrderStatus } from '../../lib/clinicTypes';
-import { quantityOf } from '../../lib/medicine';
+import { itemDrug, quantityOf } from '../../lib/medicine';
 
 const Pharmacy = () => {
   const { t, p, n, money } = useLang();
@@ -39,7 +39,7 @@ const Pharmacy = () => {
             const rx = view.rxs.find((r) => r.id === o.rxId);
             return (
               <li key={o.id}>
-                <div className="grow"><strong>{o.patientName}</strong><small>{o.mode === 'pickup' ? t('Collects at the counter', 'কাউন্টার থেকে নেবেন') : o.address}, {n(o.phone)}</small><small>{rx?.items.map((i) => `${drugName(drugOf(i.drugId)!)} × ${n(quantityOf(i))}`).join(', ')}</small></div>
+                <div className="grow"><strong>{o.patientName}</strong><small>{o.mode === 'pickup' ? t('Collects at the counter', 'কাউন্টার থেকে নেবেন') : o.address}, {n(o.phone)}</small><small>{rx?.items.map((i) => `${drugName(itemDrug(i)!)} × ${n(quantityOf(i))}`).join(', ')}</small></div>
                 <Chip tone={ORDER_STATUS[o.status].tone} label={p(ORDER_STATUS[o.status].label)} /><span className="sum">{money(o.total)}</span>
                 {next ? <button type="button" className="c-btn c-btn--primary" onClick={() => act({ type: 'order.step', id: o.id, status: next[0] })}>{next[1]}</button> : null}
               </li>

@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { careDoctor } from '../data/careData';
-import { drugName, drugOf } from '../data/drugs';
+import { drugName } from '../data/drugs';
 import { labTest } from '../data/labTests';
 import { useCare } from '../context/careContext';
 import { ORDER_STATUS, TRIP_STATUS } from '../lib/clinicText';
 import { dhakaDate, plusDays } from '../lib/careSlots';
-import { activeItems } from '../lib/medicine';
+import { itemDrug, activeItems } from '../lib/medicine';
 import { useMedicine } from './useMedicine';
 import { useLang } from './usePrefs';
 
@@ -23,9 +23,9 @@ export const useNotices = (): Notice[] => {
     for (const v of view.visits) {
       if (v.status === 'serving') out.push({ id: `turn-${v.id}`, kind: 'turn', title: t('It is your turn', 'এখন আপনার পালা'), note: `${doctor(v.doctorId)}, ${t('serial', 'সিরিয়াল')} ${n(v.serial)}`, to: `/care/visits/${v.id}`, at: Number.MAX_SAFE_INTEGER });
     }
-    for (const d of doses) if (d.state === 'due') out.push({ id: d.key, kind: 'medicine', title: t('Medicine time', 'ওষুধের সময়'), note: `${drugName(drugOf(d.item.drugId)!)}, ${time(d.time)}`, to: '/care/health', at: d.at });
+    for (const d of doses) if (d.state === 'due') out.push({ id: d.key, kind: 'medicine', title: t('Medicine time', 'ওষুধের সময়'), note: `${drugName(itemDrug(d.item)!)}, ${time(d.time)}`, to: '/care/health', at: d.at });
     // Two days is enough to reach a pharmacy before the strip is empty.
-    for (const x of activeItems(view.rxs, today)) if (x.item.days > 7 && x.last <= plusDays(today, 2)) out.push({ id: `refill-${x.rx.id}-${x.item.drugId}`, kind: 'refill', title: t('Medicine running out', 'ওষুধ শেষ হয়ে আসছে'), note: `${drugName(drugOf(x.item.drugId)!)}, ${x.last === today ? t('last day today', 'আজ শেষ দিন') : t('ends in a day or two', 'এক-দুই দিনে শেষ')}`, to: `/care/rx/${x.rx.id}`, at: Date.parse(`${dhakaDate(x.rx.at)}T00:00+06:00`) });
+    for (const x of activeItems(view.rxs, today)) if (x.item.days > 7 && x.last <= plusDays(today, 2)) out.push({ id: `refill-${x.rx.id}-${x.item.drugId}`, kind: 'refill', title: t('Medicine running out', 'ওষুধ শেষ হয়ে আসছে'), note: `${drugName(itemDrug(x.item)!)}, ${x.last === today ? t('last day today', 'আজ শেষ দিন') : t('ends in a day or two', 'এক-দুই দিনে শেষ')}`, to: `/care/rx/${x.rx.id}`, at: Date.parse(`${dhakaDate(x.rx.at)}T00:00+06:00`) });
     for (const l of view.labs) if (l.status === 'ready') out.push({ id: l.id, kind: 'report', title: t('Lab report ready', 'ল্যাব রিপোর্ট তৈরি'), note: p(labTest(l.testId)!.name), to: `/care/report/${l.id}`, at: l.readyAt });
     for (const r of view.rxs) out.push({ id: r.id, kind: 'rx', title: t('Prescription saved', 'প্রেসক্রিপশন এসেছে'), note: doctor(r.doctorId), to: `/care/rx/${r.id}`, at: r.at });
     for (const o of view.orders) if (o.status !== 'cancelled') out.push({ id: o.id, kind: 'order', title: t('Medicine order', 'ওষুধের অর্ডার'), note: p(ORDER_STATUS[o.status].label), to: `/care/rx/${o.rxId}`, at: o.at });

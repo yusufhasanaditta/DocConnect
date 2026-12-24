@@ -1,4 +1,5 @@
 import type { Pair } from '../data/careData.ts';
+import type { Form } from '../data/drugs.ts';
 import type { LabStatus, OrderStatus, OrgState, PayBy, Relation, Sex, Slot3, TripStatus } from './clinicTypes.ts';
 
 type Status<T extends string> = Record<T, { label: Pair; tone: string }>;
@@ -26,3 +27,7 @@ export const SLOT_NAME: Record<Slot3, Pair> = { morning: ['Morning', 'সকা�
 export const PAY: Record<PayBy, Pair> = { cash: ['Cash', 'নগদ'], bkash: ['bKash', 'বিকাশ'], card: ['Card', 'কার্ড'] };
 /** What a bill really brought in: paid, less anything given back. */
 export const kept = (b: { paid: number; refunded: number }) => b.paid - b.refunded;
+export const FORM_NAME: Record<Form, Pair> = {
+  tablet: ['Tablet', 'ট্যাবলেট'], capsule: ['Capsule', 'ক্যাপসুল'], syrup: ['Syrup', 'সিরাপ'], drops: ['Drops', 'ড্রপ'], cream: ['Cream', 'ক্রিম'], inhaler: ['Inhaler', 'ইনহেলার'],
+  sachet: ['Sachet', 'প্যাকেট'], injection: ['Injection', 'ইনজেকশন'], suppository: ['Suppository', 'সাপোজিটরি'], other: ['Other', 'অন্যান্য'],
+};

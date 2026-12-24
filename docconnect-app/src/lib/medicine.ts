@@ -1,4 +1,4 @@
-import { drugOf } from '../data/drugs.ts';
+import { drugOf, type Drug } from '../data/drugs.ts';
 import { dhakaDate, plusDays, slotTime } from './careSlots.ts';
 import type { DoseMark, DoseShift, DoseTimes, Rx, RxItem, Slot3 } from './clinicTypes.ts';
 
@@ -54,9 +54,12 @@ export const dosesOn = (rxs: Rx[], date: string, times: DoseTimes, marks: DoseMa
 export const activeItems = (rxs: Rx[], today: string) =>
   rxs.flatMap((rx) => rx.items.map((item) => ({ rx, item, last: plusDays(dhakaDate(rx.at), item.days - 1) }))).filter((x) => x.last >= today);
 
+/** The medicine on a prescription line, as it was when it was written. */
+export const itemDrug = (item: { drugId: string; med?: Drug }) => item.med ?? drugOf(item.drugId);
+
 /** Packs to hand over: counted pieces, or one bottle or inhaler. */
 export const quantityOf = (item: RxItem) => {
-  const form = drugOf(item.drugId)?.form;
+  const form = itemDrug(item)?.form;
   return form && form !== 'tablet' && form !== 'capsule' && form !== 'sachet' ? 1 : Math.ceil(item.dose.reduce((a, b) => a + b, 0) * item.days);
 };
 export const doseText = (dose: RxItem['dose']) => dose.map((n) => (n === 0.5 ? '½' : String(n))).join('+');

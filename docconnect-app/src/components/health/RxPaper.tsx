@@ -1,9 +1,9 @@
-import { FOOD_TEXT, FORM_UNIT, drugName, drugOf } from '../../data/drugs';
+import { FOOD_TEXT, FORM_UNIT, drugName } from '../../data/drugs';
 import { careDoctor } from '../../data/careData';
 import { labTest } from '../../data/labTests';
 import { useLang } from '../../hooks/usePrefs';
 import type { Rx } from '../../lib/clinicTypes';
-import { doseText } from '../../lib/medicine';
+import { itemDrug, doseText } from '../../lib/medicine';
 import PaperHead from './PaperHead';
 import Qr from './Qr';
 
@@ -29,7 +29,7 @@ const RxPaper = ({ rx }: { rx: Rx }) => {
           <p className="paper-rx" aria-label={t('Medicines', 'ওষুধ')}>Rx</p>
           <ol className="paper-items">
             {rx.items.map((i, k) => {
-              const drug = drugOf(i.drugId);
+              const drug = itemDrug(i);
               return drug ? (
                 <li key={`${i.drugId}-${k}`}>
                   <strong>{drugName(drug)}</strong><small>{drug.generic}</small>

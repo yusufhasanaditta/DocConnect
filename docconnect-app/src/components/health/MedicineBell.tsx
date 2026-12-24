@@ -1,5 +1,6 @@
+import { itemDrug } from '../../lib/medicine';
 import { useEffect, useRef } from 'react';
-import { drugName, drugOf } from '../../data/drugs';
+import { drugName } from '../../data/drugs';
 import { useMedicine } from '../../hooks/useMedicine';
 import { useLang } from '../../hooks/usePrefs';
 
@@ -13,7 +14,7 @@ const MedicineBell = () => {
   useEffect(() => {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     for (const d of doses) {
-      const drug = drugOf(d.item.drugId);
+      const drug = itemDrug(d.item);
       if (!drug || d.state !== 'due' || now < d.at || now - d.at > RECENT_MS || rung.current.has(d.key)) continue;
       rung.current.add(d.key);
       // Same tag in every tab, so the browser shows one and not several.

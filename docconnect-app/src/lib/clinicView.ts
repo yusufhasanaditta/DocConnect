@@ -91,6 +91,7 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     doseShifts: s.doseShifts.filter((d) => d.ownerId === me.id),
     donors: me.role === 'patient' ? s.donors.filter((d) => d.on || d.userId === me.id).map((d) => (d.userId === me.id ? d : { ...d, phone: '', userId: '' })) : [],
     bloodAsks: s.bloodAsks.filter((b) => b.fromId === me.id || myDonor.has(b.donorId)),
+    medFixes: s.medFixes.filter((x) => x.status === 'yes' || x.byId === me.id || me.role === 'super').map((x) => (x.byId === me.id || me.role === 'super' ? x : { ...x, byId: '', by: '', note: '' })),
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,
     tenants: me.role !== 'super' ? [] : s.orgs.map((o) => ({

@@ -29,6 +29,7 @@ import CareNotes from './CareNotes';
 import CareNotices from './CareNotices';
 import CarePaper from './CarePaper';
 import CarePlaces from './CarePlaces';
+import CareMedicines from './CareMedicines';
 import CareReport from './CareReport';
 import CareRx from './CareRx';
 import CareSearch from './CareSearch';
@@ -89,6 +90,7 @@ const CareShell = () => {
         <Route path="notifications" element={<CareNotices />} />
         <Route path="feed" element={<CareFeed />} />
         <Route path="notes" element={<CareNotes />} />
+        <Route path="medicines" element={<CareMedicines />} />
         <Route path="places" element={<CarePlaces />} />
         <Route path="paper/:id" element={<CarePaper />} />
         <Route path="me" element={<CareAccount />} />

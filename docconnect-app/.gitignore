@@ -31,3 +31,6 @@ server/data/
 
 # Copied from node_modules by scripts/copy-ocr.mjs
 public/ocr/*.js
+
+# Downloaded medicine files, see docs/FREE_STACK.md
+data/medicines

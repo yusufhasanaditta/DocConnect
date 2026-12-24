@@ -40,6 +40,7 @@ import PostInsights from './PostInsights';
 import Patients from './Patients';
 import PatientPage from './PatientPage';
 import Chambers from './Chambers';
+import Medicines from './Medicines';
 import Consult from './Consult';
 import LabInbox from './LabInbox';
 import Practice from './Practice';
@@ -134,6 +135,7 @@ const DoctorApp = () => (
       <Route path="patients/:id" element={<PatientPage />} />
       <Route path="consult/:id" element={<Consult />} />
       <Route path="record/:kind/:id" element={<RecordPaper />} />
+      <Route path="medicines" element={<Medicines />} />
       <Route path="labs" element={<LabInbox />} />
       <Route path="chambers" element={<Chambers />} />
       <Route path="practice" element={<Practice />} />

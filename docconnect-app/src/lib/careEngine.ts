@@ -1,4 +1,5 @@
 import { CARE_DOCTORS, CARE_HOSPITALS, DEMO_IDS, careDoctor, careHospital } from '../data/careData.ts';
+import { registerDrugs } from '../data/drugs.ts';
 import { findIdentifiers } from './anonymize.ts';
 import { CareError, count, fail, newCode, oneOf, text, type Clock } from './careRules.ts';
 import { BOOKING_DAYS, dhakaDate, mainChamber, plusDays, queueKey, slotKey, slotTime, slotsOn } from './careSlots.ts';
@@ -178,9 +179,14 @@ const patchFor = (s: CareState, a: CareAction, actor: Actor, c: Clock): Partial<
   }
 };
 
+/** Medicines and corrections an admin has let into the list. */
+export const approvedMeds = (s: Pick<CareState, 'medFixes'>) => s.medFixes.filter((x) => x.status === 'yes').map((x) => x.drug);
+
 /** Applies one action or throws a CareError. Never changes the state passed in. */
-export const applyAction = (state: CareState, action: CareAction, actor: Actor, clock: Clock): CareState =>
-  ({ ...state, ...patchFor(state, action, actor, clock) });
+export const applyAction = (state: CareState, action: CareAction, actor: Actor, clock: Clock): CareState => {
+  registerDrugs(approvedMeds(state), true);
+  return { ...state, ...patchFor(state, action, actor, clock) };
+};
 
 export const viewFor = (s: CareState, me: Actor, now = Date.now()): CareView => {
   const mine = (x: { patientId?: string; doctorId?: string }) => x.patientId === me.id || (me.role === 'doctor' && x.doctorId === me.id);

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Minus, Plus, ScanLine, Search, Trash2 } from 'lucide-react';
-import { DRUGS, DRUG_GROUPS, drugName, drugOf, findDrugs } from '../../data/drugs';
+import { DRUGS, DRUG_GROUPS, drugName, drugOf, findDrugs, type Drug } from '../../data/drugs';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import type { PayBy, Rx } from '../../lib/clinicTypes';
@@ -29,7 +29,11 @@ const SellPanel = ({ onSold }: { onSold: (billId: string) => void }) => {
   const short = lines.some((l) => l.qty > left(l.drugId));
   const reset = () => { setRx(undefined); setLines([]); setDiscount(0); setQuery(''); };
   const classes = DRUG_GROUPS.find((g) => g.id === group)?.classes;
-  const shelf = (query.trim() ? findDrugs(query, DRUGS.length) : DRUGS).filter((d) => !classes || classes.includes(d.cls)).map((d) => ({ d, have: left(d.id) })).filter((x) => query.trim() || x.have).slice(0, 24);
+  // Whatever this pharmacy stocks is on the shelf, everyday medicine or not.
+  const word = query.trim().toLowerCase();
+  const stocked = [...new Set(view.stock.map((x) => x.drugId))].map((id) => drugOf(id)).filter((d): d is Drug => Boolean(d));
+  const everyday = word ? findDrugs(query, DRUGS.length) : DRUGS;
+  const shelf = [...everyday, ...stocked.filter((d) => !everyday.some((x) => x.id === d.id) && `${d.brand} ${d.generic}`.toLowerCase().includes(word))].filter((d) => !classes || classes.includes(d.cls)).map((d) => ({ d, have: left(d.id) })).filter((x) => query.trim() || x.have).slice(0, 24);
   const put = (drugId: string, by: number) => setLines((l) => (l.some((x) => x.drugId === drugId) ? l.map((x) => (x.drugId === drugId ? { ...x, qty: Math.max(1, x.qty + by) } : x)) : [...l, { drugId, qty: by }]));
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
