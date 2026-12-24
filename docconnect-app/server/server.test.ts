@@ -169,3 +169,11 @@ test('right passwords never lock a shared address, wrong ones still do', async (
   assert.equal(wrong[0], 401);
   assert.equal(wrong.at(-1), 429);
 });
+
+test('an action with parts missing is refused, and its name cannot reach built-in things', async () => {
+  const staff = await demo('staff');
+  for (const body of [{ type: 'org.save' }, { type: 'sale.make' }, { type: 'constructor' }, { type: '__proto__' }, { type: 'toString' }, {}]) {
+    const { status } = await staff.post('act', body);
+    assert.ok(status >= 400 && status < 500, `${JSON.stringify(body)} ${status}`);
+  }
+});

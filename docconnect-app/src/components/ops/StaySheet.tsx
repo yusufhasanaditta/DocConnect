@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Phone, Plus, Trash2 } from 'lucide-react';
 import { careDoctor } from '../../data/careData';
 import { drugName, drugOf } from '../../data/drugs';
 import { useNow } from '../../hooks/useNow';
@@ -22,6 +22,7 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const [tab, setTab] = useState<'chart' | 'vitals' | 'tasks'>('chart');
   const [vitals, setVitals] = useState<Vitals>({});
   const [adding, setAdding] = useState(false);
+  const [naming, setNaming] = useState(false);
   const stay = view.stays.find((s) => s.id === id) as Stay | undefined;
   if (!stay) return null;
   const notes = view.wardNotes.filter((x) => x.stayId === id).sort((a, b) => b.at - a.at);
@@ -33,12 +34,20 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
     const form = e.currentTarget;
     if (await act({ type: 'ward.note', stayId: id, kind: 'task', text: String(new FormData(form).get('text')) })) form.reset();
   };
+  const keepContact = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (await act({ type: 'stay.contact', id, name: String(f.get('name')), phone: String(f.get('phone')) })) setNaming(false);
+  };
   return (
     <Sheet title={stay.patientName} onClose={onClose}>
       <div className="c-form">
         <p className="c-sub">{t('Bed', 'বেড')} {n(stay.bed)}. {stay.reason || t('No reason noted', 'কারণ লেখা নেই')}. {t('Admitted', 'ভর্তি')} {ago(stay.at, Math.max(now, stay.at))}</p>
         {stay.doctorId ? <p className="c-sub">{t('Under', 'অধীনে')} {p(careDoctor(stay.doctorId)?.name ?? ['', ''])}</p> : null}
         {stay.override ? <p className="ops-note">{t('Given before payment', 'টাকার আগে দেওয়া')}: {stay.override}</p> : null}
+        {stay.withPhone && !naming ? <div className="pick-grid"><a className="pick" href={`tel:${stay.withPhone}`}><Phone size={14} aria-hidden="true" /> {stay.withName}, {n(stay.withPhone)}</a><button type="button" className="pick" onClick={() => setNaming(true)}>{t('Change', 'বদলান')}</button></div> : null}
+        {!stay.withPhone && !naming ? <button type="button" className="c-btn c-btn--quiet" onClick={() => setNaming(true)}><Phone size={17} aria-hidden="true" /> {t('Add the person staying with them', 'সঙ্গের মানুষের ফোন রাখুন')}</button> : null}
+        {naming ? <form className="c-form" onSubmit={keepContact}><div className="two-col"><label className="c-field"><span>{t('Name', 'নাম')}</span><input className="form-input" name="name" required maxLength={60} defaultValue={stay.withName} /></label><label className="c-field"><span>{t('Mobile number', 'মোবাইল নম্বর')}</span><input className="form-input" name="phone" type="tel" inputMode="tel" required pattern="01[3-9][0-9]{8}" defaultValue={stay.withPhone} /></label></div><button type="submit" className="c-btn c-btn--soft">{t('Save', 'রাখুন')}</button></form> : null}
         {can('care') ? <div className="seg" role="group" aria-label={t('Show', 'দেখান')}>
           <button type="button" aria-pressed={tab === 'chart'} onClick={() => setTab('chart')}>{t('Medicines', 'ওষুধ')}</button>
           <button type="button" aria-pressed={tab === 'vitals'} onClick={() => setTab('vitals')}>{t('Vitals', 'ভাইটাল')}</button>

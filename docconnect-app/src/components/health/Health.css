@@ -90,7 +90,7 @@
 .ecard dt { font-size: 13px; color: var(--text-secondary); }
 .ecard dd { font-weight: 600; }
 .pick-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.pick { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--border-color); border-radius: 12px; background: var(--bg-card); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.pick { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--border-color); border-radius: 12px; background: var(--bg-card); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
 .pick:has(:checked), .pick[aria-pressed='true'] { border-color: var(--care); background: var(--care-soft); color: var(--care-text); }
 .pick:has(:focus-visible) { outline: 2px solid var(--care); outline-offset: 2px; }
 .pick:disabled { opacity: 0.45; }

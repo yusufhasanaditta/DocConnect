@@ -305,7 +305,7 @@ export interface Trip {
 export type WardKind = 'icu' | 'ward' | 'cabin';
 export interface Ward { id: string; orgId: string; name: string; kind: WardKind; beds: number; price: number }
 export interface Stay { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientName: string; reason: string; at: number; chart: ChartLine[];
-  patientId?: string; doctorId?: string; billId?: string; /** Given before it was paid for, and why. */ override?: string; /** Set once the person has gone home. */ leftAt?: number; place?: string }
+  patientId?: string; doctorId?: string; billId?: string; /** Given before it was paid for, and why. */ override?: string; /** Set once the person has gone home. */ leftAt?: number; place?: string; /** Who is staying with them, for the ward to phone. */ withName?: string; withPhone?: string }
 /** A bed kept for somebody while the bill is paid. */
 export interface BedHold { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientId: string; patientName: string; doctorId: string; billId: string; reason: string; until: number; at: number; by: string }
 /** A bed nobody may lie in just now. One that is ready has no mark. */
@@ -537,6 +537,7 @@ export type ClinicAction =
   | { type: 'stay.admit'; holdId: string; override?: string }
   | { type: 'stay.move'; id: string; wardId: string; bed: number }
   | { type: 'stay.leave'; id: string }
+  | { type: 'stay.contact'; id: string; name: string; phone: string }
   | { type: 'chart.set'; stayId: string; lines: Omit<ChartLine, 'id'>[] }
   | { type: 'chart.mark'; stayId: string; lineId: string; slot: Slot3; status: GivenState }
   | { type: 'ward.note'; stayId: string; kind: WardNote['kind']; text: string; vitals?: Vitals }

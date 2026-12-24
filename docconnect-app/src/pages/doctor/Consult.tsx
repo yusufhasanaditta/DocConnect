@@ -49,7 +49,7 @@ const Consult = () => {
                   {rx.dispensed ? null : <button type="button" className="c-btn c-btn--soft" onClick={() => setEditing(true)}>{t('Change it', 'বদলান')}</button>}
                   <button type="button" className="c-btn c-btn--soft" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button>
                   <Link to={`/app/referrals?visit=${visit.id}`} className="c-btn c-btn--soft"><Send size={18} aria-hidden="true" /> {t('Refer', 'রেফার')}</Link>
-                  {visit.orgId ? null : <button type="button" className="c-btn c-btn--soft" onClick={() => setTaking(true)}><Receipt size={18} aria-hidden="true" /> {t('Fee', 'ফি')}</button>}
+                  {visit.orgId ? view.post?.orgId === visit.orgId ? <Link to="/app/clinic/billing" className="c-btn c-btn--soft"><Receipt size={18} aria-hidden="true" /> {t('Bills', 'বিল')}</Link> : null : <button type="button" className="c-btn c-btn--soft" onClick={() => setTaking(true)}><Receipt size={18} aria-hidden="true" /> {t('Fee', 'ফি')}</button>}
                 </div>
                 <Printable><RxPaper rx={rx} /></Printable>
                 <PrivateNote key={rx.id} about={rx.id} />

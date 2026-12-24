@@ -478,7 +478,14 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
       limitActions(actor.id);
       if (CODE_ACTIONS.includes(String(body.type))) limitCodes(actor.id);
       const before = db.getState();
-      db.save(applyAction(before, body as never, actor, clock()));
+      let after: CareState;
+      try { after = applyAction(before, body as never, actor, clock()); } catch (e) {
+        // A field that is missing or of the wrong shape. Nothing was saved.
+        if (!(e instanceof TypeError)) throw e;
+        console.error('Action refused:', String(body.type).slice(0, 40), e.message);
+        throw new CareError('invalid');
+      }
+      db.save(after);
       tellContacts(before, actor);
       notify();
       return json(res, 200, viewFor(db.getState(), actor));

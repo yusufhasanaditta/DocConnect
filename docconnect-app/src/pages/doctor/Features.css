@@ -416,4 +416,4 @@
 .work-notices .notif-text { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .work-notices .notif-time { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .work-notices .notif-row > .notif-time { flex-shrink: 0; margin-top: 2px; }
-.pick > small { margin-left: 8px; }
+.pick > small { margin-left: 2px; }

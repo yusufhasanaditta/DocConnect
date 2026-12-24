@@ -73,6 +73,9 @@ test('6: an ICU bed waits for the money, then the patient sees it', async () => 
   assert.deepEqual([seen.bed, seen.place, seen.doctorId, seen.at > 0], [7, 'Nodi General Hospital, ICU', 'farhana', true]);
   await desk.ok({ type: 'stay.move', id: seen.id, wardId: 'seed-d2', bed: 11 });
   assert.equal((await patient.view()).stays[0].place, 'Nodi General Hospital, Medicine ward');
+  await desk.refused({ type: 'stay.contact', id: seen.id, name: 'Karim', phone: '12' }, 400);
+  const kept = (await desk.ok({ type: 'stay.contact', id: seen.id, name: 'Karim', phone: '01700000099' })).stays.find((x) => x.id === seen.id)!;
+  assert.deepEqual([kept.withName, kept.withPhone], ['Karim', '01700000099']);
   await desk.ok({ type: 'stay.leave', id: seen.id });
   const after = await desk.view();
   assert.ok(after.bedMarks.some((m) => m.wardId === 'seed-d2' && m.bed === 11 && m.state === 'cleaning'));

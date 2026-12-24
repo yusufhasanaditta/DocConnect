@@ -1,4 +1,4 @@
-import { count, fail, maybe, oneOf, text } from './careRules.ts';
+import { count, fail, maybe, oneOf, phoneOf, text } from './careRules.ts';
 import type { Clock } from './careRules.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { CareState } from './careTypes.ts';
@@ -6,7 +6,7 @@ import { byId, need, newBill, ofOrg, put, round, type Do } from './clinicCore.ts
 import type { Bill, Org, Ward } from './clinicTypes.ts';
 
 /** Beds: kept while the bill is paid, given once it is, cleaned after. */
-export type BedAction = 'bed.hold' | 'bed.free' | 'bed.mark' | 'stay.admit' | 'stay.move' | 'stay.leave';
+export type BedAction = 'bed.hold' | 'bed.free' | 'bed.mark' | 'stay.admit' | 'stay.move' | 'stay.leave' | 'stay.contact';
 
 const HOLD_MS = 2 * 3_600_000;
 const DAY_MS = 86_400_000;
@@ -90,6 +90,11 @@ export const BEDS: { [T in BedAction]: Do<T> } = {
       stays: put(s.stays, { ...stay, wardId: to.id, bed, place: `${org.name}, ${to.name}` }), beds: bedsChanged(s, org.id, c),
       bedMarks: [...s.bedMarks, { id: c.id(), orgId: org.id, wardId: from.id, bed: stay.bed, state: 'cleaning', by: me.name, at: c.now }],
     }, org.id, `${from.name}, bed ${stay.bed} to ${to.name}, bed ${bed}`];
+  },
+  'stay.contact': (s, a, me) => {
+    const { org } = need(s, me, 'desk', 'care');
+    const stay = ofOrg(s.stays, a.id, org.id);
+    return [{ stays: put(s.stays, { ...stay, withName: text(a.name, 60), withPhone: phoneOf(a.phone) }) }, org.id, `Bed ${stay.bed}: person with the patient noted`];
   },
   /** Going home: the days past the advance are billed and the bed is cleaned. */
   'stay.leave': (s, a, me, c) => {
