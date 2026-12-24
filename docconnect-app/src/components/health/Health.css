@@ -4,7 +4,10 @@
 /* Paper stays white in the dark theme: it is a document, not a panel. */
 .paper { --ink: #14191d; --ink-2: #56616a; --rule: #d9dfe3; container-type: inline-size; width: 100%; max-width: 760px; margin-inline: auto; padding: clamp(18px, 4vw, 36px); border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(12, 28, 26, 0.08), 0 14px 36px rgba(12, 28, 26, 0.1); text-align: left; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .paper small { display: block; font-size: 12.5px; color: var(--ink-2); }
-.paper-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding-bottom: 14px; border-bottom: 3px solid; }
+.paper-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 14px; padding-bottom: 14px; border-bottom: 3px solid; }
+/* The place's initial on its own colour, until it uploads a logo. */
+.paper-mark { flex: 0 0 44px; display: grid; place-items: center; height: 44px; border-radius: 12px; color: #fff; font-size: 21px; font-weight: 700; line-height: 1; print-color-adjust: exact; }
+.paper-place { flex: 1 1 180px; min-width: 0; }
 .paper-head strong { display: block; font-size: 17px; line-height: 1.3; }
 .paper-who { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .paper-who b { font-size: 15.5px; }
@@ -112,8 +115,9 @@
 .invoice th[colspan] { text-align: right; padding-right: 16px; }
 .invoice td:nth-child(2), .invoice thead th:nth-child(2) { text-align: center; }
 .invoice tfoot td:nth-child(2) { text-align: right; }
-.invoice-foot { justify-content: space-between; align-items: flex-end; }
-.invoice-foot p { max-width: 36ch; text-align: right; }
+.invoice-foot { flex-wrap: wrap; justify-content: space-between; align-items: flex-end; }
+.invoice-foot > div { flex: 1 0 120px; }
+.invoice-foot p { flex: 1 1 180px; text-align: right; }
 /* The picture viewer: a dark room, with the tools in reach of a thumb. */
 .file-view { display: grid; gap: 8px; }
 .file-photo { position: relative; display: block; width: 100%; }

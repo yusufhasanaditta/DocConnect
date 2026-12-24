@@ -1,0 +1,3 @@
+/* Clipped a little outside the panel, so card shadows keep their edges. */
+.swipe-frame { gap: inherit; overflow: clip; overflow-clip-margin: 16px; }
+.swipe-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; touch-action: pan-y; }

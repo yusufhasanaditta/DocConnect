@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ambulance, BellRing, ChevronRight, Droplet, FlaskConical, MessageSquareText, Pill, ScrollText, ShoppingBag, Ticket } from 'lucide-react';
+import { Ambulance, BedDouble, BellRing, CalendarClock, ChevronRight, Droplet, FlaskConical, MessageSquareText, Pill, ScrollText, Receipt, ShoppingBag, Syringe, Ticket, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import CareTop from '../../components/care/CareTop';
 import { useNotices, type Notice } from '../../hooks/useNotices';
@@ -7,8 +7,8 @@ import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { dhakaDate } from '../../lib/careSlots';
 
-const ICON: Record<Notice['kind'], typeof Pill> = { turn: Ticket, medicine: Pill, report: FlaskConical, rx: ScrollText, message: MessageSquareText, order: ShoppingBag, trip: Ambulance, blood: Droplet, refill: ShoppingBag };
-const GROUPS: Record<string, Notice['kind'][]> = { medicine: ['medicine', 'refill', 'order'], visits: ['turn', 'message', 'rx'], reports: ['report'], help: ['trip', 'blood'] };
+const ICON: Record<Notice['kind'], typeof Pill> = { turn: Ticket, medicine: Pill, report: FlaskConical, rx: ScrollText, message: MessageSquareText, order: ShoppingBag, trip: Ambulance, blood: Droplet, refill: ShoppingBag, vaccine: Syringe, appt: CalendarClock, family: UsersRound, stay: BedDouble, token: Ticket, due: Receipt };
+const GROUPS: Record<string, Notice['kind'][]> = { medicine: ['medicine', 'refill', 'order', 'vaccine'], visits: ['turn', 'token', 'appt', 'stay', 'message', 'rx', 'due'], reports: ['report'], help: ['trip', 'blood', 'family'] };
 
 const CareNotices = () => {
   const { t, n, ago, day } = useLang();
@@ -18,7 +18,7 @@ const CareNotices = () => {
   const today = dhakaDate(now);
   const names: Record<string, string> = { medicine: t('Medicine', 'ওষুধ'), visits: t('Visits', 'ভিজিট'), reports: t('Reports', 'রিপোর্ট'), help: t('Help', 'সাহায্য') };
   const shown = notices.filter((x) => !group || GROUPS[group].includes(x.kind));
-  const urgent = shown.filter((x) => x.at > now || x.kind === 'turn' || x.kind === 'medicine' || x.kind === 'refill');
+  const urgent = shown.filter((x) => x.at > now || x.kind === 'turn' || x.kind === 'medicine' || x.kind === 'refill' || x.kind === 'token');
   const rest = shown.filter((x) => !urgent.includes(x));
   const days = [...new Set(rest.map((x) => dhakaDate(x.at)))];
   const row = (x: Notice, isNow = false) => {

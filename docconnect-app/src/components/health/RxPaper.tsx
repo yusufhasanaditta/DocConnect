@@ -15,10 +15,10 @@ const RxPaper = ({ rx }: { rx: Rx }) => {
   if (!doctor) return null;
   const v = rx.vitals;
   const vitals = [v.bp && `${t('BP', 'রক্তচাপ')} ${n(v.bp)}`, v.pulse && `${t('Pulse', 'পালস')} ${n(v.pulse)}`, v.temp && `${t('Temp', 'তাপমাত্রা')} ${n(v.temp)}°F`, v.weight && `${t('Weight', 'ওজন')} ${n(v.weight)} kg`, v.spo2 && `SpO2 ${n(v.spo2)}%`].filter(Boolean);
-  const notes = [[t('Complaints', 'সমস্যা'), rx.complaints], [t('Findings', 'পরীক্ষায় পাওয়া'), rx.findings], [t('Diagnosis', 'রোগ নির্ণয়'), rx.diagnosis]].filter(([, text]) => text);
+  const notes = [[t('Complaints', 'সমস্যা'), rx.complaints], [t('History', 'আগের রোগ'), rx.history], [t('Findings', 'পরীক্ষায় পাওয়া'), rx.findings], [t('Diagnosis', 'রোগ নির্ণয়'), rx.diagnosis]].filter(([, text]) => text);
   return (
     <article className="paper">
-      <PaperHead orgId={rx.orgId} fallback={p(doctor.chamber)}>
+      <PaperHead orgId={rx.orgId} fallback={p(doctor.chamber)} place={rx.place}>
         <div className="paper-doc"><strong>{p(doctor.name)}</strong><small>{doctor.degrees}</small><small>{t('BMDC', 'বিএমডিসি')} {doctor.bmdc}</small></div>
       </PaperHead>
       <div className="paper-who"><b>{rx.patientName}</b><span>{day(rx.date)}</span></div>
@@ -45,6 +45,7 @@ const RxPaper = ({ rx }: { rx: Rx }) => {
       ) : null}
       {rx.tests.length ? <div className="paper-block"><h3>{t('Tests', 'পরীক্ষা')}</h3><p>{rx.tests.map((id) => p(labTest(id)?.name ?? [id, id])).join(', ')}</p></div> : null}
       {rx.advice ? <div className="paper-block"><h3>{t('Advice', 'পরামর্শ')}</h3><p>{rx.advice}</p></div> : null}
+      {rx.more?.filter((x) => x.text).map((x) => <div key={x.title} className="paper-block"><h3>{x.title}</h3><p>{x.text}</p></div>)}
       {rx.followUp ? <div className="paper-block"><h3>{t('Come back', 'আবার আসবেন')}</h3><p>{t(`After ${rx.followUp} days`, `${n(rx.followUp)} দিন পর`)}</p></div> : null}
       {rx.code ? (
         <footer className="paper-foot">

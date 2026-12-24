@@ -18,6 +18,7 @@ import CareAmbulance from './CareAmbulance';
 import CareBlood from './CareBlood';
 import CareBook from './CareBook';
 import CareCall from './CareCall';
+import CareCosts from './CareCosts';
 import CareDoctorPage from './CareDoctorPage';
 import CareEmergency from './CareEmergency';
 import CareFamily from './CareFamily';
@@ -30,10 +31,13 @@ import CareNotices from './CareNotices';
 import CarePaper from './CarePaper';
 import CarePlaces from './CarePlaces';
 import CareMedicines from './CareMedicines';
+import CareQuestions from './CareQuestions';
 import CareReport from './CareReport';
 import CareRx from './CareRx';
 import CareSearch from './CareSearch';
+import CareShare from './CareShare';
 import CareSymptoms from './CareSymptoms';
+import CareVaccines from './CareVaccines';
 import CareVisit from './CareVisit';
 import CareVisits from './CareVisits';
 
@@ -93,6 +97,10 @@ const CareShell = () => {
         <Route path="medicines" element={<CareMedicines />} />
         <Route path="places" element={<CarePlaces />} />
         <Route path="paper/:id" element={<CarePaper />} />
+        <Route path="costs" element={<CareCosts />} />
+        <Route path="vaccines" element={<CareVaccines />} />
+        <Route path="questions" element={<CareQuestions />} />
+        <Route path="share" element={<CareShare />} />
         <Route path="me" element={<CareAccount />} />
         <Route path="*" element={<NotFound home="/care" />} />
       </Routes>

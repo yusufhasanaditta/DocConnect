@@ -195,5 +195,5 @@
 .field-scan { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: end; }
 .photo-rx { width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--secondary-color); }
 .ops-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
-.ops-open > .grow { display: grid; }
+.ops-open > .grow, .ops-open.grow { display: grid; align-content: center; gap: 0; }
 .roll-date { width: auto; min-height: 44px; }

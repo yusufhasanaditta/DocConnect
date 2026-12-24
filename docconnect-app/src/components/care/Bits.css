@@ -108,7 +108,7 @@
 .c-switch input:checked::after { transform: translateX(18px); }
 
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--secondary-color); }
-.seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: background-color 0.15s ease, color 0.15s ease; }
+.seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--text-secondary); transition: background-color 0.15s ease, color 0.15s ease; }
 .seg button[aria-pressed='true'] { background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 
 .c-link-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; text-align: left; color: var(--text-primary); }

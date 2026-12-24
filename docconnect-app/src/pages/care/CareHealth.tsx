@@ -1,10 +1,11 @@
 import { testOf } from '../../lib/labRules';
-import { CalendarCheck, Camera, ChevronRight, FlaskConical, Pill, QrCode, ScrollText, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Camera, ChevronRight, FlaskConical, HelpCircle, Pill, QrCode, Receipt, ScrollText, Share2, Syringe, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Chip } from '../../components/care/CareBits';
 import PaperForm from '../../components/health/PaperForm';
 import { PaperThumb, RxThumb } from '../../components/health/RxThumb';
+import SwipePanel from '../../components/shared/SwipePanel';
 import VitalsPanel from '../../components/health/VitalsPanel';
 import TodayDoses from '../../components/health/TodayDoses';
 import { SPECIALTIES, careDoctor } from '../../data/careData';
@@ -105,6 +106,7 @@ const CareHealth = () => {
     ...papers.map((x) => ({ type: 'paper' as const, id: x.id, at: x.date, to: `/care/paper/${x.id}`, Icon: Camera, kind: x.kind === 'rx' ? t('Paper prescription', 'কাগজের প্রেসক্রিপশন') : t('Paper report', 'কাগজের রিপোর্ট'), title: x.title, note: x.doctor || x.place })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
+  const more = [{ to: '/care/costs', Icon: Receipt, label: t('Costs', 'খরচ') }, { to: '/care/vaccines', Icon: Syringe, label: t('Vaccines', 'টিকা') }, { to: '/care/questions', Icon: HelpCircle, label: t('Questions', 'প্রশ্ন') }, { to: '/care/share', Icon: Share2, label: t('Share', 'শেয়ার') }];
   const scan = (kind: 'rx' | 'report') => <button type="button" className="scan-card" disabled={!signedIn} onClick={() => setAdding(kind)}><Camera size={24} aria-hidden="true" /><span><strong>{kind === 'rx' ? t('Add a paper prescription', 'কাগজের প্রেসক্রিপশন যোগ করুন') : t('Add a paper report', 'কাগজের রিপোর্ট যোগ করুন')}</strong><small>{t('Take a photo and we turn it into text you can edit', 'ছবি তুলুন, লেখা হয়ে যাবে, পরে বদলাতেও পারবেন')}</small></span></button>;
 
   return (
@@ -114,6 +116,7 @@ const CareHealth = () => {
         <nav className="tabs-row" aria-label={t('My health', 'আমার স্বাস্থ্য')}>
           {TABS.map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setParams({ tab: x }, { replace: true })}>{names[x]}</button>)}
         </nav>
+        <SwipePanel index={TABS.indexOf(tab)} count={TABS.length} onMove={(i) => setParams({ tab: TABS[i] }, { replace: true })}>
         {isNew && tab !== 'timeline' && tab !== 'vitals' ? (
           <div className="c-empty">
             <Pill size={28} aria-hidden="true" />
@@ -145,6 +148,8 @@ const CareHealth = () => {
         ) : null}
         {tab === 'vitals' ? <VitalsPanel logs={view.vitalLogs} onSave={signedIn} /> : null}
         {tab === 'timeline' ? <Timeline moments={moments} /> : null}
+        </SwipePanel>
+        <nav className="hub-row hub-row--four" aria-label={t('More about my health', 'স্বাস্থ্যের আরও')}>{more.map(({ to, Icon, label }) => <Link key={to} to={to}><span><Icon size={23} aria-hidden="true" /></span>{label}</Link>)}</nav>
         <section>
           <h2 className="c-h2 c-inline"><QrCode size={18} aria-hidden="true" /> {t('Been to a clinic desk?', 'ক্লিনিকের ডেস্কে গিয়েছিলেন?')}</h2>
           <LinkCard />

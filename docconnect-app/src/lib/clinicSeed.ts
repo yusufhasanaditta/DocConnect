@@ -254,5 +254,15 @@ export const sampleHistory = (now: number, id: () => string, me: { id: string; n
   const lab: LabJob = { ...base, id: id(), code: `L-${id().slice(0, 5).toUpperCase()}`, testId: 'cbc', orgId: NODI, rxId: rx.id, status: 'ready', values: labTest('cbc')!.fields.map((f, i) => ['13.1', '11.8', '236', '18'][i] ?? String(f.low ?? 0)), note: 'White cells slightly raised.', signedBy: 'Dr. Anwar Hossain', at, readyAt: at + 5 * HOUR, seen: true, fileId: '', told: '' };
   const picks = pictured(now, { ...base, orgId: NODI, rxId: '', status: 'ready', signedBy: 'Dr. Anwar Hossain', seen: true, told: '' }, id);
   const older: LabJob = { ...lab, id: id(), code: `L-${id().replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase()}`, rxId: '', values: ['11.9', '7.4', '248', '14'], note: '', at: at - 90 * DAY, readyAt: at - 90 * DAY + 4 * HOUR };
-  return { visit, rx, labs: [lab, older, ...picks] };
+  const bill = (no: number, orgId: string, kind: Bill['kind'], ago: number, lines: Bill['lines'], paid?: number, more: Partial<Bill> = {}): Bill => {
+    const total = lines.reduce((s, l) => s + l.amount, 0);
+    return { id: id(), no, orgId, kind, patientId: me.id, patientName: me.name, lines, discount: 0, total, paid: paid ?? total, refunded: 0, refundWhy: '', by: 'cash', trx: '', staff: 'Sample desk', at: now - ago * DAY, ...more };
+  };
+  const bills = [
+    bill(901, OWN_CLINIC, 'chamber', 1, [{ label: 'Doctor fee', amount: doctor.fee }], undefined, { doctorId: doctor.id, visitId: visit.id }),
+    bill(902, NODI, 'desk', 1, [{ label: 'Complete blood count', amount: 400 }, { label: 'Chest X-ray', amount: 600 }], 600),
+    bill(903, NODI, 'pharmacy', 1, [{ label: 'Medicine for five days', amount: 385 }]),
+    bill(904, NODI, 'desk', 90, [{ label: 'Complete blood count', amount: 400 }], undefined, { by: 'bkash', trx: 'SAMPLE90' }),
+  ];
+  return { visit, rx, labs: [lab, older, ...picks], bills };
 };

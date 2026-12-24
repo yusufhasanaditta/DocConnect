@@ -131,8 +131,8 @@ export const demoPerson = (side: Role, as?: unknown): Actor => {
 
 export const addSampleHistory = (s: CareState, me: Actor, now: number, id: () => string): CareState => {
   if (me.role !== 'patient' || s.rxs.some((r) => r.patientId === me.id)) return s;
-  const { visit, rx, labs } = sampleHistory(now, id, me);
-  return { ...s, visits: [...s.visits, visit], rxs: [...s.rxs, rx], labs: [...s.labs, ...labs] };
+  const { visit, rx, labs, bills } = sampleHistory(now, id, me);
+  return { ...s, visits: [...s.visits, visit], rxs: [...s.rxs, rx], labs: [...s.labs, ...labs], bills: [...s.bills, ...bills] };
 };
 
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];

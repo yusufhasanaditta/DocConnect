@@ -6,7 +6,7 @@ import type { NavGroup } from './Sidebar';
 import { useLang } from '../../hooks/usePrefs';
 import './FloatTabs.css';
 
-export interface FloatTab { to: string; label: string; Icon: LucideIcon; end?: boolean; badge?: number }
+export interface FloatTab { to: string; label: string; Icon: LucideIcon; end?: boolean; badge?: number; /** Pages that belong to this tab without sharing its address. */ also?: string[] }
 interface FloatTabsProps {
   tabs: FloatTab[];
   /** The one action this app is for, in the middle. */
@@ -26,12 +26,15 @@ const FloatTabs = ({ tabs, center, groups, onSearch, extra }: FloatTabsProps) =>
   const drop = useRef<HTMLSpanElement>(null);
   const [more, setMore] = useState(false);
   const half = center ? Math.ceil((tabs.length + 1) / 2) : tabs.length;
-  const onTab = tabs.some((x) => (x.end ? pathname.replace(/\/$/, '') === x.to : pathname.startsWith(x.to)));
+  const isOn = (x: FloatTab) => (x.end ? pathname.replace(/\/$/, '') === x.to : pathname.startsWith(x.to)) || Boolean(x.also?.some((a) => pathname.startsWith(a)));
+  const onTab = tabs.some(isOn);
 
   useLayoutEffect(() => {
     const place = () => {
       const at = bar.current?.querySelector<HTMLElement>('.ftab.active .ftab-icon');
       if (!drop.current || !bar.current) return;
+      // The first time it is simply there; only later moves flow.
+      if (at && !drop.current.style.transform) { drop.current.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { if (drop.current) drop.current.style.transition = ''; })); }
       drop.current.style.opacity = at ? '1' : '0';
       if (at) drop.current.style.transform = `translateX(${at.getBoundingClientRect().left - bar.current.getBoundingClientRect().left}px)`;
     };
@@ -40,8 +43,8 @@ const FloatTabs = ({ tabs, center, groups, onSearch, extra }: FloatTabsProps) =>
     return () => window.removeEventListener('resize', place);
   }, [pathname, tabs.length]);
 
-  const tab = ({ to, label, Icon, end, badge }: FloatTab) => (
-    <NavLink key={to} to={to} end={end} className={({ isActive }) => `ftab${isActive ? ' active' : ''}`} aria-label={badge ? `${label}, ${n(badge)} ${t('new', 'নতুন')}` : undefined}>
+  const tab = ({ to, label, Icon, end, badge, also }: FloatTab) => (
+    <NavLink key={to} to={to} end={end} className={`ftab${isOn({ to, label, Icon, end, also }) ? ' active' : ''}`} aria-label={badge ? `${label}, ${n(badge)} ${t('new', 'নতুন')}` : undefined}>
       <span className="ftab-icon"><Icon size={22} aria-hidden="true" />{badge ? <span className="tab-badge">{n(badge)}</span> : null}</span>
       <span className="ftab-label">{label}</span>
     </NavLink>

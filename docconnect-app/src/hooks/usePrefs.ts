@@ -19,7 +19,7 @@ const makeLang = (lang: 'en' | 'bn') => {
     t: (english: string, bangla: string) => (bn ? bangla : english),
     p: (pair: Pair) => (bn ? pair[1] : pair[0]),
     n: digits,
-    money: (amount: number) => `৳${digits(amount.toLocaleString('en-IN'))}`,
+    money: (amount: number) => `${amount < 0 ? '-' : ''}৳${digits(Math.abs(amount).toLocaleString('en-IN'))}`,
     day: (key: string) => dateOf(key, { weekday: 'short', day: 'numeric', month: 'short' }),
     dateOf,
     /** Clinic time, always Dhaka. */

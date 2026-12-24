@@ -36,11 +36,12 @@ const MINUTE = 60_000;
 const EARLY_MIN = 10;
 
 /** Where a booked visit stands, the way a ride app tracks a car. `queue` holds
- *  the serials still to be seen in the same chamber that day. */
+ *  the serials still to be seen in the same chamber that day, in the order the
+ *  desk will call them, so an urgent patient moved up counts. */
 export const trackVisit = (visit: Visit, chamber: Spot & { step: number }, p: Presence, queue: number[], here: Spot, now: number) => {
   const running = p.session === visit.date && (p.chamberId || mainChamber(visit.doctorId)) === visit.chamberId && p.status === 'chamber' && p.serving > 0;
-  const before = queue.filter((n) => n < visit.serial && (!running || n >= p.serving)).length;
-  const ahead = visit.status === 'serving' ? 0 : running && p.serving < visit.serial ? Math.max(before, 1) : before;
+  const place = queue.indexOf(visit.serial);
+  const ahead = visit.status === 'serving' ? 0 : place >= 0 ? place : queue.filter((n) => n < visit.serial && (!running || n >= p.serving)).length;
   const slot = slotTime(visit.date, visit.time) + p.delay * MINUTE;
   const expected = visit.walkIn || (running && slot - now < 6 * 60 * MINUTE) ? Math.max(slot, now + ahead * chamber.step * MINUTE) : slot;
   const travel = visit.mode === 'video' ? 0 : travelMinutes(roadKm(here, chamber));

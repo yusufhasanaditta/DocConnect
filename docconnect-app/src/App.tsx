@@ -14,13 +14,14 @@ const DeskApp = lazyPage(() => import('./pages/ops/DeskApp'));
 const NearbyApp = lazyPage(() => import('./pages/nearby/NearbyApp'));
 const DriveApp = lazyPage(() => import('./pages/drive/DriveApp'));
 const Verify = lazyPage(() => import('./pages/Verify'));
+const Shared = lazyPage(() => import('./pages/Shared'));
 const AdminApp = lazyPage(() => import('./pages/admin/AdminApp'));
 
 /** Everything uses the whole window. Only a scanned verification page and a
  *  missing page stay a card, because they hold a single short answer. */
 const rootClass = (pathname: string) => {
   if (pathname.startsWith('/admin')) return 'admin-root';
-  if (pathname === '/' || /^\/(app|hospital|auth|care|desk|nearby|drive)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
+  if (pathname === '/' || /^\/(app|hospital|auth|care|desk|nearby|drive|s)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
   return 'app-container';
 };
 
@@ -41,6 +42,7 @@ function App() {
           <Route path="/nearby" element={<NearbyApp />} />
           <Route path="/drive/*" element={<DriveApp />} />
           <Route path="/verify/:bmdc" element={<Verify />} />
+          <Route path="/s" element={<Shared />} />
           <Route path="/admin/*" element={<AdminApp />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

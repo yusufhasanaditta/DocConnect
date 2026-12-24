@@ -90,7 +90,7 @@ const CareVisit = () => {
             <dl>
               <div><dt>{t('When', 'কখন')}</dt><dd>{day(visit.date)}{visit.walkIn ? null : <>, {time(visit.time)}</>}</dd></div>
               <div><dt>{t('For', 'কার জন্য')}</dt><dd>{visit.patientName}</dd></div>
-              <div><dt>{t('Where', 'কোথায়')}</dt><dd>{isVideo ? t('Video visit', 'ভিডিও ভিজিট') : placeName}</dd></div>
+              <div><dt>{t('Where', 'কোথায়')}</dt><dd>{isVideo ? t('Video visit', 'ভিডিও ভিজিট') : <>{placeName}{chamber?.room ? <>, {t(`room ${chamber.room}`, `রুম ${n(chamber.room)}`)}</> : null}</>}</dd></div>
               <div><dt>{t('Fee', 'ফি')}</dt><dd>{money(visit.fee)}</dd></div>
               {visit.referral ? <div><dt>{t('Referral', 'রেফারেল')}</dt><dd>{visit.referral}</dd></div> : null}
             </dl>
