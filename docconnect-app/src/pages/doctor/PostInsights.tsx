@@ -1,67 +1,25 @@
 import { BarChart2 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import PostCard from '../../components/doctor/PostCard';
-import { EmptyState, Meter, SectionHeader, TopBar } from '../../components/doctor/Primitives';
+import { EmptyState, TopBar } from '../../components/doctor/Primitives';
+import InsightBoard from '../../components/social/InsightBoard';
 import { useFeed } from '../../context/selectors';
-import { ME } from '../../data/doctorData';
+import { usePostStats } from '../../hooks/usePostStats';
+import { useLang } from '../../hooks/usePrefs';
 
-const SUMMARY = [
-  { label: 'Impressions', value: '4,256', change: '+14% from last post' },
-  { label: 'Reach', value: '1,842', change: '+8% from last post' },
-  { label: 'Engagement rate', value: '12.4%' },
-  { label: 'Profile visits', value: '45' },
-];
-const AUDIENCE = [
-  {
-    title: 'By specialty',
-    rows: [['Cardiology', 45], ['Internal Medicine', 30], ['General Practice', 15], ['Other', 10]],
-  },
-  { title: 'By location', rows: [['Dhaka', 60], ['Chattogram', 20], ['Sylhet', 10], ['Other', 10]] },
-] as const;
-
+/** Every post of mine together at /insights, or one post by its id. */
 const PostInsights = () => {
   const { id } = useParams();
-  const post = useFeed('doctor').find((p) => p.id === id && p.authorId === ME.id);
-  // A post written here has no audience yet, so there are no figures to show.
-  const isNew = Boolean(post?.createdAt);
-
+  const { t } = useLang();
+  const stats = usePostStats('doctor');
+  const post = useFeed('doctor').find((p) => p.id === id);
+  const posts = id ? stats.filter((p) => p.id === id) : stats;
   return (
-    <div className="screen">
-      <TopBar title="Post Insights" />
-      <div className="screen-pad">
-        {post ? <PostCard post={post} /> : null}
-        {!post || isNew ? (
-          <EmptyState
-            icon={<BarChart2 size={26} />}
-            title={post ? 'No insights yet' : 'Post not found'}
-            note={post ? 'Figures appear once colleagues start seeing this post.' : 'It may have been deleted, or it belongs to someone else.'}
-          />
-        ) : (
-          <>
-            <SectionHeader title="Performance" />
-            <div className="insight-grid">
-              {SUMMARY.map((s) => (
-                <div key={s.label} className="card insight-card">
-                  <p className="insight-label">{s.label}</p>
-                  <p className="insight-value">{s.value}</p>
-                  {s.change ? <p className="insight-change">{s.change}</p> : null}
-                </div>
-              ))}
-            </div>
-            <SectionHeader title="Audience" />
-            {AUDIENCE.map((group) => (
-              <div key={group.title} className="card insight-card">
-                <h3 className="insight-label">{group.title}</h3>
-                {group.rows.map(([name, share]) => (
-                  <div key={name} className="insight-row">
-                    <span>{name}</span><strong>{share}%</strong>
-                    <Meter value={share} label={name} />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </>
-        )}
+    <div className="screen screen--wide">
+      <TopBar title={id ? t('Post insights', 'পোস্টের হিসাব') : t('Insights', 'পোস্টের হিসাব')} />
+      <div className="screen-pad work-page">
+        {posts.length ? <>{post ? <PostCard post={post} /> : null}<InsightBoard posts={posts} side="doctor" one={Boolean(id)} /></>
+          : <EmptyState icon={<BarChart2 size={26} />} title={id ? t('Post not found', 'পোস্টটি পাওয়া যায়নি') : t('No posts yet', 'এখনো কোনো পোস্ট নেই')} note={id ? t('It may have been deleted, or it belongs to someone else.', 'হয়তো মুছে ফেলা হয়েছে, অথবা অন্য কারও।') : t('Write one and its figures appear here.', 'একটি লিখুন, হিসাব এখানে আসবে।')} />}
       </div>
     </div>
   );

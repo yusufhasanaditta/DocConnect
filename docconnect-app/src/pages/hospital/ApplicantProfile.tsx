@@ -1,161 +1,73 @@
 import { useState } from 'react';
-import {
-  BadgeCheck, CalendarPlus, ChevronLeft, FileText, MapPin, MessageCircle,
-  Flag, MoreHorizontal, Undo2, UserX,
-} from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
-import OptionSheet from '../../components/shared/OptionSheet';
-import ReportFlow from '../../components/doctor/ReportFlow';
-import { EducationRow, ExperienceRow } from '../../components/doctor/Timeline';
-import { useApplicants, useHospitalJobs } from '../../context/selectors';
+import { CalendarPlus, CheckCircle2, Phone, UserX } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { EmptyState, TopBar } from '../../components/doctor/Primitives';
+import { ApplicantFace } from '../../components/jobs/ApplicantCard';
+import FileView from '../../components/health/FileView';
+import { InterviewCard, JobTalk, StageLog, StageTag } from '../../components/jobs/JobBits';
+import { SPECIALTIES, careDoctor, type Pair } from '../../data/careData';
+import { useCare } from '../../context/careContext';
+import { useHiring } from '../../hooks/useJobs';
+import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
-import { EmptyState, SectionHeader, Tag, TopBar, Verified } from '../../components/doctor/Primitives';
-import { EDUCATION, EXPERIENCE } from '../../data/doctorData';
-import { stageTone } from '../../data/hospitalData';
+import { JOB_STAGE } from '../../lib/careStatus';
+import type { JobStage } from '../../lib/clinicTypes';
+import { NEXT_STAGE } from '../../lib/selfRules';
 
+const WORDS: Partial<Record<JobStage, Pair>> = {
+  Shortlisted: ['You are on our shortlist. We will contact you about the next step.', 'আপনি আমাদের বাছাই তালিকায় আছেন। পরের ধাপ জানানো হবে।'],
+  Offered: ['We would like to offer you this post. The letter will follow.', 'আমরা আপনাকে এই পদে নিতে চাই। চিঠি পাঠানো হবে।'],
+  Hired: ['Welcome to the team.', 'আমাদের দলে স্বাগতম।'],
+  Rejected: ['Thank you for applying. We chose someone else this time.', 'আবেদনের জন্য ধন্যবাদ। এবার আমরা অন্য একজনকে নিয়েছি।'],
+};
+const NOTICE: Record<string, Pair> = { Now: ['Now', 'এখনই'], '30 days': ['After 30 days', '৩০ দিন পরে'], '60 days': ['After 60 days', '৬০ দিন পরে'] };
+
+/** One application: who, what they sent, where it stands, and the next step. */
 const ApplicantProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { applicants, setStage } = useApplicants();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [reporting, setReporting] = useState(false);
-  const applicant = applicants.find((a) => a.id === id);
-  const job = useHospitalJobs().find((j) => j.id === applicant?.jobId);
-
-  if (!applicant) {
-    return (
-      <div className="screen">
-        <TopBar title="Applicant" />
-        <EmptyState icon={<UserX size={26} />} title="Applicant not found" note="This application may have been withdrawn." />
-      </div>
-    );
-  }
-
+  const { t, p, n } = useLang();
+  const { act } = useCare();
+  const x = useHiring().applies.find((a) => a.id === id);
+  const [to, setTo] = useState<JobStage>();
+  const [note, setNote] = useState('');
+  if (!x) return <div className="screen"><TopBar title={t('Applicant', 'আবেদনকারী')} /><EmptyState icon={<UserX size={26} />} title={t('Applicant not found', 'আবেদনকারীকে পাওয়া যায়নি')} note={t('They may have withdrawn.', 'তিনি হয়তো আবেদন তুলে নিয়েছেন।')} /></div>;
+  const d = careDoctor(x.doctorId);
+  const pick = (s: JobStage) => { if (s === 'Interview') navigate(`/hospital/interviews/new?applicant=${x.id}`); else { setTo(s); setNote(p(WORDS[s] ?? ['', ''])); } };
+  const save = async () => { if (to && await act({ type: 'job.stage', id: x.id, stage: to, note })) { toast(p(JOB_STAGE[to].label)); setTo(undefined); } };
+  const facts = [
+    [t('Experience', 'অভিজ্ঞতা'), t(`${x.years} years`, `${n(x.years)} বছর`)], [t('Can start', 'শুরু করতে পারবেন'), p(NOTICE[x.notice] ?? [x.notice, x.notice])],
+    ...(d ? [[t('Specialty', 'বিশেষত্ব'), p(SPECIALTIES[d.specialty])], [t('Degrees', 'ডিগ্রি'), d.degrees], [t('BMDC number, as given', 'বিএমডিসি নম্বর, যেমন দিয়েছেন'), d.bmdc]] : []),
+  ];
   return (
-    <>
-      <div className="screen">
-        <header className="profile-cover">
-          <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Go back">
-            <ChevronLeft size={22} />
-          </button>
-          <button type="button" className="icon-btn" aria-label="More options" onClick={() => setMenuOpen(true)}>
-            <MoreHorizontal size={22} />
-          </button>
-        </header>
-
-        <div className="profile-identity">
-          <span className="profile-photo-wrap">
-            <img className="profile-photo" src={applicant.avatar} alt={applicant.name} width={104} height={104} />
-            <span className="profile-photo-tick"><Verified size={21} /></span>
-          </span>
-          <h1 className="profile-name">{applicant.name}</h1>
-          <p className="profile-line">{applicant.specialty}</p>
-          <p className="profile-line profile-line--dim">
-            <MapPin size={13} aria-hidden="true" /> {applicant.location}
-          </p>
-          <div className="profile-badges">
-            <span className="tag tone-success">
-              <BadgeCheck size={12} aria-hidden="true" /> BMDC {applicant.bmdc}
-            </span>
-            <Tag tone={stageTone[applicant.stage]}>{applicant.stage}</Tag>
-          </div>
-
-          <div className="stat-rail stat-rail--four">
-            {[
-              { v: String(applicant.years), l: 'Years Exp.' },
-              { v: '2', l: 'Affiliations' },
-              { v: '1.2k', l: 'Followers' },
-              { v: '54', l: 'Endorsements' },
-            ].map((s) => (
-              <div key={s.l} className="stat-tile">
-                <span className="stat-tile-value">{s.v}</span>
-                <span className="stat-tile-label">{s.l}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="screen-pad">
-          {job ? (
-            <>
-              <SectionHeader title="Applied for" />
-              <button type="button" className="applied-card" onClick={() => navigate(`/hospital/jobs/${job.id}`)}>
-                <span className="applied-body">
-                  <span className="applied-title">{job.title}</span>
-                  <span className="applied-meta">{job.department} Department, {job.type}</span>
-                  <span className="applied-meta">Applied on {applicant.appliedOn}</span>
-                </span>
-                <Tag tone={stageTone[applicant.stage]}>{applicant.stage}</Tag>
-              </button>
-            </>
-          ) : null}
-
-          <SectionHeader title="About" />
-          <p className="prose">{applicant.about}</p>
-
-          <SectionHeader title="Resume" />
-          <div className="file-row">
-            <span className="file-icon"><FileText size={19} aria-hidden="true" /></span>
-            <span className="file-body">
-              <span className="file-name">{applicant.resume}</span>
-              <span className="file-meta">The file opens here once document storage is connected.</span>
-            </span>
-          </div>
-
-          <SectionHeader title="Experience" />
-          <div className="timeline">
-            {EXPERIENCE.map((e) => <ExperienceRow key={e.role + e.org} item={e} />)}
-          </div>
-
-          <SectionHeader title="Education" />
-          <div className="timeline">
-            {EDUCATION.map((e) => <EducationRow key={e.degree} item={e} />)}
-          </div>
-
-          <SectionHeader title="Actions" />
-          <button type="button" className="settings-row" onClick={() => navigate(`/hospital/interviews/new?applicant=${applicant.id}`)}>
-            <CalendarPlus size={18} aria-hidden="true" />
-            <span>Schedule an interview</span>
-          </button>
-          <button type="button" className="settings-row" onClick={() => navigate(`/hospital/chat/${applicant.id}`)}>
-            <MessageCircle size={18} aria-hidden="true" />
-            <span>Message applicant</span>
-          </button>
-        </div>
+    <div className="screen">
+      <TopBar title={t('Applicant', 'আবেদনকারী')} />
+      <div className="screen-pad work-page">
+        <article className="c-card ref-card">
+          <header><ApplicantFace apply={x} size={56} /><span><strong>{d ? p(d.name) : x.name}</strong>{d ? <small>{p(d.title)}</small> : null}<small><Link to={`/hospital/jobs/${x.jobId}`}>{x.jobTitle}</Link></small></span><StageTag stage={x.stage} /></header>
+          <dl className="fact-list">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <a className="c-btn c-btn--soft" href={`tel:+88${x.phone}`}><Phone size={17} aria-hidden="true" /> {n(x.phone)}</a>
+        </article>
+        {NEXT_STAGE[x.stage].length ? (
+          <section className="c-card c-form">
+            <h2 className="c-h2">{t('Next step', 'পরের ধাপ')}</h2>
+            <div className="doc-actions">{NEXT_STAGE[x.stage].filter((s) => s !== x.stage).map((s) => <button key={s} type="button" className={`c-btn ${s === 'Rejected' ? 'c-btn--quiet' : 'c-btn--soft'}`} aria-pressed={to === s} onClick={() => pick(s)}>{p(JOB_STAGE[s].label)}</button>)}</div>
+            {to ? <><label className="c-field"><span>{t('What the doctor reads', 'ডাক্তার যা পড়বেন')}</span><textarea className="form-input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label><button type="button" className="c-btn c-btn--primary" onClick={save}>{t('Save and tell the doctor', 'রাখুন ও ডাক্তারকে জানান')}</button></> : null}
+          </section>
+        ) : null}
+        {x.interview ? <InterviewCard at={x.interview} /> : null}
+        {x.interview && x.stage === 'Interview' ? <div className="doc-actions"><Link className="c-btn c-btn--soft" to={`/hospital/interviews/new?applicant=${x.id}`}><CalendarPlus size={17} aria-hidden="true" /> {t('Change the time', 'সময় বদলান')}</Link>{x.interview.met ? null : <button type="button" className="c-btn c-btn--quiet" onClick={() => act({ type: 'job.met', id: x.id })}><CheckCircle2 size={17} aria-hidden="true" /> {t('Mark as held', 'হয়ে গেছে')}</button>}</div> : null}
+        <section className="c-card c-form">
+          <h2 className="c-h2">{t('What they sent', 'যা পাঠিয়েছেন')}</h2>
+          {x.note ? <p>{x.note}</p> : null}
+          {x.files.map((f) => <FileView key={f.id} id={f.id} label={f.name} />)}
+          {x.files.length ? null : <p className="c-sub">{t('No CV was added.', 'সিভি যোগ করা হয়নি।')}</p>}
+        </section>
+        <JobTalk apply={x} side="place" />
+        <section className="c-card"><h2 className="c-h2">{t('History', 'আগের ধাপ')}</h2><StageLog apply={x} /></section>
       </div>
-
-      <div className="sticky-actions">
-        <button
-          type="button"
-          className="btn-outline-gray"
-          onClick={() => navigate(`/hospital/chat/${applicant.id}`)}
-        >
-          <MessageCircle size={17} aria-hidden="true" /> Message
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => navigate(`/hospital/applicants/${applicant.id}/status`)}
-        >
-          Update Status
-        </button>
-      </div>
-      {menuOpen && (
-        <OptionSheet
-          title={applicant.name}
-          onClose={() => setMenuOpen(false)}
-          options={[
-            { label: 'Schedule an interview', Icon: CalendarPlus, run: () => navigate(`/hospital/interviews/new?applicant=${applicant.id}`) },
-            applicant.stage === 'Rejected'
-              ? { label: 'Move back to Applied', Icon: Undo2, run: () => { setStage(applicant.id, 'Applied'); toast('Moved to Applied'); } }
-              : { label: 'Mark as not selected', Icon: UserX, danger: true, run: () => { setStage(applicant.id, 'Rejected'); toast('Marked as not selected'); } },
-            { label: 'Report', Icon: Flag, danger: true, run: () => setReporting(true) },
-          ]}
-        />
-      )}
-      {reporting && <ReportFlow doctorName={applicant.name} onClose={() => setReporting(false)} />}
-    </>
+    </div>
   );
 };
 

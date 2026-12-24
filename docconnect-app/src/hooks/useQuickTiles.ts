@@ -1,8 +1,8 @@
 import { useAppState } from '../context/AppStateContext';
 import { useCme, useInvitations, useLocumBoard } from '../context/selectors';
-import { JOBS } from '../data/doctorData';
 import { QUICK_TILES } from '../data/spotlightData';
 import { taka } from '../lib/money';
+import { useOpenJobs } from './useJobs';
 import { payStatus, totalOf } from '../lib/pay';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -11,12 +11,13 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  *  the screen behind it holds. */
 export const useQuickTiles = () => {
   const { state } = useAppState();
+  const jobs = useOpenJobs();
   const { earned, target } = useCme();
   const { requests } = useLocumBoard();
   const { pending } = useInvitations();
   const owed = totalOf(state.pay.filter((r) => payStatus(r) !== 'paid'));
   const notes: Record<string, string> = {
-    jobs: count(JOBS.length, 'open position', 'open positions'),
+    jobs: count(jobs.length, 'open position', 'open positions'),
     locum: count(requests.filter((l) => l.urgent && !l.mine).length, 'urgent request', 'urgent requests'),
     cme: `${earned} of ${target} earned`,
     network: count(pending.length, 'invitation', 'invitations'),

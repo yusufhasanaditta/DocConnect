@@ -1,75 +1,66 @@
 import { useState } from 'react';
-import { Users } from 'lucide-react';
+import { Check, Undo2, Users, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, SearchField, TopBar } from '../../components/doctor/Primitives';
 import HiringBoard from '../../components/hospital/HiringBoard';
-import { ApplicantRow, PipelineBar } from '../../components/hospital/HospitalBits';
-import { useApplicants, useHospitalJobs } from '../../context/selectors';
-import { PIPELINE_STAGES, type Stage } from '../../data/hospitalData';
+import ApplicantCard from '../../components/jobs/ApplicantCard';
+import { PickRow } from '../../components/jobs/JobBits';
+import { useCare } from '../../context/careContext';
+import { useHiring } from '../../hooks/useJobs';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
+import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
+import { JOB_STAGE } from '../../lib/careStatus';
+import type { JobApply, JobStage } from '../../lib/clinicTypes';
+import { NEXT_STAGE, STAGE_ORDER } from '../../lib/selfRules';
 
-/** Hiring pipeline for one job: a board on a desktop, one stage at a time on
- *  a phone. Both change the same saved stages. */
+/** Everyone who applied, for one job or all: a board on a desktop, one stage
+ *  at a time on a phone. The doctor sees each move. */
 const Pipeline = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { t, p, n } = useLang();
+  const { act } = useCare();
   const isDesktop = useIsDesktop();
-  const { applicants, setStage: moveTo } = useApplicants(id);
-  const [stage, setStage] = useState<Stage>('Applied');
+  const { jobs, applies } = useHiring(id);
+  const [stage, setStage] = useState<JobStage | null>(null);
   const [query, setQuery] = useState('');
-  const job = useHospitalJobs().find((j) => j.id === id);
-
-  const found = applicants.filter((a) => `${a.name} ${a.specialty}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const counts = Object.fromEntries(
-    PIPELINE_STAGES.map((s) => [s, applicants.filter((a) => a.stage === s).length])
-  ) as Record<Stage, number>;
-  const results = found.filter((a) => a.stage === stage);
+  const job = jobs.find((j) => j.id === id);
+  const found = applies.filter((a) => `${a.name} ${a.jobTitle}`.toLowerCase().includes(query.trim().toLowerCase()));
   const rejected = found.filter((a) => a.stage === 'Rejected');
-
-  const move = (applicantId: string, to: Stage) => {
-    moveTo(applicantId, to);
-    if (!isDesktop) toast(to === 'Rejected' ? 'Marked as not selected' : `Moved to ${to}`);
+  const shown = found.filter((a) => (stage ? a.stage === stage : a.stage !== 'Rejected'));
+  const move = async (x: JobApply, to: JobStage) => {
+    if (to === 'Interview') { navigate(`/hospital/interviews/new?applicant=${x.id}`); return; }
+    if (await act({ type: 'job.stage', id: x.id, stage: to, note: '' })) toast(`${x.name}: ${p(JOB_STAGE[to].label)}`);
   };
-
   return (
     <div className="screen screen--wide">
-      <TopBar title={job?.title ?? 'Hiring pipeline'} subtitle={`${applicants.length} applicants${job ? `, ${job.department}` : ' across all jobs'}`} />
-
+      <TopBar title={job?.title ?? t('Applicants', 'আবেদনকারী')} subtitle={t(`${applies.length} ${applies.length === 1 ? 'applicant' : 'applicants'}`, `${n(applies.length)} জন আবেদনকারী`)} />
       <div className="screen-pad screen-top">
-        {isDesktop ? null : <PipelineBar counts={counts} active={stage} onPick={setStage} />}
-        <div className="board-search">
-          <SearchField placeholder="Search applicants" value={query} onChange={setQuery} />
-        </div>
-
-        {isDesktop ? <HiringBoard applicants={found} onMove={move} /> : results.length ? (
-          <div className="card-list">
-            {results.map((a) => (
-              <ApplicantRow
-                key={a.id}
-                applicant={a}
-                showStage={false}
-                onOpen={() => navigate(`/hospital/applicants/${a.id}`)}
-                onAdvance={stage === 'Hired' ? undefined : () => move(a.id, PIPELINE_STAGES[PIPELINE_STAGES.indexOf(stage) + 1])}
-                onReject={() => move(a.id, 'Rejected')}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={<Users size={26} />} title={`No one at ${stage}`} note="Applicants move here as you advance them through the pipeline." />
-        )}
-
-        {rejected.length > 0 && (isDesktop || stage === 'Applied') && (
+        <div className="board-search"><SearchField placeholder={t('Search by name', 'নাম দিয়ে খুঁজুন')} value={query} onChange={setQuery} /></div>
+        {isDesktop ? <HiringBoard applies={found} onMove={move} /> : (
           <>
-            <p className="settings-label">Not selected ({rejected.length})</p>
-            <div className="card-list">
-              {rejected.map((a) => (
-                <ApplicantRow key={a.id} applicant={a} onOpen={() => navigate(`/hospital/applicants/${a.id}`)} onRestore={() => move(a.id, 'Applied')} />
-              ))}
-            </div>
+            <div className="job-filters"><PickRow name={t('Stage', 'ধাপ')} all={t('All', 'সব')} value={stage} onChange={setStage} options={STAGE_ORDER.map((s) => [s, JOB_STAGE[s].label, applies.filter((a) => a.stage === s).length])} /></div>
+            {shown.length ? <div className="card-list">{shown.map((a) => {
+              const next = NEXT_STAGE[a.stage].find((s) => s !== a.stage && s !== 'Rejected');
+              return (
+                <ApplicantCard key={a.id} apply={a} stage={!stage}>
+                  {next ? <>
+                    <button type="button" className="invite-btn invite-btn--ghost" onClick={() => move(a, 'Rejected')}><X size={15} aria-hidden="true" /> {t('Not selected', 'নির্বাচিত নন')}</button>
+                    <button type="button" className="invite-btn invite-btn--solid" onClick={() => move(a, next)}><Check size={15} aria-hidden="true" /> {p(JOB_STAGE[next].label)}</button>
+                  </> : null}
+                </ApplicantCard>
+              );
+            })}</div> : <EmptyState icon={<Users size={26} />} title={t('Nobody at this stage', 'এই ধাপে কেউ নেই')} note={t('Doctors show up here as they apply.', 'ডাক্তাররা আবেদন করলে এখানে দেখা যাবে।')} />}
           </>
         )}
+        {rejected.length && !stage ? (
+          <>
+            <p className="settings-label">{p(JOB_STAGE.Rejected.label)} ({n(rejected.length)})</p>
+            <div className="card-list">{rejected.map((a) => <ApplicantCard key={a.id} apply={a}><button type="button" className="invite-btn invite-btn--ghost" onClick={() => move(a, 'Shortlisted')}><Undo2 size={15} aria-hidden="true" /> {t('Shortlist again', 'আবার বাছাই করুন')}</button></ApplicantCard>)}</div>
+          </>
+        ) : null}
       </div>
     </div>
   );

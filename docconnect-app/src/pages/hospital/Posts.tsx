@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { BarChart2, Heart, MessageSquare, MoreHorizontal, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, EmptyState, FilterChips, TopBar, Verified } from '../../components/doctor/Primitives';
 import CommentSheet from '../../components/doctor/CommentSheet';
@@ -46,7 +46,7 @@ const Posts = () => {
   return (
     <>
       <div className="screen screen--wide">
-        <TopBar title="Hospital Posts" subtitle={`${posts.filter((p) => p.state === 'Published').length} published`} />
+        <TopBar title="Hospital Posts" subtitle={`${posts.filter((p) => p.state === 'Published').length} published`} right={<button type="button" className="icon-btn" aria-label="Insights of every post" onClick={() => navigate('/hospital/analytics?show=posts')}><BarChart2 size={19} /></button>} />
 
         <div className="screen-pad screen-top">
           <FilterChips options={STATES} active={filter} onChange={setFilter} allLabel={`All (${posts.length})`} />
@@ -81,6 +81,7 @@ const Posts = () => {
                         <span className="fb-action"><Heart size={17} aria-hidden="true" /> {p.likes}<span className="sr-only"> likes</span></span>
                         <CommentCount post={p} onOpen={() => setTalking(p)} />
                         <button type="button" className="fb-action" onClick={() => edit(p)}>Edit</button>
+                        <button type="button" className="fb-action" onClick={() => navigate(`/hospital/posts/${p.id}/insights`)}><BarChart2 size={17} aria-hidden="true" /> Insights</button>
                       </>
                     ) : (
                       <>

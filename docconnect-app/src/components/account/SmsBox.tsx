@@ -35,7 +35,7 @@ const SmsBox = () => {
       <div className="c-pills" role="group" aria-label={t('Show', 'দেখান')}>{names.map((name, i) => <button key={name} type="button" className={`c-pill${only === i ? ' is-on' : ''}`} aria-pressed={only === i} onClick={() => setOnly(i)}>{name}</button>)}</div>
       {rows.length ? (
         <ul className="c-list" style={{ listStyle: 'none' }}>{rows.map((x) => (
-          <li key={x.id} className="c-card sms-row">
+          <li key={x.id} id={x.id} className="c-card sms-row">
             <header><strong>{n(x.to)}</strong><SmsStatus status={x.status} /></header>
             <p className="c-body">{open[x.id] ?? x.text}</p>
             <small className="c-sub">{x.by}, {ago(x.at, Math.max(now, x.at))}{x.tries > 1 ? `, ${t(`${x.tries} tries`, `${n(x.tries)} বার চেষ্টা`)}` : ''}{x.error ? `, ${x.error === 'limit' ? t('the free limit is used up', 'ফ্রি সীমা শেষ') : x.error}` : ''}</small>

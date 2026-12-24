@@ -3,7 +3,7 @@ import { Bookmark } from 'lucide-react';
 import { EmptyState, FilterChips, TopBar } from '../../components/doctor/Primitives';
 import { JobCard } from '../../components/doctor/Cards';
 import PostCard from '../../components/doctor/PostCard';
-import { JOBS } from '../../data/doctorData';
+import { useCare } from '../../context/careContext';
 import { useAppState } from '../../context/AppStateContext';
 import { useFeed } from '../../context/selectors';
 
@@ -15,7 +15,7 @@ const Saved = () => {
 
   const { state } = useAppState();
   const posts = useFeed('doctor').filter((p) => state.savedPosts.includes(p.id));
-  const jobs = JOBS.filter((j) => state.savedJobs.includes(j.id));
+  const jobs = useCare().view.jobs.filter((j) => state.savedJobs.includes(j.id));
   const showPosts = filter === null || filter === 'Posts';
   const showJobs = filter === null || filter === 'Jobs';
   const empty = (!showPosts || !posts.length) && (!showJobs || !jobs.length);

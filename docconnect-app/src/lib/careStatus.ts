@@ -1,3 +1,4 @@
+import type { JobPost, JobStage } from './clinicTypes.ts';
 import { AREAS, type CareDoctor, type Pair } from '../data/careData.ts';
 import type { DoctorStatus, EmergencyState, Presence, ReferralStep, SafetyAlert, Urgency, Visit, VisitStatus } from './careTypes.ts';
 import { roadKm, travelMinutes, type Spot } from './geo.ts';
@@ -52,3 +53,16 @@ export const trackVisit = (visit: Visit, chamber: Spot & { step: number }, p: Pr
 };
 
 export const areaName = (d: { area: keyof typeof AREAS }): Pair => AREAS[d.area].name;
+export const JOB_STAGE: Record<JobStage, { label: Pair; tone: string }> = {
+  Applied: { label: ['Applied', 'আবেদন করা'], tone: 'info' },
+  Shortlisted: { label: ['Shortlisted', 'বাছাই তালিকায়'], tone: 'warning' },
+  Interview: { label: ['Interview', 'সাক্ষাৎকার'], tone: 'accent' },
+  Offered: { label: ['Offered', 'প্রস্তাব দেওয়া'], tone: 'info' },
+  Hired: { label: ['Hired', 'নিয়োগ হয়েছে'], tone: 'success' },
+  Rejected: { label: ['Not selected', 'নির্বাচিত নন'], tone: 'danger' },
+  Withdrawn: { label: ['Withdrawn', 'তুলে নেওয়া'], tone: 'muted' },
+};
+export const JOB_TYPE: Record<JobPost['type'], Pair> = { 'Full-time': ['Full-time', 'পূর্ণকালীন'], 'Part-time': ['Part-time', 'খণ্ডকালীন'], Locum: ['Locum', 'লোকাম'] };
+export const JOB_STATE: Record<JobPost['state'], { label: Pair; tone: string }> = {
+  Active: { label: ['Open', 'খোলা'], tone: 'success' }, Draft: { label: ['Draft', 'খসড়া'], tone: 'muted' }, Closed: { label: ['Closed', 'বন্ধ'], tone: 'danger' },
+};

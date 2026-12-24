@@ -55,7 +55,7 @@ const TICK_MS = 6_000;
 
 /** Private health records. They pass between open tabs but are never written
  *  to disk, so closing the last tab clears them. */
-const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads', 'accounts', 'sms', 'links', 'vitalLogs', 'purchases', 'holds', 'pastStays', 'workers', 'closings', 'tokens', 'drafts', 'safetyPlans', 'vaccines', 'questions', 'shares', 'applies'] as const satisfies (keyof CareState)[];
+const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads', 'accounts', 'sms', 'links', 'vitalLogs', 'purchases', 'holds', 'pastStays', 'workers', 'closings', 'tokens', 'drafts', 'safetyPlans', 'vaccines', 'questions', 'shares', 'jobs', 'applies'] as const satisfies (keyof CareState)[];
 
 const readLocal = (): CareState => {
   const now = Date.now();

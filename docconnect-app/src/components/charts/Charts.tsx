@@ -12,11 +12,13 @@ const TOP = 12;
 const FOOT = 24;
 
 /** Round steps, so the axis reads 0, 50, 100 and not 0, 47, 94. */
-const scale = (low: number, high: number) => {
+const scale = (low: number, high: number, whole = false) => {
   const span = high - low || Math.abs(high) || 1;
   const raw = span / 4;
   const unit = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((x) => x * unit).find((x) => x >= raw)!;
+  const fit = [1, 2, 2.5, 5, 10].map((x) => x * unit).find((x) => x >= raw)!;
+  // Half a patient is not a thing, so counts step by whole numbers.
+  const step = whole ? Math.max(1, Math.ceil(fit)) : fit;
   const from = Math.floor(low / step) * step;
   const ticks: number[] = [];
   for (let v = from; v < high + step * 0.999 || ticks.length < 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
@@ -109,7 +111,9 @@ export const LineChart = (f: Frame & { /** Starts at zero unless the values, lik
 /** Amounts side by side. More than one series stacks. */
 export const BarChart = (f: Frame) => {
   const totals = f.labels.map((_, i) => f.series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0));
-  const ticks = scale(0, Math.max(1, ...totals));
+  const ticks = scale(0, Math.max(1, ...totals), totals.every(Number.isInteger));
+  const { t } = useLang();
+  if (!totals.some(Boolean)) return <figure className="viz"><figcaption className="viz-head"><h3>{f.title}</h3></figcaption><p className="c-sub">{t('Nothing in this time.', 'এই সময়ে কিছু নেই।')}</p></figure>;
   const slot = (plot: number) => plot / f.labels.length;
   return (
     <Plot {...f} ticks={ticks} at={(i, plot) => slot(plot) * (i + 0.5)}>

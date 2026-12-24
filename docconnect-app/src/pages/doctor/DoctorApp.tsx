@@ -17,7 +17,6 @@ import DoctorProfile from './DoctorProfile';
 import Jobs from './Jobs';
 import JobDetail from './JobDetail';
 import ApplyJob from './ApplyJob';
-import ApplicationSubmitted from './ApplicationSubmitted';
 import MyApplications from './MyApplications';
 import ApplicationDetail from './ApplicationDetail';
 import MyProfile from './MyProfile';
@@ -53,7 +52,8 @@ import Safety from './Safety';
 import CareProvider from '../../context/CareProvider';
 import PresenceSync from '../../components/care/PresenceSync';
 import NotFound from '../NotFound';
-import { DOCTORS, JOBS } from '../../data/doctorData';
+import { useOpenJobs } from '../../hooks/useJobs';
+import { DOCTORS } from '../../data/doctorData';
 
 /** Screens that pin their own bar to the bottom edge — a chat composer, a
  *  wizard footer, or an action bar like Connect / Follow / Apply. Stacking the
@@ -66,7 +66,6 @@ import { DOCTORS, JOBS } from '../../data/doctorData';
 const OWN_BOTTOM_BAR = [
   /^\/app\/chat\/[^/]+$/,
   /^\/app\/create$/,
-  /^\/app\/submitted$/,
   /^\/app\/story\/new$/,
   /^\/app\/profile\/edit$/,
   /^\/app\/settings\/password$/,
@@ -84,15 +83,14 @@ const COMMANDS = [
   { id: 'create', label: 'Create a post', note: 'Action', to: '/app/create' },
   { id: 'help', label: 'Help center', note: 'Page', to: '/app/help' },
   ...DOCTORS.map((d) => ({ id: d.id, label: d.name, note: d.specialty, to: `/app/doctor/${d.id}` })),
-  ...JOBS.map((j) => ({ id: j.id, label: j.title, note: `Job at ${j.hospital}`, to: `/app/jobs/${j.id}` })),
 ];
 
-const DoctorApp = () => (
-  <CareProvider side="doctor">
-  <PresenceSync />
+const Shell = () => {
+  const jobs = useOpenJobs();
+  return (
   <AppShell
     nav={DOCTOR_NAV}
-    commands={COMMANDS}
+    commands={[...COMMANDS, ...jobs.map((j) => ({ id: j.id, label: j.title, note: `Job at ${j.place}`, to: `/app/jobs/${j.id}` }))]}
     ownBottomBar={OWN_BOTTOM_BAR}
     sidebar={(openSearch) => <DoctorSidebar onSearch={openSearch} />}
     tabBar={(openSearch) => <TabBar onSearch={openSearch} />}
@@ -113,7 +111,7 @@ const DoctorApp = () => (
       <Route path="jobs" element={<Jobs />} />
       <Route path="jobs/:id" element={<JobDetail />} />
       <Route path="jobs/:id/apply" element={<ApplyJob />} />
-      <Route path="submitted" element={<ApplicationSubmitted />} />
+      <Route path="submitted" element={<Navigate to="/app/applications" replace />} />
       <Route path="applications" element={<MyApplications />} />
       <Route path="applications/:id" element={<ApplicationDetail />} />
       <Route path="profile" element={<MyProfile />} />
@@ -133,6 +131,7 @@ const DoctorApp = () => (
       <Route path="hospital/:id" element={<HospitalProfile />} />
       <Route path="story/new" element={<StoryComposer />} />
       <Route path="help" element={<HelpCenter />} />
+      <Route path="insights" element={<PostInsights />} />
       <Route path="posts/:id/insights" element={<PostInsights />} />
       <Route path="patients" element={<Patients />} />
       <Route path="patients/:id" element={<PatientPage />} />
@@ -149,7 +148,9 @@ const DoctorApp = () => (
       <Route path="*" element={<NotFound home="/app" />} />
     </Routes>
   </AppShell>
-  </CareProvider>
-);
+  );
+};
+
+const DoctorApp = () => <CareProvider side="doctor"><PresenceSync /><Shell /></CareProvider>;
 
 export default DoctorApp;

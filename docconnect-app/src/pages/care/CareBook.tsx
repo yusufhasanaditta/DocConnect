@@ -11,6 +11,8 @@ import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
 import { BOOKING_DAYS, dhakaDate, freeSlots, nextFree, plusDays } from '../../lib/careSlots';
 import type { VisitMode } from '../../lib/careTypes';
+import type { VisitReason } from '../../lib/clinicTypes';
+import { feeFor } from '../../lib/lineRules';
 import { kmLabel, roadKm } from '../../lib/geo';
 import NotFound from '../NotFound';
 
@@ -32,6 +34,7 @@ const CareBook = () => {
   const chamber = (mode === 'chamber' && chambers.find((c) => c.id === chamberId)) || chambers[0];
   const [pickedDate, setDate] = useState('');
   const [pickedTime, setTime] = useState('');
+  const [reason, setReason] = useState<VisitReason>('new');
   const [busy, setBusy] = useState(false);
 
   const days = useMemo(() => (chamber ? Array.from({ length: BOOKING_DAYS }, (_, i) => {
@@ -45,7 +48,9 @@ const CareBook = () => {
   const slots = days.find((d) => d.date === date)?.slots ?? [];
   // A time someone else takes while this screen is open stops being chosen.
   const chosen = slots.includes(pickedTime) ? pickedTime : pickedDate || pickedTime ? '' : soonest?.time ?? '';
-  const fee = mode === 'video' ? doctor.videoFee! : chamber?.fee ?? doctor.fee;
+  // Coming back or showing reports is only offered to someone this doctor has seen.
+  const knows = view.visits.some((v) => v.doctorId === doctor.id && v.status === 'done' && v.patientId === view.me.id);
+  const fee = mode === 'video' ? doctor.videoFee! : chamber ? feeFor(chamber, reason) : doctor.fee;
   const referral = view.referrals.find((r) => r.toId === doctor.id && ['sent', 'accepted'].includes(r.steps.at(-1)!.step))?.code;
   const family = view.persons.filter((x) => x.ownerId === view.me.id && x.relation !== 'self');
   const onLeave = view.presence[doctor.id].status === 'leave';
@@ -53,7 +58,7 @@ const CareBook = () => {
   const confirm = async () => {
     if (!signedIn) { navigate('/care/me'); return; }
     setBusy(true);
-    const next = await act({ type: 'visit.book', doctorId: doctor.id, date, time: chosen, mode, referral, chamberId: chamber?.id, personId });
+    const next = await act({ type: 'visit.book', doctorId: doctor.id, date, time: chosen, mode, referral, chamberId: chamber?.id, personId, reason });
     setBusy(false);
     const visit = next?.visits.find((v) => v.doctorId === doctor.id && v.date === date && v.time === chosen && v.status === 'booked');
     if (visit) navigate(`/care/visits/${visit.id}?new=1`, { replace: true });
@@ -105,6 +110,15 @@ const CareBook = () => {
             {chambers.map((c) => option('chamber', c.id, MapPin, p(chamberName(c)), `${n(kmLabel(roadKm(here, c)))} ${t('km', 'কিমি')}, ${time(c.start)} ${t('to', 'থেকে')} ${time(c.end)}`, c.fee))}
             {doctor.videoFee ? option('video', '', Video, t('By video', 'ভিডিওতে'), t('From home, no travel', 'বাসা থেকে, যাতায়াত ছাড়া'), doctor.videoFee) : null}
           </fieldset>
+
+          {knows ? (
+            <fieldset className="rides">
+              <legend className="c-h2">{t('What for?', 'কেন যাবেন?')}</legend>
+              <div className="pick-grid">
+                {([['new', t('A new problem', 'নতুন সমস্যা')], ['follow', t('Follow-up', 'ফলো-আপ')], ['report', t('Show a report', 'রিপোর্ট দেখানো')]] as const).map(([id, label]) => <label key={id} className="pick"><input type="radio" name="reason" className="sr-only" checked={reason === id} onChange={() => setReason(id)} />{label}{mode === 'chamber' && chamber ? <small>{money(feeFor(chamber, id))}</small> : null}</label>)}
+              </div>
+            </fieldset>
+          ) : null}
 
           {family.length ? (
             <fieldset className="rides">

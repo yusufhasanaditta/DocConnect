@@ -47,7 +47,7 @@ const Pharmacy = () => {
             const next = o.mode === 'pickup' && o.status === 'packed' ? (['delivered', t('Handed over, cash taken', 'দেওয়া হয়েছে, টাকা নেওয়া')] as [OrderStatus, string]) : step[o.status];
             const rx = view.rxs.find((r) => r.id === o.rxId);
             return (
-              <li key={o.id}>
+              <li key={o.id} id={o.id}>
                 <div className="grow"><strong>{o.patientName}</strong><small>{o.mode === 'pickup' ? t('Collects at the counter', 'কাউন্টার থেকে নেবেন') : o.address}, {n(o.phone)}</small><small>{rx?.items.map((i) => `${drugName(itemDrug(i)!)} × ${n(quantityOf(i))}`).join(', ')}</small></div>
                 <Chip tone={ORDER_STATUS[o.status].tone} label={p(ORDER_STATUS[o.status].label)} /><span className="sum">{money(o.total)}</span>
                 {next ? <button type="button" className="c-btn c-btn--primary" onClick={() => act({ type: 'order.step', id: o.id, status: next[0] })}>{next[1]}</button> : null}

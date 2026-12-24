@@ -1,5 +1,6 @@
 import { testOf } from '../../lib/labRules';
 import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Flag, ScanLine, Search, Tag } from 'lucide-react';
 import { Chip } from '../../components/care/CareBits';
 import Sheet from '../../components/doctor/Sheet';
@@ -33,7 +34,10 @@ const Lab = () => {
   const { t, p, n, ago } = useLang();
   const { view, act, org, can, post, today } = useOps();
   const now = useNow();
-  const [tab, setTab] = useState<LabStatus | 'tests' | 'supplies' | 'tokens'>(post.job === 'pathologist' ? 'entered' : 'ordered');
+  // A notice links to one test, so open the stage it is in.
+  const { hash } = useLocation();
+  const linked = view.labs.find((l) => l.id === hash.slice(1));
+  const [tab, setTab] = useState<LabStatus | 'tests' | 'supplies' | 'tokens'>(linked?.status ?? post.job === 'pathologist' ? 'entered' : 'ordered');
   const [query, setQuery] = useState('');
   const [entering, setEntering] = useState<LabJob>();
   const [reading, setReading] = useState('');
@@ -72,7 +76,7 @@ const Lab = () => {
       {!q && !STAGES.includes(tab as LabStatus) ? null : list.length ? (
         <ul className="ops-list">
           {list.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} id={l.id}>
               <div className="grow"><strong>{l.patientName}</strong><small>{p(testOf(l).name)}, {l.code}, {ago(l.readyAt || l.at, Math.max(now, l.readyAt || l.at))}</small><small>{p(careDoctor(l.doctorId)?.name ?? [t('Asked at the desk', 'ডেস্ক থেকে'), t('Asked at the desk', 'ডেস্ক থেকে')])}{l.status === 'ordered' && l.note ? `. ${t('New sample', 'নতুন নমুনা')}: ${l.note}` : l.status === 'collected' && l.note ? `. ${t('Check again', 'আবার দেখুন')}: ${l.note}` : ''}</small></div>
               {isFirst(l) && l.status !== 'ready' ? <Chip tone="full" label={t('Urgent', 'জরুরি')} /> : l.status !== 'ready' && dueAt(l) < now ? <Chip tone="busy" label={t('Late', 'দেরি')} /> : null}
               {l.fileId ? <Chip tone="video" label={t('File', 'ফাইল')} /> : null}

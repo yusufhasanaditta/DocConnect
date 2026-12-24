@@ -9,6 +9,7 @@ import AuditLog from './AuditLog';
 import Billing from './Billing';
 import FrontDesk from './FrontDesk';
 import Lab from './Lab';
+import News from './News';
 import Overview from './Overview';
 import People from './People';
 import Pharmacy from './Pharmacy';
@@ -33,6 +34,7 @@ const OpsRoutes = () => {
   return (
     <Routes>
       {pagesFor(post, org).map(({ path }) => { const Page = PAGES[path]; return path ? <Route key={path} path={path} element={<Page />} /> : <Route key="index" index element={<Page />} />; })}
+      <Route path="news" element={<News />} />
       <Route path="*" element={<Navigate to={base} replace />} />
     </Routes>
   );

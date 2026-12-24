@@ -4,16 +4,18 @@ import Sidebar from '../shared/Sidebar';
 import { Avatar } from '../doctor/Primitives';
 import { useHospital, useInbox } from '../../context/selectors';
 import { HOSPITAL_NAV } from './hospitalNav';
+import { useWorkNotices } from '../../hooks/useWorkNotices';
 
 const HospitalSidebar = ({ onSearch }: { onSearch: () => void }) => {
   const navigate = useNavigate();
   const hospital = useHospital();
-  const { unreadConversations, unreadNotifications } = useInbox('hospital');
+  const { unreadConversations } = useInbox('hospital');
+  const { unread } = useWorkNotices('hospital');
 
   return (
     <Sidebar
       groups={HOSPITAL_NAV}
-      badges={{ '/hospital/messages': unreadConversations, '/hospital/notifications': unreadNotifications }}
+      badges={{ '/hospital/messages': unreadConversations, '/hospital/notifications': unread }}
       onSearch={onSearch}
       action={
         <button type="button" className="btn-primary side-action" title="Post a job" onClick={() => navigate('/hospital/jobs/new')}>

@@ -1,17 +1,17 @@
 import { careDoctor } from '../data/careData.ts';
 import { drugOf } from '../data/drugs.ts';
 import { labTest } from '../data/labTests.ts';
-import { amount, count, dateOf, fail, maybe, newCode, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
+import { amount, clockOf, count, dateOf, fail, maybe, newCode, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
 import { dhakaDate, plusDays } from './careSlots.ts';
 import type { Actor, CareState } from './careTypes.ts';
 import { byId, doctorOnly, need, ofOrg, patientOnly, postOf, put, type Do } from './clinicCore.ts';
-import type { JobApply, JobStage, RxItem, ShareItem } from './clinicTypes.ts';
+import type { JobApply, JobPost, JobStage, RxItem, ShareItem } from './clinicTypes.ts';
 
 /** What a person keeps for themselves: a doctor's own ways of working, a
  *  patient's own lists, and job applications between the two sides. */
 export type SelfAction =
   | 'pin.set' | 'pin.drop' | 'kit.save' | 'kit.drop' | 'form.set' | 'draft.save' | 'safety.set' | 'safety.sos' | 'safety.over' | 'vaccine.save' | 'vaccine.drop'
-  | 'question.save' | 'question.drop' | 'share.make' | 'share.end' | 'job.apply' | 'job.withdraw' | 'job.stage' | 'job.say' | 'worker.save' | 'worker.mark' | 'org.leave';
+  | 'question.save' | 'question.drop' | 'share.make' | 'share.end' | 'job.save' | 'job.drop' | 'job.met' | 'job.apply' | 'job.withdraw' | 'job.stage' | 'job.say' | 'worker.save' | 'worker.mark' | 'org.leave';
 
 /** One prescription line, checked. Nobody's dose is guessed: none at all needs
  *  a word on when to take it. */
@@ -27,7 +27,9 @@ const mine = <T extends { id: string; ownerId: string }>(list: T[], id: unknown,
 const personOf = (s: CareState, v: unknown, me: Actor) => { const id = maybe(v, 80); return !id || s.persons.some((p) => p.id === id && p.ownerId === me.id) ? id : fail('not_found'); };
 const SHARES: ShareItem[] = ['card', 'medicines', 'reports', 'visits'];
 
-const NEXT: Record<JobStage, JobStage[]> = { Applied: ['Shortlisted', 'Interview', 'Rejected'], Shortlisted: ['Interview', 'Offered', 'Rejected'], Interview: ['Interview', 'Offered', 'Rejected'], Offered: ['Hired', 'Rejected'], Hired: [], Rejected: ['Shortlisted'], Withdrawn: [] };
+/** Where an application can go from each stage. */
+export const STAGE_ORDER: JobStage[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired'];
+export const NEXT_STAGE: Record<JobStage, JobStage[]> = { Applied: ['Shortlisted', 'Interview', 'Rejected'], Shortlisted: ['Interview', 'Offered', 'Rejected'], Interview: ['Interview', 'Offered', 'Rejected'], Offered: ['Hired', 'Rejected'], Hired: [], Rejected: ['Shortlisted'], Withdrawn: [] };
 const staged = (x: JobApply, stage: JobStage, note: string, by: string, c: Clock): JobApply => ({ ...x, stage, log: [...x.log, { stage, note, by, at: c.now }] });
 /** The hospital side of an application: whoever may change its settings. */
 const hiring = (s: CareState, me: Actor, x: JobApply) => { const at = need(s, me, 'setup'); if (at.org.id !== x.orgId) fail('not_found'); return at; };
@@ -102,13 +104,39 @@ export const SELF: { [T in SelfAction]: Do<T> } = {
   },
   'share.end': (s, a, me, c) => ({ shares: put(s.shares, { ...mine(s.shares, a.id, me), until: c.now }) }),
 
+  'job.save': (s, { job: j }, me, c) => {
+    const { org } = need(s, me, 'setup');
+    const old = j.id ? ofOrg(s.jobs, j.id, org.id) : undefined;
+    if (!old && s.jobs.filter((x) => x.orgId === org.id).length >= 200) fail('too_many');
+    const next: JobPost = {
+      id: old?.id ?? c.id(), orgId: org.id, place: org.name, at: old?.at ?? c.now,
+      title: text(j.title, 120), department: text(j.department, 60), type: oneOf(j.type, ['Full-time', 'Part-time', 'Locum'] as const), location: text(j.location, 80),
+      state: oneOf(j.state, ['Active', 'Draft', 'Closed'] as const), deadline: j.deadline ? dateOf(j.deadline) : '', experience: maybe(j.experience, 60), qualification: maybe(j.qualification, 120),
+      vacancies: count(j.vacancies, 500) || fail('invalid'), salary: maybe(j.salary, 80), overview: maybe(j.overview, 2000),
+      requirements: some(j.requirements, 20, (x) => text(x, 200)), responsibilities: some(j.responsibilities, 20, (x) => text(x, 200)),
+    };
+    return [{ jobs: old ? put(s.jobs, next) : [next, ...s.jobs] }, org.id, `Job: ${next.title}, ${next.state}`];
+  },
+  /** A job somebody applied for is closed, not deleted: the doctor still needs its record. */
+  'job.drop': (s, a, me) => {
+    const { org } = need(s, me, 'setup');
+    const x = ofOrg(s.jobs, a.id, org.id);
+    if (s.applies.some((y) => y.jobId === x.id)) fail('forbidden');
+    return [{ jobs: s.jobs.filter((y) => y !== x) }, org.id, `Job deleted: ${x.title}`];
+  },
+  'job.met': (s, a, me) => {
+    const x = byId(s.applies, a.id);
+    const { org } = hiring(s, me, x);
+    if (!x.interview) fail('invalid');
+    return [{ applies: put(s.applies, { ...x, interview: { ...x.interview!, met: true } }) }, org.id, `${x.name}, interview held`];
+  },
   'job.apply': (s, a, me, c) => {
     doctorOnly(me);
-    const jobId = text(a.jobId, 80);
-    const last = s.applies.find((x) => x.jobId === jobId && x.doctorId === me.id && x.stage !== 'Withdrawn');
-    if (last) fail('already_booked');
-    const fileId = a.fileId ? mine(s.uploads, a.fileId, me).id : '';
-    const base = { id: c.id(), jobId, jobTitle: text(a.jobTitle, 120), orgId: maybe(a.orgId, 80), place: text(a.place, 120), doctorId: me.id, name: me.name, note: maybe(a.note, 3000), fileId, stage: 'Applied' as const, log: [], says: [], at: c.now };
+    const job = byId(s.jobs, a.jobId);
+    if (job.state !== 'Active' || (job.deadline && job.deadline < dhakaDate(c.now))) fail('not_found');
+    if (s.applies.some((x) => x.jobId === job.id && x.doctorId === me.id && x.stage !== 'Withdrawn')) fail('already_booked');
+    const files = some(a.files, 6, (x) => { const f = x as JobApply['files'][number]; return { id: mine(s.uploads, f?.id, me).id, name: text(f.name, 120) }; });
+    const base = { id: c.id(), jobId: job.id, jobTitle: job.title, orgId: job.orgId, place: job.place, doctorId: me.id, name: me.name, note: maybe(a.note, 3000), files, phone: phoneOf(a.phone), years: count(a.years, 70), notice: maybe(a.notice, 40), stage: 'Applied' as const, log: [], says: [], at: c.now };
     return { applies: [staged(base, 'Applied', '', me.name, c), ...s.applies] };
   },
   'job.withdraw': (s, a, me, c) => {
@@ -120,10 +148,10 @@ export const SELF: { [T in SelfAction]: Do<T> } = {
     const x = byId(s.applies, a.id);
     const { org } = hiring(s, me, x);
     const stage = oneOf(a.stage, ['Shortlisted', 'Interview', 'Offered', 'Hired', 'Rejected'] as const);
-    if (!NEXT[x.stage].includes(stage)) fail('invalid');
+    if (!NEXT_STAGE[x.stage].includes(stage)) fail('invalid');
     const i = a.interview;
     if (stage === 'Interview' && !i) fail('invalid');
-    const interview = i ? { date: dateOf(i.date), time: text(i.time, 5), place: text(i.place, 160), note: maybe(i.note, 300) } : x.interview;
+    const interview = i ? { date: dateOf(i.date), time: clockOf(i.time), place: text(i.place, 200), note: maybe(i.note, 400), online: i.online === true, minutes: count(i.minutes ?? 30, 240), panel: some(i.panel ?? [], 10, (n) => text(n, 80)) } : x.interview;
     if (i && interview!.date < dhakaDate(c.now)) fail('invalid');
     return [{ applies: put(s.applies, { ...staged(x, stage, maybe(a.note, 500), me.name, c), interview }) }, org.id, `${x.name}, ${x.jobTitle}: ${stage}`];
   },

@@ -1,6 +1,7 @@
 import { Award, Briefcase, CalendarDays, Camera, ChevronLeft, ChevronRight, Eye, Pencil, Users } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SectionHeader, Verified } from '../../components/doctor/Primitives';
+import SitsAt from '../../components/practice/SitsAt';
 import PostCard from '../../components/doctor/PostCard';
 import StatusCards from '../../components/doctor/StatusCards';
 import OverviewSection from '../../components/doctor/profile/OverviewSection';
@@ -90,7 +91,7 @@ const ProfilePage = ({ onPreview }: { onPreview: () => void }) => {
         <p className="profile-line">{me.degrees} &middot; {me.title}</p>
         <p className="profile-line profile-line--dim">BMDC Reg. No. {me.bmdc}</p>
         <div className="profile-badges">
-          <span className="tag tone-success">Verified by BMDC</span>
+          <span className="tag tone-muted">BMDC number given</span>
           <span className="tag tone-muted">{me.location}</span>
         </div>
 
@@ -114,6 +115,7 @@ const ProfilePage = ({ onPreview }: { onPreview: () => void }) => {
       <JumpRail sections={SECTIONS} active={active} onJump={jump} />
 
       <div className="screen-pad">
+        <SitsAt doctorId={me.id} />
         <OverviewSection />
         <CareerSections />
 

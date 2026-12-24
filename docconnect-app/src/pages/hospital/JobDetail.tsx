@@ -1,158 +1,47 @@
-import {
-  Building2, CircleDollarSign, GraduationCap, MapPin, Pencil, Share2, TrendingUp, Users,
-} from 'lucide-react';
+import { Building2, MapPin, Pencil, Share2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Avatar, EmptyState, SectionHeader, Tag, TopBar, Verified } from '../../components/doctor/Primitives';
-import { useHospital, useHospitalJobs } from '../../context/selectors';
+import { EmptyState, Tag, TopBar } from '../../components/doctor/Primitives';
+import { DepartmentMark } from '../../components/hospital/HospitalBits';
+import ApplicantCard from '../../components/jobs/ApplicantCard';
+import { DaysLeft } from '../../components/jobs/JobBits';
+import JobFacts from '../../components/jobs/JobFacts';
+import { useHiring } from '../../hooks/useJobs';
+import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
+import { JOB_STAGE, JOB_STATE } from '../../lib/careStatus';
+import { STAGE_ORDER } from '../../lib/selfRules';
 import { shareLink } from '../../lib/share';
-import { applicantsFor } from '../../data/hospitalData';
 
 const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const hospital = useHospital();
-  const job = useHospitalJobs().find((j) => j.id === id);
-
-  const share = async () => {
-    const message = await shareLink(job?.title ?? 'Job', `/hospital/jobs/${id}`);
-    if (message) toast(message);
-  };
-
-  if (!job) {
-    return (
-      <div className="screen">
-        <TopBar title="Job" />
-        <EmptyState icon={<Building2 size={26} />} title="Job not found" note="This posting may have been removed." />
-      </div>
-    );
-  }
-
-  const specs = [
-    { Icon: Building2, label: 'Employment Type', value: job.type },
-    { Icon: TrendingUp, label: 'Experience', value: job.experience },
-    { Icon: GraduationCap, label: 'Qualification', value: job.qualification },
-    { Icon: Users, label: 'Vacancies', value: String(job.vacancies) },
-    { Icon: CircleDollarSign, label: 'Salary', value: job.salary },
-    { Icon: MapPin, label: 'Location', value: job.location },
-  ];
-
-  const applicants = applicantsFor(job.id);
-
+  const { t, p, n } = useLang();
+  const { jobs, applies } = useHiring(id);
+  const job = jobs.find((j) => j.id === id);
+  if (!job) return <div className="screen"><TopBar title={t('Job', 'চাকরি')} /><EmptyState icon={<Building2 size={26} />} title={t('Job not found', 'চাকরিটি পাওয়া যায়নি')} note={t('It may have been deleted.', 'এটি হয়তো মুছে ফেলা হয়েছে।')} /></div>;
+  // Doctors open their own address for a job, so that is the one to share.
+  const share = async () => { const message = await shareLink(job.title, `/app/jobs/${job.id}`); if (message) toast(message); };
   return (
     <>
       <div className="screen">
-        <TopBar
-          title="Job Details"
-          right={
-            <>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Edit job"
-                onClick={() => navigate(`/hospital/jobs/${job.id}/edit`)}
-              >
-                <Pencil size={18} />
-              </button>
-              <button type="button" className="icon-btn" aria-label="Share job" onClick={share}>
-                <Share2 size={18} />
-              </button>
-            </>
-          }
-        />
-
+        <TopBar title={t('Job', 'চাকরি')} right={<>
+          <button type="button" className="icon-btn" aria-label={t('Edit job', 'চাকরি বদলান')} onClick={() => navigate(`/hospital/jobs/${job.id}/edit`)}><Pencil size={18} /></button>
+          {job.state === 'Active' ? <button type="button" className="icon-btn" aria-label={t('Share job', 'শেয়ার করুন')} onClick={share}><Share2 size={18} /></button> : null}
+        </>} />
         <div className="detail-hero">
-          <Avatar src={hospital.logo} name={hospital.name} size={52} hospital />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 className="detail-title">{job.title}</h2>
-            <p className="detail-sub">
-              {job.department} Department
-              <Verified size={14} />
-            </p>
-            <p className="detail-meta">
-              <MapPin size={13} aria-hidden="true" /> {job.location}
-            </p>
-            <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
-              <Tag tone={job.type === 'Locum' ? 'warning' : 'success'}>{job.type}</Tag>
-              <Tag tone={job.state === 'Active' ? 'success' : 'muted'}>{job.state}</Tag>
-            </div>
-          </div>
+          <DepartmentMark department={job.department} size={52} />
+          <div className="grow"><h2 className="detail-title">{job.title}</h2><p className="detail-meta"><MapPin size={13} aria-hidden="true" /> {job.location}</p><p><Tag tone={JOB_STATE[job.state].tone}>{p(JOB_STATE[job.state].label)}</Tag> <DaysLeft job={job} /></p></div>
         </div>
-
-        <div className="screen-pad">
-          <SectionHeader title="Pipeline" action="Open" onAction={() => navigate(`/hospital/jobs/${job.id}/pipeline`)} />
-          <div className="stat-rail stat-rail--four">
-            {[
-              { v: job.applications, l: 'Applied' },
-              { v: job.shortlisted, l: 'Shortlisted' },
-              { v: job.interview, l: 'Interview' },
-              { v: job.hired, l: 'Hired' },
-            ].map((s) => (
-              <button
-                key={s.l}
-                type="button"
-                className="stat-tile"
-                onClick={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}
-              >
-                <span className="stat-tile-value">{s.v}</span>
-                <span className="stat-tile-label">{s.l}</span>
-              </button>
-            ))}
-          </div>
-
-          <SectionHeader title="Job Overview" />
-          <p className="prose">{job.overview}</p>
-
-          <SectionHeader title="At a glance" />
-          <div className="spec-grid card" style={{ padding: '2px 14px' }}>
-            {specs.map(({ Icon, label, value }) => (
-              <div key={label} className="spec-row">
-                <Icon size={17} aria-hidden="true" />
-                <span className="spec-label">{label}</span>
-                <span className="spec-value">{value}</span>
-              </div>
-            ))}
-          </div>
-
-          <SectionHeader title="Requirements" />
-          <div className="bullet-list">
-            {job.requirements.map((r) => <p key={r} className="bullet-item">{r}</p>)}
-          </div>
-
-          <SectionHeader title="Responsibilities" />
-          <div className="bullet-list">
-            {job.responsibilities.map((r) => <p key={r} className="bullet-item">{r}</p>)}
-          </div>
-
-          {applicants.length > 0 && (
-            <>
-              <SectionHeader
-                title={`Recent Applicants (${applicants.length})`}
-                action="View all"
-                onAction={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}
-              />
-              <div className="stack-avatars stack-avatars--lg">
-                {applicants.slice(0, 5).map((a) => (
-                  <Avatar key={a.id} src={a.avatar} name={a.name} size={36} />
-                ))}
-              </div>
-            </>
-          )}
+        <div className="screen-pad work-page">
+          <button type="button" className="stat-rail stat-rail--five" onClick={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}>{STAGE_ORDER.map((s) => <span key={s} className="stat-tile"><span className="stat-tile-value">{n(applies.filter((a) => a.stage === s).length)}</span><span className="stat-tile-label">{p(JOB_STAGE[s].label)}</span></span>)}</button>
+          {applies.length ? <section><h2 className="c-h2">{t('Latest applicants', 'সাম্প্রতিক আবেদনকারী')}</h2><div className="card-list">{[...applies].sort((a, b) => b.at - a.at).slice(0, 3).map((a) => <ApplicantCard key={a.id} apply={a} stage />)}</div></section> : null}
+          <JobFacts job={job} />
         </div>
       </div>
-
       <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" onClick={() => navigate('/hospital/doctors')}>
-          Invite Doctors
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}
-        >
-          View Applicants
-        </button>
+        <button type="button" className="btn-outline-gray" onClick={() => navigate('/hospital/doctors')}>{t('Find doctors', 'ডাক্তার খুঁজুন')}</button>
+        <button type="button" className="btn-primary" onClick={() => navigate(`/hospital/jobs/${job.id}/pipeline`)}>{t('Applicants', 'আবেদনকারী')} {n(applies.length)}</button>
       </div>
     </>
   );

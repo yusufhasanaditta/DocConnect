@@ -1,104 +1,61 @@
-import { useState } from 'react';
-import { Download } from 'lucide-react';
-import { SectionHeader, TopBar } from '../../components/doctor/Primitives';
-import { BarList, KpiGrid, TrendChart } from '../../components/hospital/HospitalBits';
-import { useHospitalJobs } from '../../context/selectors';
-import { downloadText, toCsv } from '../../lib/download';
+import { BarChart2, Download } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { EmptyState, TopBar } from '../../components/doctor/Primitives';
+import { BarChart, Donut, RankBars } from '../../components/charts/Charts';
+import InsightBoard from '../../components/social/InsightBoard';
+import { useHiring } from '../../hooks/useJobs';
+import { useNow } from '../../hooks/useNow';
+import { usePostStats } from '../../hooks/usePostStats';
+import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
-import { ANALYTICS } from '../../data/hospitalData';
+import { dhakaDate, plusDays } from '../../lib/careSlots';
+import { JOB_STAGE } from '../../lib/careStatus';
+import { downloadText, toCsv } from '../../lib/download';
+import type { JobApply, JobStage } from '../../lib/clinicTypes';
 
-const RANGES = ['This month', 'Last 3 months', 'This year'] as const;
+const STEPS: JobStage[] = ['Shortlisted', 'Interview', 'Offered', 'Hired'];
+const reached = (list: JobApply[], stage: JobStage) => list.filter((a) => a.log.some((x) => x.stage === stage)).length;
 
-/** Demo figures: longer ranges scale the monthly snapshot. */
-const RANGE_DATA = {
-  'This month': { factor: 1, weeks: ANALYTICS.labels },
-  'Last 3 months': { factor: 2.6, weeks: ['Feb', 'Mar', 'Apr'] },
-  'This year': { factor: 9.4, weeks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'] },
-};
-
+/** Hiring, counted from the real applications, and the hospital's posts. */
 const Analytics = () => {
-  const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[0]);
-
+  const { id } = useParams();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { t, p, n, dateOf } = useLang();
   const toast = useToast();
-  const jobs = useHospitalJobs();
-  const { factor, weeks } = RANGE_DATA[range];
-  const kpis = ANALYTICS.kpis.map((k) => (/^\d+$/.test(k.value) ? { ...k, value: String(Math.round(Number(k.value) * factor)) } : k));
-  const exportCsv = () => {
-    downloadText('docconnect-analytics.csv', toCsv([
-      ['Metric', 'Value', 'Change'], ...kpis.map((k) => [k.label, k.value, k.delta]),
-      [], ['Job', 'Applications', 'Shortlisted', 'Interview', 'Hired'],
-      ...jobs.map((j) => [j.title, j.applications, j.shortlisted, j.interview, j.hired]),
-    ]), 'text/csv');
-    toast('Report downloaded');
+  const { jobs, applies } = useHiring();
+  const stats = usePostStats('hospital');
+  const now = useNow();
+  const onPosts = Boolean(id) || params.get('show') === 'posts';
+  const posts = id ? stats.filter((x) => x.id === id) : stats;
+  const weeks = Array.from({ length: 8 }, (_, i) => plusDays(dhakaDate(now), (i - 7) * 7));
+  const inWeek = (a: JobApply, end: string) => { const d = dhakaDate(a.at); return d <= end && d > plusDays(end, -7); };
+  const hired = applies.flatMap((a) => { const end = a.log.findLast((x) => x.stage === 'Hired'); return end ? [(end.at - a.at) / 86_400_000] : []; });
+  const save = () => {
+    downloadText('docconnect-hiring.csv', toCsv([['Job', 'Applications', ...STEPS], ...jobs.map((j) => { const list = applies.filter((a) => a.jobId === j.id); return [j.title, list.length, ...STEPS.map((s) => reached(list, s))]; })]), 'text/csv');
+    toast(t('Report downloaded', 'রিপোর্ট নামানো হয়েছে'));
   };
-
-  const totalApps = jobs.reduce((n, j) => n + j.applications, 0);
-  const totalHires = jobs.reduce((n, j) => n + j.hired, 0);
-  const conversion = totalApps ? Math.round((totalHires / totalApps) * 1000) / 10 : 0;
-
+  const none = <EmptyState icon={<BarChart2 size={26} />} title={t('Nothing to count yet', 'গোনার মতো কিছু নেই')} note={onPosts ? t('Publish a post and its figures appear here.', 'পোস্ট দিলে হিসাব এখানে আসবে।') : t('Figures appear after the first application.', 'প্রথম আবেদন এলে হিসাব আসবে।')} />;
   return (
     <div className="screen screen--wide">
-      <TopBar
-        title="Analytics"
-        subtitle={range}
-        right={
-          <button type="button" className="icon-btn" aria-label="Download report as CSV" onClick={exportCsv}>
-            <Download size={19} />
-          </button>
-        }
-      />
-
-      <div className="screen-pad" style={{ paddingTop: 14 }}>
-        <div className="range-row" role="group" aria-label="Date range">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`filter-chip${range === r ? ' is-active' : ''}`}
-              onClick={() => setRange(r)}
-              aria-pressed={range === r}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-
-        <SectionHeader title="Headline numbers" />
-        <KpiGrid items={kpis} />
-
-        <SectionHeader title="Applications over time" />
-        <div className="card" style={{ padding: 14 }}>
-          <TrendChart series={ANALYTICS.series} labels={weeks} />
-        </div>
-
-        <SectionHeader title="Top specializations" />
-        <div className="card" style={{ padding: 14 }}>
-          <BarList items={ANALYTICS.topSpecialities} />
-        </div>
-
-        <SectionHeader title="Where applicants come from" />
-        <div className="card" style={{ padding: 14 }}>
-          <BarList items={ANALYTICS.sources} />
-        </div>
-
-        <SectionHeader title="Hiring funnel" />
-        <div className="card" style={{ padding: '2px 14px' }}>
-          <div className="review-row"><dt>Applications received</dt><dd>{totalApps}</dd></div>
-          <div className="review-row"><dt>Shortlisted</dt><dd>{jobs.reduce((n, j) => n + j.shortlisted, 0)}</dd></div>
-          <div className="review-row"><dt>Interviewed</dt><dd>{jobs.reduce((n, j) => n + j.interview, 0)}</dd></div>
-          <div className="review-row"><dt>Hired</dt><dd>{totalHires}</dd></div>
-          <div className="review-row"><dt>Application to hire</dt><dd>{conversion}%</dd></div>
-        </div>
-
-        <SectionHeader title="Job performance" />
-        <div className="card" style={{ padding: '2px 14px' }}>
-          {jobs.map((j) => (
-            <div key={j.id} className="review-row">
-              <dt>{j.title}</dt>
-              <dd>{j.applications} applications</dd>
+      <TopBar title={id ? t('Post insights', 'পোস্টের হিসাব') : t('Insights', 'হিসাব')} right={onPosts ? undefined : <button type="button" className="icon-btn" aria-label={t('Download as CSV', 'CSV নামান')} onClick={save}><Download size={19} /></button>} />
+      <div className="screen-pad work-page">
+        {id ? null : <div className="seg insight-tabs" role="group" aria-label={t('Show', 'দেখান')}><button type="button" aria-pressed={!onPosts} onClick={() => setParams({}, { replace: true })}>{t('Hiring', 'নিয়োগ')}</button><button type="button" aria-pressed={onPosts} onClick={() => setParams({ show: 'posts' }, { replace: true })}>{t('Posts', 'পোস্ট')}</button></div>}
+        {onPosts ? (posts.length ? <>{id ? <p className="c-card">{posts[0].title}</p> : null}<InsightBoard posts={posts} side="hospital" one={Boolean(id)} /></> : none) : applies.length ? (
+          <div className="c-form">
+            <div className="kpis">
+              <div className="kpi"><span>{t('Applications', 'আবেদন')}</span><b>{n(applies.length)}</b><small>{t(`for ${jobs.length} jobs`, `${n(jobs.length)}টি চাকরিতে`)}</small></div>
+              {STEPS.map((s) => <div key={s} className="kpi"><span>{p(JOB_STAGE[s].label)}</span><b>{n(reached(applies, s))}</b><small>{t(`${Math.round((reached(applies, s) / applies.length) * 100)}% of applications`, `আবেদনের ${n(Math.round((reached(applies, s) / applies.length) * 100))}%`)}</small></div>)}
+              {hired.length ? <div className="kpi"><span>{t('Days to hire', 'নিয়োগে দিন')}</span><b>{n(Math.round(hired.reduce((s, x) => s + x, 0) / hired.length))}</b><small>{t('on average', 'গড়ে')}</small></div> : null}
             </div>
-          ))}
-        </div>
+            <div className="trend-grid">
+              <BarChart title={t('Applications each week', 'প্রতি সপ্তাহে আবেদন')} note={t('By the last day of the week', 'সপ্তাহের শেষ দিন অনুযায়ী')} labels={weeks.map((d) => dateOf(d, { day: 'numeric', month: 'short' }))} series={[{ name: t('Applications', 'আবেদন'), values: weeks.map((d) => applies.filter((a) => inWeek(a, d)).length) }]} />
+              <Donut title={t('Where they stand now', 'এখন কে কোন ধাপে')} parts={(Object.keys(JOB_STAGE) as JobStage[]).map((s) => ({ name: p(JOB_STAGE[s].label), value: applies.filter((a) => a.stage === s).length }))} />
+              <RankBars title={t('Applications by job', 'কোন চাকরিতে কত')} rows={jobs.map((j) => ({ name: j.title, value: applies.filter((a) => a.jobId === j.id).length })).filter((x) => x.value).sort((a, b) => b.value - a.value)} />
+            </div>
+            <button type="button" className="c-btn c-btn--quiet" onClick={() => navigate('/hospital/pipeline')}>{t('Open the applicants', 'আবেদনকারীদের দেখুন')}</button>
+          </div>
+        ) : none}
       </div>
     </div>
   );

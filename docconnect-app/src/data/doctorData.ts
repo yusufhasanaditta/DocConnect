@@ -160,83 +160,21 @@ export const MY_POSTS: Post[] = [
     body: 'Most people worry about pain, weight gain and whether insulin is a last resort. It is not. Started early, it protects the kidneys, eyes and nerves. Here is how I explain it in clinic.',
     likes: 12, audience: 'public',
   },
+  {
+    id: 'me2', authorId: ME.id, author: ME.name, avatar: ME.avatar, specialty: ME.title, time: '9d',
+    kind: 'Article', title: 'Dengue season: when to send a patient to hospital',
+    body: 'Belly pain, vomiting that does not stop, bleeding, or feeling faint after the fever falls. Any one of these means hospital today, not tomorrow.',
+    likes: 17, audience: 'public',
+  },
+  {
+    id: 'me3', authorId: ME.id, author: ME.name, avatar: ME.avatar, specialty: ME.title, time: '5w',
+    kind: 'Article', title: 'Reading blood pressure at home the right way',
+    body: 'Sit for five minutes, feet flat, arm at heart height, two readings a minute apart. Write down both, with the time.',
+    likes: 9, audience: 'public',
+  },
 ];
 
 export type JobType = 'Full-time' | 'Part-time' | 'Locum';
-
-export interface Job {
-  id: string;
-  title: string;
-  hospital: string;
-  location: string;
-  type: JobType;
-  posted: string;
-  applicants: number;
-  department: string;
-  experience: string;
-  qualification: string;
-  vacancies: number;
-  salary: string;
-  overview: string;
-  requirements: string[];
-  responsibilities: string[];
-}
-
-export const JOBS: Job[] = [
-  {
-    id: 'j1', title: 'Consultant Cardiologist', hospital: 'Nodi General Hospital', location: 'Dhaka, Bangladesh',
-    type: 'Full-time', posted: '2h ago', applicants: 23, department: 'Cardiology', experience: '5+ Years',
-    qualification: 'FCPS / MD / D-Card', vacancies: 2, salary: 'Negotiable',
-    overview: 'We are looking for an experienced Consultant Cardiologist to join our dynamic team. The ideal candidate will have strong clinical skills and a passion for patient care.',
-    requirements: ['MBBS, MD/FCPS in Cardiology', 'Minimum 5 years of experience', 'BMDC registration is mandatory', 'Excellent communication skills'],
-    responsibilities: ['Diagnose and treat cardiac conditions', 'Manage in-patient and OPD services', 'Conduct cardiac procedures', 'Work with a multidisciplinary team'],
-  },
-  {
-    id: 'j2', title: 'Registrar – Medicine', hospital: 'Shimul Medical College Hospital', location: 'Dhaka, Bangladesh',
-    type: 'Full-time', posted: '5h ago', applicants: 18, department: 'Medicine', experience: '3+ Years',
-    qualification: 'MBBS / FCPS Part-1', vacancies: 1, salary: 'Negotiable',
-    overview: 'Join our Medicine department as a Registrar supporting inpatient care, emergency admissions and junior doctor supervision.',
-    requirements: ['MBBS with FCPS Part-1', 'Minimum 3 years post-graduation experience', 'Valid BMDC registration'],
-    responsibilities: ['Supervise ward rounds', 'Manage emergency admissions', 'Mentor interns and house officers'],
-  },
-  {
-    id: 'j3', title: 'Medical Officer (Locum)', hospital: 'Jonaki City Hospital', location: 'Chattogram',
-    type: 'Locum', posted: '1d ago', applicants: 9, department: 'Emergency', experience: '1+ Years',
-    qualification: 'MBBS', vacancies: 3, salary: '৳ 3,500 / shift',
-    overview: 'Short-term locum cover required for the Emergency Department across evening and night shifts.',
-    requirements: ['MBBS with valid BMDC registration', 'ACLS certification preferred', 'Available for rotating shifts'],
-    responsibilities: ['Assess and stabilise emergency presentations', 'Coordinate with on-call consultants', 'Maintain accurate case records'],
-  },
-  {
-    id: 'j4', title: 'Specialist – Pediatrician', hospital: 'Kashful Hospital', location: 'Dhaka, Bangladesh',
-    type: 'Full-time', posted: '1d ago', applicants: 31, department: 'Pediatrics', experience: '4+ Years',
-    qualification: 'FCPS (Paediatrics)', vacancies: 1, salary: 'Negotiable',
-    overview: 'We are expanding our paediatric service and seeking a specialist to lead outpatient clinics and inpatient care.',
-    requirements: ['FCPS or equivalent in Paediatrics', 'Minimum 4 years of experience', 'Neonatal care experience preferred'],
-    responsibilities: ['Run paediatric OPD clinics', 'Manage inpatient paediatric admissions', 'Support the neonatal unit'],
-  },
-];
-
-export type ApplicationStage = 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected';
-
-export interface Application {
-  id: string;
-  jobId: string;
-  title: string;
-  hospital: string;
-  appliedOn: string;
-  stage: ApplicationStage;
-}
-
-export const APPLICATIONS: Application[] = [
-  { id: 'a1', jobId: 'j1', title: 'Consultant Cardiologist', hospital: 'Nodi General Hospital', appliedOn: '18 Apr 2026', stage: 'Applied' },
-  { id: 'a2', jobId: 'j3', title: 'Medical Officer', hospital: 'Jonaki City Hospital', appliedOn: '15 Apr 2026', stage: 'Shortlisted' },
-  { id: 'a3', jobId: 'j2', title: 'Registrar – Medicine', hospital: 'Shimul Medical College Hospital', appliedOn: '12 Apr 2026', stage: 'Interview' },
-  { id: 'a4', jobId: 'j4', title: 'Anesthesiologist', hospital: 'Nodi General Hospital', appliedOn: '10 Apr 2026', stage: 'Applied' },
-  { id: 'a5', jobId: 'j4', title: 'Specialist – Pediatrics', hospital: 'Jonaki City Hospital', appliedOn: '08 Apr 2026', stage: 'Rejected' },
-];
-
-export const APPLICATION_STAGES: ApplicationStage[] = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired'];
 
 /** Months are YYYY-MM. An empty end means the post is current. */
 export interface ExperienceItem {
@@ -312,17 +250,6 @@ export const CHAT_THREAD = [
   { id: 'm4', from: 'me' as const, text: 'That works for me.\nTalk to you tomorrow at 4:00 PM.', time: '10:34 AM' },
 ];
 
-export type NotificationKind = 'job' | 'message' | 'network' | 'system';
-
-export const NOTIFICATIONS = [
-  { id: 'n1', kind: 'job' as NotificationKind, text: 'Nodi General Hospital viewed your profile for Consultant Cardiologist', time: '2 min ago', unread: true },
-  { id: 'n2', kind: 'network' as NotificationKind, text: 'Dr. Adnan Ahmed endorsed you for Internal Medicine', time: '15 min ago', unread: true },
-  { id: 'n3', kind: 'job' as NotificationKind, text: 'Interview scheduled with Shimul Medical College Hospital', time: '1 hr ago', unread: true },
-  { id: 'n4', kind: 'system' as NotificationKind, text: 'Your BMDC verification is complete', time: '3 hrs ago', unread: false },
-  { id: 'n5', kind: 'message' as NotificationKind, text: 'Dr. Nusrat Jahan sent you a message', time: '5 hrs ago', unread: false },
-  { id: 'n6', kind: 'job' as NotificationKind, text: 'A new Locum shift matching your profile was posted in Dhaka', time: '1 day ago', unread: false },
-];
-
 export interface LocumNeed {
   id: string;
   role: string;
@@ -394,13 +321,5 @@ export const HOSPITAL_IMAGES: Record<string, string> = {
 
 export const hospitalImage = (name: string) => HOSPITAL_IMAGES[name];
 
-/** Stories and chats use short hospital ids; job cards link by slugged name. */
-const HOSPITAL_ALIASES: Record<string, string> = {
-  greenlife: 'nodi-general-hospital',
-  popular: 'shimul-medical-college-hospital',
-  citycare: 'jonaki-city-hospital',
-};
-
 export const hospitalSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export const resolveHospitalId = (id = '') => HOSPITAL_ALIASES[id] ?? id;

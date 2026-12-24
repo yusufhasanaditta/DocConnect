@@ -10,7 +10,7 @@ import ReportFlow from '../../components/doctor/ReportFlow';
 import { useInbox } from '../../context/selectors';
 import { findDoctor } from '../../data/directoryData';
 import { ME } from '../../data/doctorData';
-import { APPLICANTS, HOSPITAL_CONVERSATIONS } from '../../data/hospitalData';
+import { HOSPITAL_CONVERSATIONS } from '../../data/hospitalData';
 
 interface Message {
   id: string;
@@ -55,17 +55,16 @@ const Chat = () => {
 
   const conv = HOSPITAL_CONVERSATIONS.find((c) => c.id === id);
   const doctor = id === ME.id ? { name: ME.name, avatar: ME.avatar, specialty: ME.title } : findDoctor(id);
-  const applicant = APPLICANTS.find((a) => a.id === id);
   const isGroup = Boolean(group?.members?.length) || Boolean(conv?.isTeam);
-  const name = conv?.name ?? doctor?.name ?? applicant?.name ?? group?.name ?? 'Conversation';
-  const role = conv?.role ?? doctor?.specialty ?? applicant?.specialty ?? group?.role
+  const name = conv?.name ?? doctor?.name ?? group?.name ?? 'Conversation';
+  const role = conv?.role ?? doctor?.specialty ?? group?.role
     ?? (group?.members ? `${group.members.length} members` : '');
-  const avatar = conv?.avatar || doctor?.avatar || applicant?.avatar;
-  const canOpenProfile = Boolean(doctor || applicant) && !conv?.isTeam;
+  const avatar = conv?.avatar || doctor?.avatar;
+  const canOpenProfile = Boolean(doctor) && !conv?.isTeam;
 
   const openProfile = () => {
     if (!id || !canOpenProfile) return;
-    navigate(doctor ? `/hospital/doctors/${id}` : `/hospital/applicants/${id}`);
+    navigate(`/hospital/doctors/${id}`);
   };
 
   useEffect(() => {

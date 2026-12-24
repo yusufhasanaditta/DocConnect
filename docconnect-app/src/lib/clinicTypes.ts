@@ -345,7 +345,22 @@ export interface Share { id: string; ownerId: string; personId: string; name: st
 
 export type JobStage = 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected' | 'Withdrawn';
 /** A post a doctor applied for. Both sides read the same record. */
-export interface JobApply { id: string; jobId: string; jobTitle: string; orgId: string; place: string; doctorId: string; name: string; note: string; fileId: string; stage: JobStage; log: { stage: JobStage; note: string; by: string; at: number }[]; interview?: { date: string; time: string; place: string; note: string }; says: { from: 'doctor' | 'place'; text: string; at: number }[]; at: number }
+/** A job a hospital offers. Drafts and closed jobs stay with the hospital. */
+export interface JobPost {
+  id: string; orgId: string; place: string; title: string; department: string; type: 'Full-time' | 'Part-time' | 'Locum'; location: string;
+  state: 'Active' | 'Draft' | 'Closed'; /** yyyy-mm-dd, or empty for no last day. */ deadline: string; experience: string; qualification: string; vacancies: number; salary: string;
+  overview: string; requirements: string[]; responsibilities: string[]; at: number;
+  /** How many are at each stage. Worked out for the reader, never saved. */
+  tally?: Partial<Record<JobStage, number>>;
+}
+/** `place` is a room, or the address of a video call the hospital made itself. */
+export interface JobInterview { date: string; time: string; place: string; note: string; online?: boolean; minutes?: number; panel?: string[]; met?: boolean }
+export interface JobApply {
+  id: string; jobId: string; jobTitle: string; orgId: string; place: string; doctorId: string; name: string; note: string;
+  /** The CV first, then anything else. */
+  files: { id: string; name: string }[]; phone: string; years: number; notice: string;
+  stage: JobStage; log: { stage: JobStage; note: string; by: string; at: number }[]; interview?: JobInterview; says: { from: 'doctor' | 'place'; text: string; at: number }[]; at: number;
+}
 
 export type Slot3 = 'morning' | 'noon' | 'night';
 export type DoseTimes = Record<Slot3, string>;
@@ -442,6 +457,7 @@ export interface ClinicState {
   vaccines: Vaccine[];
   questions: Question[];
   shares: Share[];
+  jobs: JobPost[];
   applies: JobApply[];
 }
 export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
@@ -562,9 +578,12 @@ export type ClinicAction =
   | { type: 'question.drop'; id: string }
   | { type: 'share.make'; items: ShareItem[]; hours: number; personId?: string }
   | { type: 'share.end'; id: string }
-  | { type: 'job.apply'; jobId: string; jobTitle: string; orgId: string; place: string; note: string; fileId?: string }
+  | { type: 'job.save'; job: Omit<JobPost, 'id' | 'orgId' | 'place' | 'at' | 'tally'> & { id?: string } }
+  | { type: 'job.drop'; id: string }
+  | { type: 'job.met'; id: string }
+  | { type: 'job.apply'; jobId: string; note: string; files: JobApply['files']; phone: string; years: number; notice: string }
   | { type: 'job.withdraw'; id: string }
-  | { type: 'job.stage'; id: string; stage: JobStage; note: string; interview?: JobApply['interview'] }
+  | { type: 'job.stage'; id: string; stage: JobStage; note: string; interview?: Omit<JobInterview, 'met'> }
   | { type: 'job.say'; id: string; text: string }
   | { type: 'staff.add'; name: string; job: Job; username: string; phone?: string }
   | { type: 'staff.set'; id: string; areas: Area[]; active: boolean; limits?: Limits; job?: Job }

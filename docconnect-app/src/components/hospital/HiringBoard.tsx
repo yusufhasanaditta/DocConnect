@@ -1,79 +1,49 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar } from '../doctor/Primitives';
-import { PIPELINE_STAGES, stageTone, type Applicant, type Stage } from '../../data/hospitalData';
+import { useLang } from '../../hooks/usePrefs';
+import { JOB_STAGE } from '../../lib/careStatus';
+import type { JobApply, JobStage } from '../../lib/clinicTypes';
+import { NEXT_STAGE, STAGE_ORDER } from '../../lib/selfRules';
+import { ApplicantFace } from '../jobs/ApplicantCard';
+import { StageTag } from '../jobs/JobBits';
 
-/** Desktop hiring board. Cards can be dragged between columns; the arrow
- *  buttons do the same from the keyboard. */
-const HiringBoard = ({ applicants, onMove }: { applicants: Applicant[]; onMove: (id: string, stage: Stage) => void }) => {
+/** Desktop hiring board. Cards can be dragged to any stage the rules allow;
+ *  the buttons do the same from the keyboard. */
+const HiringBoard = ({ applies, onMove }: { applies: JobApply[]; onMove: (x: JobApply, to: JobStage) => void }) => {
   const navigate = useNavigate();
-  const [over, setOver] = useState<Stage | null>(null);
-  const [spoken, setSpoken] = useState('');
-
-  const move = (a: Applicant, stage: Stage) => {
-    if (a.stage === stage) return;
-    onMove(a.id, stage);
-    setSpoken(`${a.name} moved to ${stage}`);
-  };
-
+  const { t, p, n, day } = useLang();
+  const [over, setOver] = useState<JobStage | null>(null);
+  const [held, setHeld] = useState<JobApply>();
+  const drop = (to: JobStage) => { if (held && NEXT_STAGE[held.stage].includes(to) && held.stage !== to) onMove(held, to); setHeld(undefined); setOver(null); };
   return (
     <div className="kanban">
-      <p className="sr-only" role="status">{spoken}</p>
-      {PIPELINE_STAGES.map((stage, i) => {
-        const cards = applicants.filter((a) => a.stage === stage);
-        const previous = PIPELINE_STAGES[i - 1];
-        const next = PIPELINE_STAGES[i + 1];
+      {STAGE_ORDER.map((stage) => {
+        const cards = applies.filter((a) => a.stage === stage);
+        const fits = held && held.stage !== stage && NEXT_STAGE[held.stage].includes(stage);
         return (
-          <section
-            key={stage}
-            className={`kanban-col${over === stage ? ' is-over' : ''}`}
-            aria-label={`${stage}, ${cards.length}`}
-            onDragOver={(e) => { e.preventDefault(); setOver(stage); }}
-            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(null);
-              const card = applicants.find((a) => a.id === e.dataTransfer.getData('text/plain'));
-              if (card) move(card, stage);
-            }}
-          >
-            <header className="kanban-head">
-              <span className={`tag tone-${stageTone[stage]}`}>{stage}</span>
-              <span className="kanban-count">{cards.length}</span>
-            </header>
-            {cards.map((a) => (
-              <article
-                key={a.id}
-                className="kanban-card"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('text/plain', a.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-              >
-                <button type="button" className="kanban-main" onClick={() => navigate(`/hospital/applicants/${a.id}`)}>
-                  <Avatar src={a.avatar} name={a.name} size={36} />
-                  <span>
-                    <span className="kanban-name">{a.name}</span>
-                    <span className="kanban-meta">{a.specialty}, {a.years} yrs</span>
-                    <span className="kanban-meta">Applied {a.appliedOn}</span>
-                  </span>
-                </button>
-                <footer className="kanban-actions">
-                  <button type="button" className="icon-btn" disabled={!previous} aria-label={previous ? `Move ${a.name} back to ${previous}` : 'First stage'} onClick={() => move(a, previous)}>
-                    <ChevronLeft size={17} />
+          <section key={stage} className={`kanban-col${fits && over === stage ? ' is-over' : ''}`} aria-label={`${p(JOB_STAGE[stage].label)}, ${n(cards.length)}`}
+            onDragOver={(e) => { if (fits) { e.preventDefault(); setOver(stage); } }} onDrop={(e) => { e.preventDefault(); drop(stage); }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}>
+            <header className="kanban-head"><StageTag stage={stage} /><span className="kanban-count">{n(cards.length)}</span></header>
+            {cards.map((a) => {
+              const next = NEXT_STAGE[a.stage].find((s) => s !== a.stage && s !== 'Rejected');
+              return (
+                <article key={a.id} className="kanban-card" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); setHeld(a); }} onDragEnd={() => { setHeld(undefined); setOver(null); }}>
+                  <button type="button" className="kanban-main" onClick={() => navigate(`/hospital/applicants/${a.id}`)}>
+                    <ApplicantFace apply={a} size={36} />
+                    <span><span className="kanban-name">{a.name}</span><span className="kanban-meta">{a.jobTitle}</span><span className="kanban-meta">{a.stage === 'Interview' && a.interview ? day(a.interview.date) : t(`${a.years} years`, `${n(a.years)} বছর`)}</span></span>
                   </button>
-                  <button type="button" className="icon-btn" aria-label={`Mark ${a.name} as not selected`} onClick={() => move(a, 'Rejected')}>
-                    <X size={16} />
-                  </button>
-                  <button type="button" className="icon-btn" disabled={!next} aria-label={next ? `Move ${a.name} to ${next}` : 'Last stage'} onClick={() => move(a, next)}>
-                    <ChevronRight size={17} />
-                  </button>
-                </footer>
-              </article>
-            ))}
-            {cards.length ? null : <p className="kanban-empty">Drop an applicant here</p>}
+                  {next ? (
+                    <footer className="kanban-actions">
+                      <button type="button" className="icon-btn" aria-label={t(`${a.name}, not selected`, `${a.name}, নির্বাচিত নন`)} onClick={() => onMove(a, 'Rejected')}><X size={16} /></button>
+                      <button type="button" className="icon-btn" aria-label={`${a.name}: ${p(JOB_STAGE[next].label)}`} onClick={() => onMove(a, next)}><ChevronRight size={17} /></button>
+                    </footer>
+                  ) : null}
+                </article>
+              );
+            })}
+            {cards.length ? null : <p className="kanban-empty">{t('Nobody here', 'এখানে কেউ নেই')}</p>}
           </section>
         );
       })}

@@ -167,15 +167,34 @@ test('12: a part that was not bought leaves no trace, and comes back whole', asy
 
 test('14: an application moves on one side and the doctor reads it on the other', async () => {
   const [doctor, admin, other] = [await demo('doctor'), await demo('staff', 'farzana'), await demo('staff', 'shila')];
-  const applied = (await doctor.ok({ type: 'job.apply', jobId: 'j1', jobTitle: 'Medical officer', orgId: 'greenlife', place: 'Nodi General Hospital', note: 'I can start in March' })).applies[0];
-  await doctor.refused({ type: 'job.apply', jobId: 'j1', jobTitle: 'Medical officer', orgId: 'greenlife', place: 'Nodi General Hospital', note: '' }, 409);
+  const form = { note: 'I can start in March', files: [], phone: '01712345678', years: 6, notice: 'One month' };
+  const sent = (await doctor.ok({ type: 'job.apply', jobId: 'seed-h1', ...form })).applies.find((x) => x.jobId === 'seed-h1')!;
+  await doctor.refused({ type: 'job.apply', jobId: 'seed-h1', ...form }, 409);
   assert.equal((await other.view()).applies.length, 0);
-  await admin.refused({ type: 'job.stage', id: applied.id, stage: 'Hired', note: '' }, 400);
-  await admin.ok({ type: 'job.stage', id: applied.id, stage: 'Shortlisted', note: 'Good experience' });
-  await admin.ok({ type: 'job.stage', id: applied.id, stage: 'Interview', note: '', interview: { date: plusDays(today, 3), time: '11:00', place: 'Board room', note: '' } });
-  const seen = (await doctor.view()).applies[0];
-  assert.deepEqual([seen.stage, seen.log.map((x) => x.stage), seen.interview!.place], ['Interview', ['Applied', 'Shortlisted', 'Interview'], 'Board room']);
-  await doctor.ok({ type: 'job.withdraw', id: applied.id });
+  assert.equal((await doctor.view()).applies.every((x) => x.doctorId === sent.doctorId), true);
+  await admin.refused({ type: 'job.stage', id: sent.id, stage: 'Hired', note: '' }, 400);
+  await admin.ok({ type: 'job.stage', id: sent.id, stage: 'Shortlisted', note: 'Good experience' });
+  await admin.ok({ type: 'job.stage', id: sent.id, stage: 'Interview', note: '', interview: { date: plusDays(today, 3), time: '11:00', place: 'Board room', note: '' } });
+  await admin.ok({ type: 'job.say', id: sent.id, text: 'Please bring your BMDC card' });
+  const seen = (await doctor.view()).applies.find((x) => x.id === sent.id)!;
+  assert.deepEqual([seen.stage, seen.log.map((x) => x.stage), seen.interview!.place, seen.says.at(-1)!.text], ['Interview', ['Applied', 'Shortlisted', 'Interview'], 'Board room', 'Please bring your BMDC card']);
+  await doctor.ok({ type: 'job.withdraw', id: sent.id });
+});
+
+test('a job: a draft stays inside, a closed one takes nobody, one with applicants is kept', async () => {
+  const [doctor, admin, desk] = [await demo('doctor'), await demo('staff', 'farzana'), await demo('staff', 'rina')];
+  const { id: _, orgId: _o, place: _p, at: _a, tally: _t, ...old } = (await admin.view()).jobs.find((j) => j.id === 'seed-h1')!;
+  const job = { ...old, title: 'Night registrar', state: 'Draft' as const };
+  await desk.refused({ type: 'job.save', job }, 403);
+  const made = (await admin.ok({ type: 'job.save', job })).jobs.find((j) => j.title === 'Night registrar')!;
+  const form = { jobId: made.id, note: 'Hello', files: [], phone: '01712345678', years: 6, notice: 'One month' };
+  assert.equal((await doctor.view()).jobs.some((j) => j.id === made.id), false);
+  assert.notEqual((await doctor.act({ type: 'job.apply', ...form })).status, 200);
+  await admin.ok({ type: 'job.save', job: { ...job, id: made.id, state: 'Active' } });
+  await doctor.ok({ type: 'job.apply', ...form });
+  assert.notEqual((await admin.act({ type: 'job.drop', id: made.id })).status, 200);
+  await admin.ok({ type: 'job.save', job: { ...job, id: made.id, state: 'Closed' } });
+  assert.equal((await doctor.view()).applies.some((x) => x.jobId === made.id), true);
 });
 
 test('the line: urgent first, kept aside, sent back, and moved to another day', async () => {

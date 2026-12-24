@@ -1,250 +1,68 @@
-import { useRef, useState } from 'react';
-import { Check, FileText, Plus, Upload, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { FileText, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, TopBar } from '../../components/doctor/Primitives';
-import { useMe } from '../../context/selectors';
-import { JOBS } from '../../data/doctorData';
-
-const STEPS = ['Basic Info', 'Resume', 'Review'] as const;
-
-type Doc = { id: string; name: string; meta: string; primary?: boolean };
-
-const INITIAL_DOCS: Doc[] = [
-  { id: 'cv', name: 'Farhana_Islam_CV.pdf', meta: 'PDF · 1.2 MB', primary: true },
-  { id: 'bmdc', name: 'BMDC Certificate', meta: 'BMDC_Cert.pdf' },
-  { id: 'exp', name: 'Experience Certificate', meta: 'Experience.pdf' },
-  { id: 'fcps', name: 'Academic Certificate', meta: 'FCPS_Certificate.pdf' },
-];
-
-const Stepper = ({ current }: { current: number }) => (
-  <div className="stepper" aria-label={`Step ${current + 1} of ${STEPS.length}`}>
-    {STEPS.map((label, i) => (
-      <div key={label} style={{ display: 'contents' }}>
-        {i > 0 && <span className={`stepper-line${i <= current ? ' is-done' : ''}`} aria-hidden="true" />}
-        <div className={`stepper-node${i === current ? ' is-active' : i < current ? ' is-done' : ''}`}>
-          <span className="stepper-dot">{i < current ? <Check size={15} strokeWidth={3} /> : i + 1}</span>
-          <span className="stepper-label">{label}</span>
-        </div>
-      </div>
-    ))}
-  </div>
-);
+import UploadField from '../../components/health/UploadField';
+import { careDoctor } from '../../data/careData';
+import { useCare } from '../../context/careContext';
+import { useOpenJobs } from '../../hooks/useJobs';
+import { useLang } from '../../hooks/usePrefs';
+import { useToast } from '../../hooks/useToast';
+import type { JobApply } from '../../lib/clinicTypes';
 
 const ApplyJob = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const me = useMe();
-  const job = JOBS.find((j) => j.id === id);
-
-  const [step, setStep] = useState(0);
-  const [docs, setDocs] = useState(INITIAL_DOCS);
-  const [confirmed, setConfirmed] = useState(false);
-  const resumeRef = useRef<HTMLInputElement>(null);
-  const extraRef = useRef<HTMLInputElement>(null);
-
-  const prettySize = (bytes: number) =>
-    bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-
-  const addFiles = (primary: boolean) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (!picked.length) return;
-    setDocs((prev) => [
-      ...prev,
-      ...picked.map((f, i) => ({
-        id: `up-${Date.now()}-${i}`,
-        name: f.name,
-        meta: `${(f.name.split('.').pop() ?? 'FILE').toUpperCase()} · ${prettySize(f.size)}`,
-        ...(primary && prev.every((d) => !d.primary) ? { primary: true } : {}),
-      })),
-    ]);
+  const toast = useToast();
+  const { t, n, p } = useLang();
+  const { view, act } = useCare();
+  const job = useOpenJobs().find((j) => j.id === id);
+  const last = view.applies[0];
+  const [cv, setCv] = useState<JobApply['files'][number]>();
+  const [more, setMore] = useState<JobApply['files']>([]);
+  const [busy, setBusy] = useState(false);
+  if (!job) return <div className="screen"><TopBar title={t('Apply', 'আবেদন')} /><EmptyState icon={<FileText size={26} />} title={t('This job is closed', 'চাকরিটি বন্ধ')} note={t('Other open jobs are on the Jobs page.', 'খোলা অন্য চাকরি চাকরির পাতায় আছে।')} /></div>;
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    const done = await act({ type: 'job.apply', jobId: job.id, note: String(f.get('note')), phone: String(f.get('phone')), years: Number(f.get('years')), notice: String(f.get('notice')), files: [...(cv ? [cv] : []), ...more] });
+    setBusy(false);
+    if (!done) return;
+    toast(t('Application sent', 'আবেদন পাঠানো হয়েছে'));
+    const mine = done.applies.find((x) => x.jobId === job.id && x.stage !== 'Withdrawn');
+    navigate(mine ? `/app/applications/${mine.id}` : '/app/applications', { replace: true });
   };
-  const [form, setForm] = useState({
-    name: me.name,
-    email: 'farhana.islam@example.com',
-    phone: '+880 1712 345678',
-    location: 'Dhaka, Bangladesh',
-    experience: '6 Years',
-    position: me.title,
-    notice: '30 Days',
-  });
-
-  if (!job) {
-    return (
-      <div className="screen">
-        <TopBar title="Apply" />
-        <EmptyState icon={<FileText size={26} />} title="Job not found" note="This posting may have been closed." />
-      </div>
-    );
-  }
-
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm({ ...form, [key]: e.target.value });
-
-  const back = () => (step === 0 ? navigate(-1) : setStep(step - 1));
-  const next = () => (step === STEPS.length - 1 ? navigate('/app/submitted') : setStep(step + 1));
-
-  const review: [string, string][] = [
-    ['Full Name', form.name],
-    ['Email', form.email],
-    ['Phone Number', form.phone],
-    ['Experience', form.experience],
-    ['Current Position', form.position],
-    ['Notice Period', form.notice],
-    ['Resume', docs[0]?.name ?? '—'],
-  ];
-
   return (
     <>
       <div className="screen">
-        <TopBar title="Apply for Job" subtitle={job.title} onBack={back} />
-        <Stepper current={step} />
-
-        <div className="screen-pad" style={{ paddingTop: 16 }}>
-          {step === 0 && (
-            <>
-              <h2 className="section-title" style={{ textAlign: 'left', marginBottom: 14 }}>Basic Information</h2>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-name">Full Name</label>
-                <input id="ap-name" className="form-input" value={form.name} onChange={set('name')} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-email">Email</label>
-                <input id="ap-email" type="email" className="form-input" value={form.email} onChange={set('email')} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-phone">Phone Number</label>
-                <input id="ap-phone" type="tel" className="form-input" value={form.phone} onChange={set('phone')} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-loc">Current Location</label>
-                <select id="ap-loc" className="form-input" value={form.location} onChange={set('location')}>
-                  <option>Dhaka, Bangladesh</option>
-                  <option>Chattogram, Bangladesh</option>
-                  <option>Sylhet, Bangladesh</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-exp">Total Experience</label>
-                <input id="ap-exp" className="form-input" value={form.experience} onChange={set('experience')} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-pos">Current Position</label>
-                <input id="ap-pos" className="form-input" value={form.position} onChange={set('position')} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ap-notice">Notice Period</label>
-                <select id="ap-notice" className="form-input" value={form.notice} onChange={set('notice')}>
-                  <option>Immediate</option>
-                  <option>30 Days</option>
-                  <option>60 Days</option>
-                </select>
-              </div>
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <h2 className="section-title" style={{ textAlign: 'left', marginBottom: 14 }}>Upload Resume / CV</h2>
-              <div className="card-list">
-                {docs.map((d) => (
-                  <div key={d.id} className="file-row">
-                    <span className="file-icon"><FileText size={19} aria-hidden="true" /></span>
-                    <span className="file-body">
-                      <span className="file-name">{d.name}</span>
-                      <span className="file-meta">{d.meta}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Remove ${d.name}`}
-                      onClick={() => setDocs(docs.filter((x) => x.id !== d.id))}
-                    >
-                      <X size={17} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ marginTop: 12 }}>
-                <input
-                  ref={resumeRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx"
-                  style={{ display: 'none' }}
-                  onChange={addFiles(true)}
-                />
-                <button type="button" className="upload-drop" onClick={() => resumeRef.current?.click()}>
-                  <Upload size={18} aria-hidden="true" /> Browse File
-                </button>
-              </div>
-
-              <p className="settings-label">Additional Documents (Optional)</p>
-              <input
-                ref={extraRef}
-                type="file"
-                multiple
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*"
-                style={{ display: 'none' }}
-                onChange={addFiles(false)}
-              />
-              <button type="button" className="settings-row" onClick={() => extraRef.current?.click()}>
-                <Plus size={18} aria-hidden="true" />
-                <span>Add Another Document</span>
-              </button>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <h2 className="section-title" style={{ textAlign: 'left', marginBottom: 14 }}>Review Your Application</h2>
-              <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-                <p className="detail-title" style={{ fontSize: 15 }}>{job.title}</p>
-                <p className="detail-sub" style={{ fontSize: 13 }}>{job.department} · {job.hospital}</p>
-              </div>
-
-              <dl className="card" style={{ padding: '2px 14px' }}>
-                {review.map(([k, v]) => (
-                  <div key={k} className="review-row">
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <button
-                type="button"
-                className={`option-card${confirmed ? ' is-selected' : ''}`}
-                style={{ marginTop: 14 }}
-                onClick={() => setConfirmed(!confirmed)}
-                aria-pressed={confirmed}
-              >
-                <span className="option-mark">{confirmed ? <Check size={13} strokeWidth={3} /> : null}</span>
-                <span className="option-body">
-                  <span className="option-note" style={{ marginTop: 0 }}>
-                    I confirm that all the information provided is true.
-                  </span>
-                </span>
-              </button>
-            </>
-          )}
-        </div>
+        <TopBar title={t('Apply', 'আবেদন')} subtitle={`${job.title}, ${job.place}`} />
+        <form id="apply" className="screen-pad work-page c-form" onSubmit={submit}>
+          <section className="c-card c-form">
+            <h2 className="c-h2">{p(careDoctor(view.me.id)?.name ?? [view.me.name, view.me.name])}</h2>
+            <p className="c-sub">{t('Your name, degrees and BMDC number go from your profile.', 'আপনার নাম, ডিগ্রি ও বিএমডিসি নম্বর প্রোফাইল থেকে যাবে।')}</p>
+            <div className="two-col">
+              <label className="c-field"><span>{t('Mobile number', 'মোবাইল নম্বর')}</span><input className="form-input" name="phone" type="tel" inputMode="numeric" required pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" defaultValue={last?.phone} /></label>
+              <label className="c-field"><span>{t('Years of experience', 'অভিজ্ঞতা (বছর)')}</span><input className="form-input" name="years" type="number" min={0} max={70} required defaultValue={last?.years ?? careDoctor(view.me.id)?.years} /></label>
+            </div>
+            <label className="c-field"><span>{t('When you can start', 'কবে থেকে পারবেন')}</span><select className="form-input" name="notice" defaultValue="30 days"><option value="Now">{t('Now', 'এখনই')}</option><option value="30 days">{t('After 30 days', '৩০ দিন পরে')}</option><option value="60 days">{t('After 60 days', '৬০ দিন পরে')}</option></select></label>
+          </section>
+          <section className="c-card c-form">
+            <h2 className="c-h2">{t('Your CV', 'আপনার সিভি')}</h2>
+            <UploadField value={cv?.id ?? ''} onChange={(file, name) => setCv({ id: file, name })} label={t('Add your CV', 'সিভি দিন')} />
+          </section>
+          <section className="c-card c-form">
+            <h2 className="c-h2">{t('Certificates, if you want', 'সনদ, চাইলে')}</h2>
+            {more.map((f) => <div key={f.id} className="file-row"><span className="file-icon"><FileText size={19} aria-hidden="true" /></span><span className="file-body"><span className="file-name">{f.name}</span></span><button type="button" className="icon-btn" aria-label={t(`Remove ${f.name}`, `${f.name} সরান`)} onClick={() => setMore(more.filter((x) => x !== f))}><X size={17} /></button></div>)}
+            {more.length < 5 ? <UploadField value="" onChange={(file, name) => setMore((m) => [...m, { id: file, name }])} label={t('Add a certificate', 'সনদ যোগ করুন')} /> : <p className="c-hint">{t('Five at most.', `সর্বোচ্চ ${n(5)}টি।`)}</p>}
+          </section>
+          <section className="c-card">
+            <label className="c-field"><span>{t('Why you suit this job', 'কেন আপনি এই পদের জন্য উপযুক্ত')}</span><textarea className="form-input" name="note" rows={5} maxLength={3000} /></label>
+          </section>
+          <p className="c-hint">{t(`Only ${job.place} sees this application.`, `আবেদনটি শুধু ${job.place} দেখবে।`)}</p>
+        </form>
       </div>
-
-      <div className="sticky-actions">
-        <button type="button" className="btn-outline-gray" style={{ flex: 1 }} onClick={back}>
-          Back
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          style={{ flex: 2 }}
-          onClick={next}
-          disabled={step === 2 && !confirmed}
-        >
-          {step === STEPS.length - 1 ? 'Submit Application' : 'Next'}
-        </button>
-      </div>
+      <div className="sticky-actions"><button type="submit" form="apply" className="btn-primary" disabled={busy}>{busy ? t('Sending', 'পাঠানো হচ্ছে') : t('Send application', 'আবেদন পাঠান')}</button></div>
     </>
   );
 };

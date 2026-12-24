@@ -16,12 +16,14 @@ import { CERTIFICATES, EDUCATION, ENDORSEMENTS, EXPERIENCE, HIGHLIGHTS, LANGUAGE
 import { findDoctor } from '../../data/directoryData';
 import { useToast } from '../../hooks/useToast';
 import { shareLink } from '../../lib/share';
+import SitsAt from '../../components/practice/SitsAt';
 
 const TABS = (['Overview', 'Posts', 'Experience', 'Education', 'Certificates'] as const).map((id) => ({ id, label: id }));
 type Tab = (typeof TABS)[number]['id'];
 
 const Overview = ({ doctor }: { doctor: Doctor }) => (
   <>
+    <SitsAt doctorId={doctor.id} />
     <SectionHeader title="About" />
     <p className="prose">
       Experienced {doctor.specialty.toLowerCase()} with {doctor.years} years of clinical practice in {doctor.location}.

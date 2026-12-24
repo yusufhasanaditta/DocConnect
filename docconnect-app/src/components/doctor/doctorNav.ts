@@ -1,5 +1,5 @@
 import {
-  Award, Banknote, Building2, ChartNoAxesColumn, FlaskConical, MapPinned, Bell, Bookmark, Briefcase, CalendarDays, FileBadge, Home, Pill, MessageCircle, Network, Send, Settings,
+  Award, Banknote, Building2, ChartNoAxesColumn, ChartNoAxesCombined, FlaskConical, MapPinned, Bell, Bookmark, Briefcase, CalendarDays, FileBadge, Home, Pill, MessageCircle, Network, Send, Settings,
   ShieldAlert, Stethoscope, ToggleRight, UserRoundCheck, Users,
 } from 'lucide-react';
 import type { NavGroup } from '../shared/Sidebar';
@@ -25,6 +25,7 @@ export const DOCTOR_NAV: NavGroup[] = [
   { label: 'Work', items: [
     { to: '/app/jobs', label: 'Jobs', Icon: Briefcase },
     { to: '/app/locum', label: 'Locum board', Icon: Stethoscope },
+    { to: '/app/insights', label: 'Post insights', Icon: ChartNoAxesCombined },
     { to: '/app/schedule', label: 'Schedule', Icon: CalendarDays },
     { to: '/app/pay', label: 'Shift pay', Icon: Banknote },
   ] },

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Clock, SearchX, TrendingUp, X } from 'lucide-react';
 import { EmptyState, SearchField, SectionHeader, TopBar } from '../../components/doctor/Primitives';
 import { DoctorCard, JobCard } from '../../components/doctor/Cards';
-import { DOCTORS, JOBS } from '../../data/doctorData';
+import { useOpenJobs } from '../../hooks/useJobs';
+import { DOCTORS } from '../../data/doctorData';
 
 const RECENT = ['Cardiologist Dhaka', 'Locum shift', 'FCPS Medicine'];
 const TRENDING = ['Consultant Cardiologist', 'Open to Locum', 'ACLS course', 'Nodi General Hospital'];
@@ -13,7 +14,8 @@ const Search = () => {
 
   const q = query.trim().toLowerCase();
   const doctors = q ? DOCTORS.filter((d) => `${d.name} ${d.specialty} ${d.location}`.toLowerCase().includes(q)) : [];
-  const jobs = q ? JOBS.filter((j) => `${j.title} ${j.hospital} ${j.department}`.toLowerCase().includes(q)) : [];
+  const open = useOpenJobs();
+  const jobs = q ? open.filter((j) => `${j.title} ${j.place} ${j.department}`.toLowerCase().includes(q)) : [];
   const nothing = q.length > 0 && doctors.length === 0 && jobs.length === 0;
 
   return (

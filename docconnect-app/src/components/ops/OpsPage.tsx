@@ -5,6 +5,7 @@ import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { ORG_TONES } from '../../data/plans';
 import { ORG_STATE } from '../../lib/clinicText';
+import BellButton from '../shared/BellButton';
 import { pagesFor } from './opsNav';
 
 /** On a phone the row is wider than the screen, so start at the open tab. */
@@ -33,7 +34,7 @@ const OpsPage = ({ title, note, action, children }: { title: string; note?: stri
             {inDesk && hasSidebar ? null : <span className="ops-mark" style={{ background: ORG_TONES[org.tone] }} aria-hidden="true">{org.name[0]}</span>}
             <div><h1>{title}</h1><p>{note ?? org.name}</p></div>
           </div>
-          {action}
+          <div className="ops-top-acts">{action}{inDesk ? <BellButton side="staff" /> : null}</div>
         </header>
         {org.state === 'active' ? null : <p className="ops-note"><strong>{p(ORG_STATE[org.state].label)}.</strong> {org.state === 'checking' ? t('Everything works for your team. Patients can book here once DocConnect has checked the clinic.', 'আপনার দলের জন্য সব চালু। ডককানেক্ট যাচাই করলে রোগীরা বুক করতে পারবেন।') : t('Contact DocConnect to open the clinic again.', 'আবার চালু করতে ডককানেক্টে যোগাযোগ করুন।')}</p>}
         {children}

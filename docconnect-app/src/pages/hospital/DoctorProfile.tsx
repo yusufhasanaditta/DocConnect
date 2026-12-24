@@ -20,7 +20,8 @@ import { shareLink } from '../../lib/share';
 import { toHospitalProfile } from '../../services/ecosystemAdapter';
 
 /** Hospital's view of a doctor: no Connect, but Save to talent pool and
- *  Invite to Apply, which is what a recruiter actually needs. */
+ *  Invite to Apply, which is what a recruiter actually needs. */import SitsAt from '../../components/practice/SitsAt';
+
 const DoctorProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -104,6 +105,7 @@ const DoctorProfile = () => {
         </div>
 
         <div className="screen-pad">
+          <SitsAt doctorId={doctor.id} />
           <SectionHeader title="About" />
           <p className="prose">
             {isMe ? me.about : `Experienced ${doctor.specialty.toLowerCase()} with ${doctor.years} years of clinical practice in ${doctor.location}.`}

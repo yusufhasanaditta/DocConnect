@@ -1,7 +1,7 @@
 import { postOf } from './clinicEngine.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
-import type { Area, Chamber, ClinicView, LabJob, Org, Paper, Rx, Token, Trip } from './clinicTypes.ts';
+import type { Area, Chamber, ClinicView, JobPost, LabJob, Org, Paper, Rx, Token, Trip } from './clinicTypes.ts';
 import { DEFAULT_TIMES } from './medicine.ts';
 import { byTurn } from './lineRules.ts';
 import { relativesOf } from './linkRules.ts';
@@ -51,7 +51,7 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
   const today0 = s.tokens.filter((x) => x.date === today);
   const aheadOf = (x: Token) => (x.status === 'waiting' ? today0.filter((y) => y.orgId === x.orgId && y.desk === x.desk && y.status === 'waiting' && byTurn(y, x) < 0).length : 0);
   const wardsBought = Boolean(s.orgs.find((o) => o.id === post?.orgId)?.modules.includes('wards'));
-  const files = new Set([...s.applies.filter((x) => ours(x) && can('setup')).map((x) => x.fileId), ...s.papers.filter(seesPaper).map((p) => p.fileId), ...s.labs.filter((l) => seesLab(l) && (l.status === 'ready' || ours(l))).map((l) => l.fileId)]);
+  const files = new Set([...s.applies.filter((x) => ours(x) && can('setup')).flatMap((x) => x.files.map((f) => f.id)), ...s.papers.filter(seesPaper).map((p) => p.fileId), ...s.labs.filter((l) => seesLab(l) && (l.status === 'ready' || ours(l))).map((l) => l.fileId)]);
   const billArea = { desk: 'money', pharmacy: 'pharmacy', ambulance: 'ambulance', bed: 'desk', chamber: 'money' } as const;
   const myDonor = new Set(s.donors.filter((d) => d.userId === me.id).map((d) => d.id));
 
@@ -105,6 +105,14 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     vaccines: s.vaccines.filter((x) => x.ownerId === me.id),
     questions: s.questions.filter((x) => x.ownerId === me.id || (isDoctor && x.doctorId === me.id && inCare.has(x.personId || `self:${x.ownerId}`))),
     shares: s.shares.filter((x) => x.ownerId === me.id),
+    jobs: isDoctor || can('setup') ? s.jobs.flatMap((j) => {
+      const hires = ours(j) && can('setup');
+      if (!hires && !(isDoctor && (j.state === 'Active' || s.applies.some((x) => x.jobId === j.id && x.doctorId === me.id)))) return [];
+      const got = s.applies.filter((x) => x.jobId === j.id && x.stage !== 'Withdrawn');
+      const tally: JobPost['tally'] = {};
+      for (const x of got) { const at = hires ? x.stage : 'Applied'; tally[at] = (tally[at] ?? 0) + 1; }
+      return [{ ...j, tally }];
+    }) : [],
     applies: s.applies.filter((x) => x.doctorId === me.id || (ours(x) && can('setup'))),
     given: s.given.filter((x) => ours(x) && can('care')),
     wardNotes: s.wardNotes.filter((x) => ours(x) && can('care')),

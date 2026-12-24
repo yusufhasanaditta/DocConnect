@@ -77,7 +77,7 @@ export const seedState = (now: number): CareState => {
 const isSample = (x: object) => 'id' in x && typeof x.id === 'string' && x.id.startsWith('seed-');
 const own = <T extends object>(list: T[]) => list.filter((x) => !isSample(x));
 /** Lists where a demo gets new samples each day and people keep their own. */
-const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses', 'vitalLogs', 'supplies', 'purchases', 'holds', 'bedMarks', 'pastStays', 'workers', 'priceLog', 'closings', 'tokens', 'applies'] as const satisfies (keyof CareState)[];
+const RENEWED = ['visits', 'reviews', 'referrals', 'staff', 'persons', 'files', 'rxs', 'labs', 'stock', 'bills', 'orders', 'vehicles', 'trips', 'wards', 'stays', 'donors', 'audit', 'stockMoves', 'shifts', 'given', 'wardNotes', 'expenses', 'vitalLogs', 'supplies', 'purchases', 'holds', 'bedMarks', 'pastStays', 'workers', 'priceLog', 'closings', 'tokens', 'jobs', 'applies'] as const satisfies (keyof CareState)[];
 
 /** Yesterday's sample queue is no use today. Swaps the samples, keeps the rest. */
 export const freshen = (s: CareState, now: number): CareState => {

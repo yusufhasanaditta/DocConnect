@@ -4,10 +4,11 @@ import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primiti
 import ImagePicker from '../../components/shared/ImagePicker';
 import JumpRail from '../../components/shared/JumpRail';
 import { useAppState } from '../../context/AppStateContext';
-import { useHospital, useHospitalJobs } from '../../context/selectors';
+import { useHospital } from '../../context/selectors';
 import { DOCTORS } from '../../data/doctorData';
 import { DEPARTMENTS } from '../../data/hospitalData';
 import { useJumpRail } from '../../hooks/useJumpRail';
+import { useHiring } from '../../hooks/useJobs';
 import { useToast } from '../../hooks/useToast';
 
 const SECTIONS = [
@@ -25,7 +26,7 @@ const Profile = () => {
   const hospital = useHospital();
   const { state, update } = useAppState();
   const { scrollRef, active, jump } = useJumpRail('about');
-  const openJobs = useHospitalJobs().filter((j) => j.state === 'Active');
+  const openJobs = useHiring().jobs.filter((j) => j.state === 'Active');
   const facts = hospital.facts.map((f) =>
     f.label === 'Beds' ? { ...f, value: `${hospital.beds}+` } : f.label === 'Doctors' ? { ...f, value: `${hospital.doctors}+` } : f);
 
@@ -107,7 +108,7 @@ const Profile = () => {
                   <span className="applied-title">{j.title}</span>
                   <span className="applied-meta">{j.department}, {j.type}</span>
                 </span>
-                <span className="tag tone-info">{j.applications} applied</span>
+                <span className="tag tone-info">{Object.values(j.tally ?? {}).reduce((s, x) => s + x, 0)} applied</span>
               </button>
             ))}
           </div>

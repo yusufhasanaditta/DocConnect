@@ -43,7 +43,7 @@ const Ambulances = () => {
             const step = next[x.status];
             const { minutesLeft } = tripPosition(x, org, now);
             return (
-              <article key={x.id} className="c-card trip-card">
+              <article key={x.id} id={x.id} className="c-card trip-card">
                 <div className="c-head"><h2>{x.patientName}</h2><Chip tone={TRIP_STATUS[x.status].tone} label={{ asked: t('Needs a vehicle', 'গাড়ি দরকার'), coming: t('Going to the patient', 'রোগীর দিকে যাচ্ছে'), arrived: p(TRIP_STATUS.arrived.label), riding: p(TRIP_STATUS.riding.label), done: '', cancelled: '' }[x.status]} /></div>
                 <p>{x.pickup}<br /><span className="c-sub">{n(kmLabel(roadKm(x, org)))} {t('km', 'কিমি')}, {p(VEHICLES[x.kind].name)}, {money(x.fare)}, {ago(x.at, Math.max(now, x.at))}{minutesLeft ? `, ${t(`about ${minutesLeft} min left`, `আর প্রায় ${n(minutesLeft)} মিনিট`)}` : ''}</span></p>
                 {x.plate ? <p className="c-sub">{x.plate}, {x.driver}</p> : null}

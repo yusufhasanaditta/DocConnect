@@ -1,7 +1,14 @@
 import { MapPin, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Tag, Verified } from './Primitives';
-import { hospitalSlug, type Application, type Doctor, type Job } from '../../data/doctorData';
+import type { Doctor } from '../../data/doctorData';
+import { useCare } from '../../context/careContext';
+import { useLang } from '../../hooks/usePrefs';
+import { useNow } from '../../hooks/useNow';
+import { dhakaDate } from '../../lib/careSlots';
+import { JOB_TYPE } from '../../lib/careStatus';
+import type { JobApply, JobPost } from '../../lib/clinicTypes';
+import { DaysLeft, StageTag } from '../jobs/JobBits';
 
 /** Doctor as peers see them. Career availability is for verified hospitals
  *  only, so it does not appear here. */
@@ -38,79 +45,49 @@ export const DoctorCard = ({ doctor }: { doctor: Doctor }) => {
   );
 };
 
-export const JobCard = ({ job }: { job: Job }) => {
+export const JobCard = ({ job }: { job: JobPost }) => {
   const navigate = useNavigate();
-  const tone = job.type === 'Full-time' ? 'success' : job.type === 'Locum' ? 'warning' : 'info';
+  const { view } = useCare();
+  const { t, p, n, ago } = useLang();
+  const now = useNow();
+  const asked = view.applies.find((x) => x.jobId === job.id && x.stage !== 'Withdrawn');
+  const place = () => navigate(`/app/hospital/${job.orgId}`);
+  const count = job.tally?.Applied ?? 0;
   return (
     <article className="job-card">
       {/* The row is not one big button: the title opens the job and the
           hospital name opens the hospital, so both are reachable. */}
       <div className="job-card-main">
-        <button
-          type="button"
-          className="job-card-logo"
-          onClick={() => navigate(`/app/hospital/${hospitalSlug(job.hospital)}`)}
-          aria-label={`View ${job.hospital}`}
-        >
-          <Avatar name={job.hospital} size={48} hospital />
-        </button>
+        <button type="button" className="job-card-logo" onClick={place} aria-label={t(`Open ${job.place}`, `${job.place} খুলুন`)}><Avatar name={job.place} size={48} hospital /></button>
         <div className="job-card-body">
-          <button type="button" className="job-card-title" onClick={() => navigate(`/app/jobs/${job.id}`)}>
-            {job.title}
-          </button>
-          <button
-            type="button"
-            className="job-card-hospital"
-            onClick={() => navigate(`/app/hospital/${hospitalSlug(job.hospital)}`)}
-          >
-            {job.hospital}
-          </button>
-          <span className="job-card-meta">
-            <MapPin size={13} aria-hidden="true" /> {job.location}
-          </span>
+          <button type="button" className="job-card-title" onClick={() => navigate(`/app/jobs/${job.id}`)}>{job.title}</button>
+          <button type="button" className="job-card-hospital" onClick={place}>{job.place}</button>
+          <span className="job-card-meta"><MapPin size={13} aria-hidden="true" /> {job.location}{job.salary ? `, ${job.salary}` : ''}</span>
         </div>
-        <Tag tone={tone}>{job.type}</Tag>
+        <Tag tone={job.type === 'Full-time' ? 'success' : job.type === 'Locum' ? 'warning' : 'info'}>{p(JOB_TYPE[job.type])}</Tag>
       </div>
       <footer className="job-card-foot">
-        <span className="job-card-posted">
-          Posted {job.posted} &middot; {job.applicants} Applicants
-        </span>
-        <button
-          type="button"
-          className="btn-accent-sm"
-          onClick={() => navigate(`/app/jobs/${job.id}/apply`)}
-        >
-          Apply Now
-        </button>
+        <span className="job-card-posted">{ago(job.at, Math.max(now, job.at))}, {t(`${count} applied`, `${n(count)} জন আবেদন করেছেন`)} <DaysLeft job={job} /></span>
+        {asked
+          ? <button type="button" className="c-btn c-btn--soft" onClick={() => navigate(`/app/applications/${asked.id}`)}>{t('See my application', 'আমার আবেদন')}</button>
+          : <button type="button" className="btn-accent-sm" onClick={() => navigate(`/app/jobs/${job.id}/apply`)}>{t('Apply', 'আবেদন')}</button>}
       </footer>
     </article>
   );
 };
 
-const STAGE_TONE: Record<Application['stage'], string> = {
-  Applied: 'info',
-  Shortlisted: 'warning',
-  Interview: 'accent',
-  Offered: 'info',
-  Hired: 'success',
-  Rejected: 'danger',
-};
-
-export const ApplicationCard = ({ application }: { application: Application }) => {
+export const ApplicationCard = ({ apply }: { apply: JobApply }) => {
   const navigate = useNavigate();
+  const { t, day } = useLang();
   return (
-    <button
-      type="button"
-      className="application-card"
-      onClick={() => navigate(`/app/applications/${application.id}`)}
-    >
-      <Avatar name={application.hospital} size={44} hospital />
+    <button type="button" className="application-card" onClick={() => navigate(`/app/applications/${apply.id}`)}>
+      <Avatar name={apply.place} size={44} hospital />
       <span className="application-body">
-        <span className="application-title">{application.title}</span>
-        <span className="application-hospital">{application.hospital}</span>
-        <span className="application-date">Applied on {application.appliedOn}</span>
+        <span className="application-title">{apply.jobTitle}</span>
+        <span className="application-hospital">{apply.place}</span>
+        <span className="application-date">{t('Applied', 'আবেদন')} {day(dhakaDate(apply.at))}</span>
       </span>
-      <Tag tone={STAGE_TONE[application.stage]}>{application.stage}</Tag>
+      <StageTag stage={apply.stage} />
     </button>
   );
 };

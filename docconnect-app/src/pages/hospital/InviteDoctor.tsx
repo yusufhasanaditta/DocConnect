@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Check, MailOpen, Search } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Avatar, SectionHeader, TopBar, Verified } from '../../components/doctor/Primitives';
-import { useDiscoverableDoctors, useHospital, useHospitalJobs } from '../../context/selectors';
+import { useDiscoverableDoctors, useHospital } from '../../context/selectors';
 import { findDoctor } from '../../data/directoryData';
+import { useHiring } from '../../hooks/useJobs';
 import { useToast } from '../../hooks/useToast';
 
 const MAX = 200;
@@ -18,7 +19,7 @@ const InviteDoctor = () => {
   const toast = useToast();
   const hospital = useHospital();
   const doctors = useDiscoverableDoctors();
-  const openJobs = useHospitalJobs().filter((j) => j.state === 'Active');
+  const openJobs = useHiring().jobs.filter((j) => j.state === 'Active');
   const [doctorId, setDoctorId] = useState(preset ?? '');
   const [jobId, setJobId] = useState(openJobs[0]?.id ?? '');
   const [note, setNote] = useState('');

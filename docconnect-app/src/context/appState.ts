@@ -6,8 +6,8 @@ import type { Comment } from '../data/feedData';
 import { MY_PAY, MY_RENEWALS } from '../data/practiceData';
 import { IMG } from '../data/spotlightData';
 import {
-  HOSPITAL, HOSPITAL_JOBS, HOSPITAL_POSTS, INTERVIEWS, PIPELINE_STAGES, SAVED_DOCTOR_IDS,
-  type HospitalJob, type HospitalPost, type Interview, type LocumRequest, type LocumResponse, type Stage,
+  HOSPITAL, HOSPITAL_POSTS, SAVED_DOCTOR_IDS,
+  type HospitalPost, type LocumRequest, type LocumResponse,
 } from '../data/hospitalData';
 import type { PracticeStatus, QueueStatus } from '../types/ecosystem';
 import type { PayRecord } from '../lib/pay';
@@ -122,7 +122,6 @@ export interface AppState {
   readConversations: string[];
   hospitalReadNotifications: string[];
   hospitalReadConversations: string[];
-  applicantStages: Record<string, Stage>;
   savedDoctors: string[];
   postDraft: ComposerDraft;
   pollVotes: Record<string, number>;
@@ -130,8 +129,6 @@ export interface AppState {
   hospitalPosts: HospitalPost[];
   hospitalLocums: LocumRequest[];
   locumDecisions: Record<string, LocumResponse['status']>;
-  hospitalJobs: HospitalJob[];
-  interviews: Interview[];
   /** Ids of settings switches that are off, e.g. "doctor.email". */
   switchedOff: string[];
 }
@@ -164,7 +161,6 @@ export const DEFAULT_STATE: AppState = {
   readConversations: [],
   hospitalReadNotifications: [],
   hospitalReadConversations: [],
-  applicantStages: {},
   savedDoctors: SAVED_DOCTOR_IDS,
   postDraft: EMPTY_DRAFT,
   pollVotes: {},
@@ -172,8 +168,6 @@ export const DEFAULT_STATE: AppState = {
   hospitalPosts: HOSPITAL_POSTS,
   hospitalLocums: [],
   locumDecisions: {},
-  hospitalJobs: HOSPITAL_JOBS,
-  interviews: INTERVIEWS,
   switchedOff: ['doctor.email'],
 };
 
@@ -194,7 +188,6 @@ const partialOf = <T extends object>(defaults: T): Guard<Partial<T>> => (v): v i
     if (!Array.isArray(base)) return typeof value === typeof base;
     return Array.isArray(value) && value.every((x) => typeof x === typeof (base[0] ?? '') && x !== null);
   });
-const isStage = oneOf<Stage>(...PIPELINE_STAGES, 'Rejected');
 const isQueueStatus = oneOf<QueueStatus>('ON_TIME', 'DELAYED', 'PAUSED', 'ENDED');
 const strings = listOf(isString);
 
@@ -228,7 +221,6 @@ const GUARDS: { [K in keyof AppState]: Guard<AppState[K]> } = {
   readConversations: strings,
   hospitalReadNotifications: strings,
   hospitalReadConversations: strings,
-  applicantStages: (v): v is Record<string, Stage> => isRecord(v) && Object.values(v).every(isStage),
   savedDoctors: strings,
   postDraft: (v): v is ComposerDraft =>
     partialOf(EMPTY_DRAFT)(v)
@@ -242,17 +234,6 @@ const GUARDS: { [K in keyof AppState]: Guard<AppState[K]> } = {
   hospitalLocums: listOf(shape<LocumRequest>({ id: 'string', role: 'string', when: 'string', department: 'string', rate: 'string', responses: 'number', state: 'string' })),
   locumDecisions: (v): v is AppState['locumDecisions'] =>
     isRecord(v) && Object.values(v).every(oneOf<LocumResponse['status']>('Pending', 'Accepted', 'Declined')),
-  hospitalJobs: listOf((v): v is HospitalJob =>
-    shape<HospitalJob>({
-      id: 'string', title: 'string', department: 'string', type: 'string', location: 'string', state: 'string', posted: 'string',
-      applications: 'number', shortlisted: 'number', interview: 'number', hired: 'number', experience: 'string',
-      qualification: 'string', vacancies: 'number', salary: 'string', overview: 'string',
-    })(v) && strings((v as HospitalJob).requirements) && strings((v as HospitalJob).responsibilities)),
-  interviews: listOf((v): v is Interview =>
-    shape<Interview>({
-      id: 'string', applicantId: 'string', name: 'string', avatar: 'string', role: 'string', date: 'string', time: 'string',
-      duration: 'string', mode: 'string', link: 'string', reminder: 'string', notes: 'string', status: 'string',
-    })(v) && strings((v as Interview).interviewers)),
   switchedOff: strings,
 };
 

@@ -1,27 +1,18 @@
-import { useState } from 'react';
 import {
-  Award, BriefcaseBusiness, CalendarCheck, Check, ChevronRight, ClipboardList, FilePlus2,
+  Award, BriefcaseBusiness, BarChart3, CalendarCheck, ChevronRight, ClipboardList, FilePlus2,
   Menu, PenLine, Search, Stethoscope, Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useHasSidebar } from '../../hooks/useMediaQuery';
 import { Avatar, SectionHeader, Verified } from '../../components/doctor/Primitives';
 import PostCard from '../../components/doctor/PostCard';
-import Sheet from '../../components/doctor/Sheet';
 import { SpotlightDoctor, StatGrid } from '../../components/hospital/HospitalBits';
 import BedsCard from '../../components/care/BedsCard';
 import BellButton from '../../components/shared/BellButton';
-import { useDiscoverableDoctors, useFeed, useHospital, useHospitalJobs, useHospitalLocums } from '../../context/selectors';
+import { useDiscoverableDoctors, useFeed, useHospital, useHospitalLocums } from '../../context/selectors';
 import { greeting } from '../../lib/time';
-import { OVERVIEW } from '../../data/hospitalData';
-
-/** Overview period switcher. The dashboard shows a snapshot; picking a range
- *  scales the headline counts so the numbers visibly track the period. */
-const RANGES: { id: string; label: string; factor: number }[] = [
-  { id: 'month', label: 'This month', factor: 1 },
-  { id: 'quarter', label: 'Last 3 months', factor: 2.6 },
-  { id: 'year', label: 'This year', factor: 9.4 },
-];
+import { useHiring } from '../../hooks/useJobs';
+import type { JobStage } from '../../lib/clinicTypes';
 
 const QUICK = [
   { label: 'Clinic workspace', Icon: ClipboardList, to: '/hospital/clinic' },
@@ -30,6 +21,7 @@ const QUICK = [
   { label: 'Directory', Icon: Stethoscope, to: '/hospital/directory' },
   { label: 'Locum Board', Icon: Award, to: '/hospital/locum' },
   { label: 'Interviews', Icon: CalendarCheck, to: '/hospital/interviews' },
+  { label: 'Insights', Icon: BarChart3, to: '/hospital/analytics' },
   { label: 'Team', Icon: Users, to: '/hospital/team' },
 ];
 
@@ -39,16 +31,18 @@ const Dashboard = () => {
   const hospital = useHospital();
   const feed = useFeed('hospital');
   const openDoctors = useDiscoverableDoctors().filter((d) => d.availability === 'open' || d.availability === 'locum');
-  const active = useHospitalJobs().filter((j) => j.state === 'Active');
+  const { jobs, applies } = useHiring();
+  const active = jobs.filter((j) => j.state === 'Active');
   const open = active.reduce((n, j) => n + j.vacancies, 0);
   const urgent = useHospitalLocums().filter((l) => l.state === 'Active' && l.urgent);
 
-  const [rangeOpen, setRangeOpen] = useState(false);
-  const [range, setRange] = useState(RANGES[0]);
-  const overview = OVERVIEW.map((o) => ({
-    ...o,
-    value: /^\d+$/.test(o.value) ? String(Math.round(Number(o.value) * range.factor)) : o.value,
-  }));
+  const reached = (stage: JobStage) => String(applies.filter((a) => a.log.some((x) => x.stage === stage)).length);
+  const overview = [
+    { value: String(active.length), label: 'Active Jobs', tint: 'orange', to: '/hospital/jobs' },
+    { value: String(applies.length), label: 'Applications', tint: 'blue', to: '/hospital/pipeline' },
+    { value: reached('Shortlisted'), label: 'Shortlisted', tint: 'green', to: '/hospital/pipeline' },
+    { value: reached('Hired'), label: 'Hired', tint: 'green', to: '/hospital/analytics' },
+  ];
 
   return (
     <div className="screen dash">
@@ -97,7 +91,7 @@ const Dashboard = () => {
         </button>
 
         <section className="home-section">
-          <SectionHeader title="Overview" action={range.label} onAction={() => setRangeOpen(true)} />
+          <SectionHeader title="Overview" action="Insights" onAction={() => navigate('/hospital/analytics')} />
           <StatGrid items={overview} onPick={(to) => navigate(to)} />
         </section>
 
@@ -184,21 +178,6 @@ const Dashboard = () => {
         </div>
       </section>
 
-      {rangeOpen && (
-        <Sheet title="Overview period" onClose={() => setRangeOpen(false)}>
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`settings-row${range.id === r.id ? ' is-selected' : ''}`}
-              onClick={() => { setRange(r); setRangeOpen(false); }}
-            >
-              <span>{r.label}</span>
-              {range.id === r.id ? <Check size={17} aria-hidden="true" /> : null}
-            </button>
-          ))}
-        </Sheet>
-      )}
     </div>
   );
 };

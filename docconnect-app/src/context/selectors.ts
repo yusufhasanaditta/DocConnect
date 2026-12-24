@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { CME_ACTIVITIES, CONNECTION_REQUESTS, CONVERSATIONS, DOCTORS, LOCUM_REQUESTS, ME, NOTIFICATIONS, POSTS, type Doctor, type LocumNeed } from '../data/doctorData';
+import { CME_ACTIVITIES, CONNECTION_REQUESTS, CONVERSATIONS, DOCTORS, LOCUM_REQUESTS, ME, POSTS, type Doctor, type LocumNeed } from '../data/doctorData';
 import {
-  APPLICANTS, HOSPITAL, HOSPITAL_CONVERSATIONS, HOSPITAL_LOCUMS, HOSPITAL_NOTIFICATIONS, type Interview, type Stage,
+  HOSPITAL, HOSPITAL_CONVERSATIONS, HOSPITAL_LOCUMS,
 } from '../data/hospitalData';
 import { STORY_ITEMS, type Spotlight } from '../data/spotlightData';
 import { useWeeklyShifts } from '../hooks/useWeeklyShifts';
@@ -31,8 +31,6 @@ export const useSwitch = (id: string) => {
   ] as const;
 };
 
-export const useHospitalJobs = () => useAppState().state.hospitalJobs;
-
 export const useHospitalLocums = () => {
   const { state } = useAppState();
   return [...state.hospitalLocums, ...HOSPITAL_LOCUMS];
@@ -50,18 +48,6 @@ export const useInvitations = () => {
   };
 };
 
-/** The hospital's interviews, soonest first. */
-export const useInterviews = () => {
-  const { state, update } = useAppState();
-  return {
-    interviews: [...state.interviews].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)),
-    save: (iv: Interview) =>
-      update((s) => ({ interviews: [...s.interviews.filter((x) => x.id !== iv.id), iv] })),
-    complete: (ids: string[]) =>
-      update((s) => ({ interviews: s.interviews.map((x) => (ids.includes(x.id) ? { ...x, status: 'Completed' as const } : x)) })),
-  };
-};
-
 export const useCme = () => {
   const { state } = useAppState();
   const activities = [...state.loggedCme, ...CME_ACTIVITIES];
@@ -74,31 +60,16 @@ export const useCme = () => {
   };
 };
 
-/** Unread counts and read actions for one side of the app. Badges, subtitles
- *  and lists all read from here, so they cannot drift apart. */
+/** Unread conversations for one side of the app. Badges, subtitles and lists
+ *  all read from here, so they cannot drift apart. */
 export const useInbox = (side: 'doctor' | 'hospital') => {
   const { state, update } = useAppState();
-  const [notifKey, convKey] = side === 'doctor'
-    ? (['readNotifications', 'readConversations'] as const)
-    : (['hospitalReadNotifications', 'hospitalReadConversations'] as const);
-  const notifications: { id: string; unread: boolean }[] = side === 'doctor' ? NOTIFICATIONS : HOSPITAL_NOTIFICATIONS;
+  const convKey = side === 'doctor' ? 'readConversations' : 'hospitalReadConversations';
   const conversations: { id: string; unread: number }[] = side === 'doctor' ? CONVERSATIONS : HOSPITAL_CONVERSATIONS;
-
-  const isNotificationUnread = (id: string) =>
-    notifications.some((n) => n.id === id && n.unread) && !state[notifKey].includes(id);
-  const unreadIn = (id: string) =>
-    state[convKey].includes(id) ? 0 : conversations.find((c) => c.id === id)?.unread ?? 0;
-
-  const markRead = (ids: string[]) =>
-    update((s) => ({ [notifKey]: [...new Set([...s[notifKey], ...ids])] }));
-
+  const unreadIn = (id: string) => (state[convKey].includes(id) ? 0 : conversations.find((c) => c.id === id)?.unread ?? 0);
   return {
-    isNotificationUnread,
     unreadIn,
-    unreadNotifications: notifications.filter((n) => isNotificationUnread(n.id)).length,
     unreadConversations: conversations.filter((c) => unreadIn(c.id) > 0).length,
-    readNotification: (id: string) => markRead([id]),
-    readAllNotifications: () => markRead(notifications.map((n) => n.id)),
     readConversation: useCallback(
       (id: string) => update((s) => ({ [convKey]: [...new Set([...s[convKey], id])] })),
       [update, convKey]
@@ -181,14 +152,4 @@ export const useFeed = (viewer: 'doctor' | 'hospital') => {
       ...p, author: me.name, avatar: me.avatar, specialty: me.title, time: p.createdAt ? timeAgo(p.createdAt) : p.time,
     }));
   return [...mine, ...POSTS.filter((p) => viewer === 'hospital' || !state.blockedDoctors.includes(p.authorId))];
-};
-
-export const useApplicants = (jobId?: string) => {
-  const { state, update } = useAppState();
-  const applicants = APPLICANTS
-    .filter((a) => jobId === undefined || a.jobId === jobId)
-    .map((a) => ({ ...a, stage: state.applicantStages[a.id] ?? a.stage }));
-  const setStage = (id: string, stage: Stage) =>
-    update((s) => ({ applicantStages: { ...s.applicantStages, [id]: stage } }));
-  return { applicants, setStage };
 };

@@ -27,7 +27,7 @@ const INBOX = /^\/(app|hospital)\/(messages|chat\/[^/]+)$/;
 /** The frame both apps share: bottom tabs on a phone, a sidebar from tablet
  *  width up, and an inbox that splits in two on a desktop. */
 const AppShell = ({ className = '', nav, commands, ownBottomBar, sidebar, tabBar, inbox, children }: AppShellProps) => {
-  const { pathname, key } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const isBack = useNavigationType() === 'POP' && key !== 'default';
   const path = pathname.replace(/\/$/, '');
   const { t } = useLang();
@@ -45,6 +45,15 @@ const AppShell = ({ className = '', nav, commands, ownBottomBar, sidebar, tabBar
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  // A link to one row of a list, such as /app/labs#id, brings that row into view.
+  useEffect(() => {
+    if (!hash) return;
+    const row = document.getElementById(decodeURIComponent(hash.slice(1)));
+    row?.scrollIntoView({ block: 'center' });
+    row?.classList.add('is-found');
+    return () => row?.classList.remove('is-found');
+  }, [hash, pathname]);
 
   const isRoot = nav.some((g) => g.items.some((i) => i.to === path));
   const split = isDesktop && INBOX.test(path);

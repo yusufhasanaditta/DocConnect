@@ -1,113 +1,29 @@
 import { useState } from 'react';
-import { CalendarCheck, CalendarPlus, CheckCircle2, Clock, Video } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Avatar, EmptyState, FilterChips, SectionHeader, Tag, TopBar } from '../../components/doctor/Primitives';
-import { useInterviews } from '../../context/selectors';
-import type { Interview } from '../../data/hospitalData';
-import { formatDate, formatTime, toDateKey } from '../../lib/schedule';
-
-const TABS = ['Upcoming', 'Completed'] as const;
-
-const InterviewRow = ({ iv, onOpen }: { iv: Interview; onOpen: () => void }) => (
-  <button type="button" className="interview-card" onClick={onOpen}>
-    <span className="interview-date">
-      <span className="interview-day">{formatDate(iv.date).split(' ')[0]}</span>
-      <span className="interview-month">{formatDate(iv.date).split(' ')[1]}</span>
-    </span>
-    <span className="interview-body">
-      <span className="interview-name">{iv.name}</span>
-      <span className="interview-meta">{iv.role}</span>
-      <span className="interview-when">
-        <Clock size={12} aria-hidden="true" /> {formatTime(iv.time)} &middot; {iv.duration}
-      </span>
-    </span>
-    <Tag tone={iv.status === 'Completed' ? 'muted' : iv.mode === 'Online' ? 'info' : 'accent'}>
-      {iv.status === 'Completed' ? 'Done' : iv.mode}
-    </Tag>
-  </button>
-);
+import { CalendarCheck, CalendarPlus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { EmptyState, TopBar } from '../../components/doctor/Primitives';
+import { useHiring } from '../../hooks/useJobs';
+import { useLang } from '../../hooks/usePrefs';
+import type { JobInterview } from '../../lib/clinicTypes';
 
 const Interviews = () => {
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const justScheduled = state as { scheduled?: string; date?: string } | null;
-
-  const [tab, setTab] = useState<(typeof TABS)[number] | null>('Upcoming');
-  const { interviews, complete } = useInterviews();
-  const today = toDateKey(new Date());
-
-  const upcoming = interviews.filter((i) => i.status === 'Scheduled');
-  const done = interviews.filter((i) => i.status === 'Completed');
-  const past = upcoming.filter((i) => i.date < today);
-  const shown = tab === 'Completed' ? done : tab === 'Upcoming' ? upcoming : interviews;
-
+  const { t, n, time, dateOf } = useLang();
+  const [held, setHeld] = useState(false);
+  const all = useHiring().applies.flatMap((x) => (x.interview ? [{ x, at: x.interview as JobInterview }] : [])).sort((a, b) => `${a.at.date}${a.at.time}`.localeCompare(`${b.at.date}${b.at.time}`));
+  const coming = all.filter(({ x, at }) => x.stage === 'Interview' && !at.met);
+  const shown = held ? all.filter((i) => !coming.includes(i)).reverse() : coming;
   return (
     <div className="screen screen--wide">
-      <TopBar
-        title="Interviews"
-        subtitle={`${upcoming.length} scheduled`}
-        right={
-          <button type="button" className="text-link" onClick={() => navigate('/hospital/interviews/new')}>
-            <CalendarPlus size={15} aria-hidden="true" /> New
+      <TopBar title={t('Interviews', 'সাক্ষাৎকার')} subtitle={t(`${coming.length} coming`, `${n(coming.length)}টি সামনে`)} right={<button type="button" className="text-link" onClick={() => navigate('/hospital/interviews/new')}><CalendarPlus size={15} aria-hidden="true" /> {t('New', 'নতুন')}</button>} />
+      <div className="screen-pad screen-top work-page">
+        <div className="seg" role="group" aria-label={t('Show', 'দেখান')}><button type="button" aria-pressed={!held} onClick={() => setHeld(false)}>{t('Coming', 'সামনে')}</button><button type="button" aria-pressed={held} onClick={() => setHeld(true)}>{t('Held', 'হয়ে গেছে')}</button></div>
+        {shown.length ? <div className="card-list">{shown.map(({ x, at }) => (
+          <button key={x.id} type="button" className="interview-card" onClick={() => navigate(`/hospital/applicants/${x.id}`)}>
+            <span className="interview-date"><span className="interview-day">{dateOf(at.date, { day: 'numeric' })}</span><span className="interview-month">{dateOf(at.date, { month: 'short' })}</span></span>
+            <span className="interview-body"><span className="interview-name">{x.name}</span><span className="interview-meta">{x.jobTitle}</span><span className="interview-when">{time(at.time)}{at.minutes ? `, ${t(`${at.minutes} minutes`, `${n(at.minutes)} মিনিট`)}` : ''}, {at.online ? t('video call', 'ভিডিও কল') : at.place}</span></span>
           </button>
-        }
-      />
-
-      <div className="screen-pad" style={{ paddingTop: 14 }}>
-        {justScheduled?.scheduled && (
-          <div className="inline-note inline-note--ok">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            <span>
-              Interview with <strong>{justScheduled.scheduled}</strong>
-              {justScheduled.date ? ` set for ${justScheduled.date}` : ''}. Invite sent.
-            </span>
-          </div>
-        )}
-
-        <div style={{ margin: '4px 0 14px' }}>
-          <FilterChips options={TABS} active={tab} onChange={setTab} allLabel="All" />
-        </div>
-
-        {shown.length ? (
-          <>
-            <SectionHeader title={tab ?? 'All interviews'} />
-            <div className="card-list">
-              {shown.map((iv) => (
-                <InterviewRow key={iv.id} iv={iv} onOpen={() => navigate(`/hospital/interviews/${iv.id}`)} />
-              ))}
-            </div>
-          </>
-        ) : (
-          <EmptyState
-            icon={<CalendarCheck size={26} />}
-            title={tab === 'Completed' ? 'Nothing completed yet' : 'No interviews scheduled'}
-            note="Schedule one from an applicant's profile or with the New button."
-          />
-        )}
-
-        <SectionHeader title="How interviews work" />
-        <div className="card" style={{ padding: 14 }}>
-          <div className="spec-row">
-            <Video size={17} aria-hidden="true" />
-            <span className="spec-label">Online interviews generate a meeting link automatically.</span>
-          </div>
-          <div className="spec-row">
-            <Avatar name="Team" size={18} hospital />
-            <span className="spec-label">Choose who sits on the panel when you schedule.</span>
-          </div>
-        </div>
-
-        {past.length > 0 && (
-          <button
-            type="button"
-            className="settings-row"
-            style={{ marginTop: 12 }}
-            onClick={() => complete(past.map((i) => i.id))}
-          >
-            <CheckCircle2 size={18} aria-hidden="true" />
-            <span>Mark {past.length} past {past.length === 1 ? 'interview' : 'interviews'} as completed</span>
-          </button>
-        )}
+        ))}</div> : <EmptyState icon={<CalendarCheck size={26} />} title={held ? t('None held yet', 'এখনো কোনোটি হয়নি') : t('No interviews ahead', 'সামনে কোনো সাক্ষাৎকার নেই')} note={t('Set one from an applicant or with New.', 'আবেদনকারীর পাতা থেকে বা "নতুন" দিয়ে ঠিক করুন।')} />}
       </div>
     </div>
   );

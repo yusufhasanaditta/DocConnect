@@ -33,7 +33,7 @@ const LabInbox = () => {
           {ready.map((l) => {
             const odd = oddOnes(l);
             return (
-              <article key={l.id} className={`c-card lab-card${l.seen ? '' : ' is-new'}`}>
+              <article key={l.id} id={l.id} className={`c-card lab-card${l.seen ? '' : ' is-new'}`}>
                 <span className="line-icon"><FlaskConical size={22} aria-hidden="true" /></span>
                 <div><h3>{who(l)}</h3><p>{p(testOf(l).name)}, {ago(l.readyAt, Math.max(now, l.readyAt))}</p>{l.patientId ? <p>{uidOf(l.patientId)}</p> : null}
                   <div className="c-chips">{l.seen ? null : <Chip tone="video" label={t('New', 'নতুন')} />}{odd ? <Chip tone="full" label={t(`${odd} outside range`, `${n(odd)}টি সীমার বাইরে`)} /> : null}</div></div>

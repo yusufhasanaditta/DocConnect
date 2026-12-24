@@ -12,10 +12,8 @@ import JobDetail from './JobDetail';
 import PostJob from './PostJob';
 import Pipeline from './Pipeline';
 import ApplicantProfile from './ApplicantProfile';
-import UpdateStatus from './UpdateStatus';
 import Interviews from './Interviews';
 import ScheduleInterview from './ScheduleInterview';
-import InterviewDetail from './InterviewDetail';
 import LocumResponses from './LocumResponses';
 import Directory from './Directory';
 import FindDoctors from './FindDoctors';
@@ -103,11 +101,10 @@ const HospitalApp = () => (
       <Route path="jobs/:id/pipeline" element={<Pipeline />} />
       <Route path="pipeline" element={<Pipeline />} />
       <Route path="applicants/:id" element={<ApplicantProfile />} />
-      <Route path="applicants/:id/status" element={<UpdateStatus />} />
+      <Route path="applicants/:id/status" element={<ApplicantProfile />} />
       <Route path="interviews" element={<Interviews />} />
       <Route path="interviews/new" element={<ScheduleInterview />} />
-      <Route path="interviews/:id" element={<InterviewDetail />} />
-      <Route path="interviews/:id/edit" element={<ScheduleInterview />} />
+      <Route path="interviews/:id" element={<ApplicantProfile />} />
       <Route path="doctors" element={<FindDoctors />} />
       <Route path="doctors/:id" element={<DoctorProfile />} />
       <Route path="directory" element={<Directory />} />
@@ -120,6 +117,7 @@ const HospitalApp = () => (
       <Route path="locum/new" element={<PostLocum />} />
       <Route path="locum/:id" element={<LocumResponses />} />
       <Route path="posts" element={<Posts />} />
+      <Route path="posts/:id/insights" element={<Analytics />} />
       <Route path="posts/new" element={<CreatePost />} />
       <Route path="analytics" element={<Analytics />} />
       <Route path="team" element={<Team />} />
