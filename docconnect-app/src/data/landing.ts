@@ -30,16 +30,10 @@ export const WALK: WalkStep[] = [
     rows: [{ main: ['8:00 AM, Paracetamol', 'সকাল ৮:০০, প্যারাসিটামল'], side: ['Taken', 'খেয়েছেন'], tone: 'now' }, { main: ['2:00 PM, Paracetamol', 'দুপুর ২:০০, প্যারাসিটামল'], side: ['Taken', 'খেয়েছেন'], tone: 'now' }, { main: ['9:00 PM, Paracetamol', 'রাত ৯:০০, প্যারাসিটামল'], side: ['Next', 'এরপর'], tone: 'busy' }] },
 ];
 
-export const QUOTES: { text: Pair; who: Pair }[] = [
-  { text: ['I used to sit in the waiting room for two hours. Now I leave home when four people are ahead of me.', 'আগে দুই ঘণ্টা বসে থাকতাম। এখন আমার আগে চারজন থাকতে বাসা থেকে বের হই।'], who: ['Salma, patient in Mirpur', 'সালমা, মিরপুরের রোগী'] },
-  { text: ['My receptionist and I look at the same list. Nobody shouts names down the corridor any more.', 'আমি ও রিসেপশনিস্ট একই তালিকা দেখি। করিডরে আর নাম ধরে ডাকতে হয় না।'], who: ['Dr. Hasan, one-room chamber', 'ডা. হাসান, একক চেম্বার'] },
-  { text: ['At closing time the cash, the bKash and the bills already agree.', 'দিন শেষে নগদ, বিকাশ আর বিলের হিসাব মিলেই থাকে।'], who: ['Biplob, clinic accountant', 'বিপ্লব, ক্লিনিকের হিসাবরক্ষক'] },
-];
-
 export const FAQ: { q: Pair; a: Pair }[] = [
   { q: ['Do I need an account to look for a doctor?', 'ডাক্তার খুঁজতে কি অ্যাকাউন্ট লাগে?'], a: ['No. Search, see who is sitting now and compare fees freely. An account keeps your visits and prescriptions on every device.', 'না। খুঁজুন, এখন কে বসছেন দেখুন, ফি তুলনা করুন। অ্যাকাউন্ট খুললে সব ডিভাইসে ভিজিট ও প্রেসক্রিপশন থাকবে।'] },
   { q: ['Who can see my health records?', 'আমার স্বাস্থ্যের তথ্য কে দেখতে পারেন?'], a: ['You, and the doctor of a visit you booked. Older records from other clinics open to them only if you switch sharing on. Lab and pharmacy staff see just the prescription whose code you give them.', 'আপনি, আর যে ডাক্তারের ভিজিট বুক করেছেন তিনি। অন্য ক্লিনিকের পুরোনো তথ্য শুধু আপনি শেয়ার চালু করলে দেখবেন। ল্যাব ও ফার্মেসি শুধু সেই প্রেসক্রিপশন দেখে যার কোড আপনি দেন।'] },
   { q: ['I am one doctor with one room. Is this for me?', 'আমি একা, একটি রুমে বসি। এটি কি আমার জন্য?'], a: ['Yes. Open your own clinic from the doctor app, add a receptionist and start with today’s queue. Add a lab or more doctors when you grow.', 'হ্যাঁ। ডাক্তার অ্যাপ থেকে নিজের ক্লিনিক খুলুন, রিসেপশনিস্ট যোগ করুন, আজকের লাইন দিয়ে শুরু করুন। পরে ল্যাব বা আরও ডাক্তার যোগ করুন।'] },
   { q: ['Does it work in Bangla?', 'বাংলায় চলে?'], a: ['Patients, clinic staff and the consultation screens work in Bangla and English. The doctor network, hiring and admin screens are in English for now.', 'রোগী, ক্লিনিকের কর্মী ও রোগী দেখার স্ক্রিন বাংলা ও ইংরেজিতে চলে। ডাক্তার নেটওয়ার্ক, নিয়োগ ও অ্যাডমিন অংশ আপাতত ইংরেজিতে।'] },
-  { q: ['Is this a real service today?', 'এটি কি এখন আসল সেবা?'], a: ['Not yet. Doctors, clinics and prices here are invented so you can try every part safely. In a real emergency, call 999.', 'এখনো নয়। সব অংশ নিরাপদে দেখার জন্য ডাক্তার, ক্লিনিক ও দাম কাল্পনিক। সত্যিকারের জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।'] },
+  { q: ['Is this a real service today?', 'এটি কি এখন আসল সেবা?'], a: ['Not yet. The hospitals on the map are real places from open data, but the doctors, partner clinics and prices are invented so you can try every part safely. In a real emergency, call 999.', 'এখনো নয়। ম্যাপের হাসপাতালগুলো উন্মুক্ত তথ্য থেকে নেওয়া আসল জায়গা, কিন্তু ডাক্তার, অংশীদার ক্লিনিক ও দাম কাল্পনিক, যাতে সব অংশ নিরাপদে দেখা যায়। সত্যিকারের জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।'] },
 ];

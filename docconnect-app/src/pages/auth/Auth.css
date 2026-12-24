@@ -310,14 +310,14 @@
 .account-type-card.is-selected {
   border-color: var(--primary-color);
   background-color: var(--primary-light);
-  box-shadow: 0 8px 16px rgba(255, 106, 19, 0.12);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--primary-color) 12%, transparent);
 }
 
 .account-type-icon {
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  background: light-dark(#fff5f0, #312018);
+  background: var(--tint-warm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,38 +344,6 @@
   color: var(--text-secondary);
   margin: 0;
   line-height: 1.4;
-}
-
-/* Specialization chips */
-.chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  padding: 8px 14px;
-  min-height: var(--tap-target);
-  display: inline-flex;
-  align-items: center;
-  border-radius: 24px;
-  border: 1.5px solid var(--border-color);
-  background-color: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.chip:hover {
-  border-color: light-dark(#d1d5db, #3a414a);
-}
-
-.chip.is-selected {
-  border-color: var(--primary-color);
-  background-color: var(--primary-light);
-  color: var(--primary-text);
 }
 
 /* Wizard step progress */
@@ -410,48 +378,6 @@
 }
 
 /* Avatar / logo upload placeholder */
-.avatar-upload {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-  flex-shrink: 0;
-}
-
-.avatar-upload-inner {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background-color: light-dark(#f0f4f8, #192633);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  color: var(--text-light);
-  font-size: 12px;
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.avatar-upload-inner:hover {
-  background-color: light-dark(#e6ecf2, #1d2a37);
-}
-
-.avatar-upload-badge {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 26px;
-  height: 26px;
-  background-color: var(--primary-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--on-primary);
-  border: 2px solid white;
-}
-
 /* Review summary rows */
 .review-card {
   border: 1px solid var(--border-color);
@@ -600,14 +526,14 @@
 .success-circle {
   width: 88px;
   height: 88px;
-  background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
+  background: var(--primary-color);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   z-index: 10;
-  box-shadow: 0 12px 32px rgba(255, 106, 19, 0.3);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--primary-color) 30%, transparent);
   animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
@@ -868,7 +794,7 @@
     justify-content: space-between;
     gap: 24px;
     padding: 32px 40px 40px;
-    background: light-dark(#ffe9db, #38261b);
+    background: var(--tint-warm-deep);
   }
   .auth-aside .brand-logo { align-self: flex-start; margin: 0; font-size: 26px; }
   .auth-aside .brand-logo span { color: var(--primary-text); }

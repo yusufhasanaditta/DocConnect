@@ -33,8 +33,8 @@
 .person-card h2 { font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
 .queue-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .queue-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.queue-now { display: grid; gap: 14px; align-content: start; }
-@media (min-width: 1000px) { .queue-cols { grid-template-columns: 360px minmax(0, 1fr); } .queue-now { position: sticky; top: 16px; } }
+.round-now { display: grid; gap: 14px; align-content: start; }
+@media (min-width: 1000px) { .queue-cols { grid-template-columns: 360px minmax(0, 1fr); } .round-now { position: sticky; top: 16px; } }
 .serve-card { display: grid; gap: 14px; padding: 22px; border-radius: 26px; background: var(--care); color: var(--on-care); }
 .serve-card > p { font-size: 14px; }
 .serve-card > b { font-size: clamp(64px, 20vw, 92px); line-height: 0.95; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
@@ -44,6 +44,7 @@
 .serve-card dt { font-size: 13px; }
 .serve-card dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .serve-card .c-btn { white-space: normal; }
+.serve-card .c-btn--white { color: #0a5a4f; }
 .q-list { list-style: none; display: grid; gap: 8px; }
 .q-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color); }
 .q-row > b { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: var(--secondary-color); font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -70,10 +71,10 @@
 .suggest-card .c-btn { justify-self: start; background: var(--bg-card); }
 .upload-btn { cursor: pointer; }
 .upload-btn:focus-within { outline: 2px solid var(--care); outline-offset: 2px; }
-.card-edit { margin: 0 auto 12px; display: flex; }
+.card-edit { margin: 12px auto; display: flex; }
 
 .plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 12px var(--gutter) 32px; }
-.plan-days { display: flex; gap: 8px; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); scrollbar-width: none; scroll-snap-type: x proximity; }
+.plan-days { display: flex; gap: 8px; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
 .plan-days button { flex: 0 0 58px; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 4px; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border-color); scroll-snap-align: start; }
 .plan-days button > span:first-child { font-size: 13px; color: var(--text-secondary); }
 .plan-days strong { font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -84,8 +85,8 @@
 .plan-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .plan-line { list-style: none; display: grid; gap: 10px; }
 .plan-gap { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px 74px; font-size: 13px; color: var(--text-secondary); }
-.plan-row { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; }
-.plan-time { padding-top: 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.plan-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+.plan-time { padding-top: 14px; white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums; }
 .plan-time small { display: block; font-size: 12px; color: var(--text-secondary); }
 .plan-block { position: relative; display: grid; align-content: start; gap: 3px; padding: 14px 52px 14px 16px; border-radius: 20px; }
 .plan-block strong { font-size: 17px; line-height: 1.3; }
@@ -94,9 +95,9 @@
 .plan-block .icon-btn { position: absolute; top: 6px; right: 6px; color: inherit; }
 @media (min-width: 1000px) {
   .plan { grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
-  .plan-days { display: grid; overflow: visible; margin: 0; padding: 0; gap: 6px; }
+  .plan-days { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; margin: 0; padding: 0; gap: 6px; }
   .plan-days button { grid-template-columns: 44px 34px minmax(0, 1fr); align-items: center; justify-items: start; padding: 10px 14px; border-radius: 14px; text-align: left; }
-  .plan-dots { flex-wrap: wrap; min-width: 0; }
+  .plan-dots { flex-wrap: wrap; min-width: 0; justify-self: stretch; }
   .plan-dots i { width: auto; max-width: 100%; height: auto; padding: 3px 8px; font-size: 12px; font-style: normal; white-space: nowrap; text-overflow: ellipsis; border-radius: 8px; }
   .plan-dots i.tone-info { background: var(--tone-info-bg); }
   .plan-dots i.tone-warning { background: var(--tone-warning-bg); }

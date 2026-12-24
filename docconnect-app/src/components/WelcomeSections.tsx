@@ -1,10 +1,12 @@
-import { Ambulance, ArrowRight, Building2, FlaskConical, HeartPulse, Pill, Stethoscope, UsersRound, type LucideIcon } from 'lucide-react';
+import { Ambulance, Download, FlaskConical, Pill, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { FAQ, QUOTES } from '../data/landing';
-import { JOB_IDS } from '../data/plans';
+import { FAQ } from '../data/landing';
+import { useInstall } from '../hooks/useInstall';
 import { useLang } from '../hooks/usePrefs';
-import { DoseCard, FreeCard, QueueCard } from './landing/LiveCards';
-import Plans from './landing/Plans';
+import Doors from './landing/Doors';
+import { DoseCard, RideCard, ScanCard } from './landing/LiveCards';
+import NearNow from './landing/NearNow';
+import PriceBuilder from './landing/PriceBuilder';
 import RoleBoard from './landing/RoleBoard';
 import Walkthrough from './landing/Walkthrough';
 
@@ -13,9 +15,9 @@ const DOCTOR = { state: { accountType: 'doctor' } };
 const Patients = () => {
   const { t } = useLang();
   const cards = [
-    { title: t('See who is sitting now', 'এখন কে বসছেন দেখুন'), note: t('Fee, chamber and next free time, before you call anyone.', 'ফোন করার আগেই ফি, চেম্বার ও পরের ফাঁকা সময়।'), card: <FreeCard /> },
-    { title: t('Watch your serial move', 'সিরিয়াল এগোতে দেখুন'), note: t('Leave home when it is time, not two hours before.', 'দুই ঘণ্টা আগে নয়, ঠিক সময়ে বের হোন।'), card: <QueueCard /> },
-    { title: t('Never lose track of a dose', 'কোনো ডোজ বাদ যাবে না'), note: t('The prescription becomes your timetable. Try ticking one.', 'প্রেসক্রিপশনই হয়ে যায় সময়সূচি। একটি টিক দিয়ে দেখুন।'), card: <DoseCard /> },
+    { title: t('Paper becomes a timetable', 'কাগজ হয়ে যায় সময়সূচি'), note: t('Photograph an old prescription, check the words, and it joins the rest.', 'পুরোনো প্রেসক্রিপশনের ছবি তুলুন, লেখা মিলিয়ে নিন, বাকিগুলোর সঙ্গে থাকবে।'), card: <ScanCard /> },
+    { title: t('No dose forgotten', 'কোনো ডোজ বাদ যাবে না'), note: t('Move a time to suit your day. Try ticking one.', 'নিজের সুবিধায় সময় বদলান। একটি টিক দিয়ে দেখুন।'), card: <DoseCard /> },
+    { title: t('An ambulance you can see', 'চোখের সামনে অ্যাম্বুলেন্স'), note: t('One hold tells your chosen family and asks for a driver.', 'একবার চেপে ধরলেই পরিবার জানবে, চালক ডাকা হবে।'), card: <RideCard /> },
   ];
   return (
     <section className="land-in land-sec" id="for-patients">
@@ -70,21 +72,7 @@ const Clinics = () => {
       <p className="land-lead">{t('Whoever opens the account is the main admin. Everyone else sees only their own job. Pick one.', 'যিনি অ্যাকাউন্ট খোলেন তিনিই প্রধান অ্যাডমিন। বাকিরা শুধু নিজের কাজ দেখেন। একটি পদ বেছে দেখুন।')}</p>
       <RoleBoard />
       <ul className="lanes" id="for-services">{lanes.map(({ Icon, name, note }) => <li key={name}><Icon size={26} aria-hidden="true" /><h3>{name}</h3><p>{note}</p></li>)}</ul>
-      <div className="land-acts"><Link to="/desk/start?new=1" className="c-btn c-btn--primary">{t('Open a clinic or hospital', 'ক্লিনিক বা হাসপাতাল খুলুন')}</Link><Link to="/desk" className="c-btn c-btn--soft">{t('Walk through the sample clinic', 'নমুনা ক্লিনিক ঘুরে দেখুন')}</Link></div>
-    </section>
-  );
-};
-
-const Voices = () => {
-  const { t, p, n } = useLang();
-  const facts: [string, string][] = [[n(JOB_IDS.length), t('staff jobs, each with its own access', 'ধরনের কর্মী, আলাদা অনুমতি')], [n(2), t('languages, switched in one tap', 'ভাষা, এক চাপে বদল')], [n(1), t('code opens a prescription anywhere', 'কোডেই যেকোনো জায়গায় প্রেসক্রিপশন')], [t('No', 'শূন্য'), t('patient names on the waiting-room screen', 'রোগীর নাম অপেক্ষাকক্ষের স্ক্রিনে')]];
-  return (
-    <section className="land-voices">
-      <div className="land-in">
-        <dl className="facts">{facts.map(([v, l]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
-        <div className="quotes">{QUOTES.map((q) => <blockquote key={q.who[0]}><p>{p(q.text)}</p><footer>{p(q.who)}</footer></blockquote>)}</div>
-        <p className="land-note">{t('These people are invented, to show who DocConnect is for.', 'এই মানুষগুলো কাল্পনিক। ডককানেক্ট কাদের জন্য, তা বোঝাতে।')}</p>
-      </div>
+      <div className="land-acts"><Link to="/desk/start?new=1&kind=hospital" className="c-btn c-btn--primary">{t('Open a clinic or hospital', 'ক্লিনিক বা হাসপাতাল খুলুন')}</Link><Link to="/desk/start" className="c-btn c-btn--soft">{t('Try every job in the sample', 'নমুনায় সব পদ দেখুন')}</Link></div>
     </section>
   );
 };
@@ -92,29 +80,35 @@ const Voices = () => {
 /** Everything below the first screen. */
 const WelcomeSections = () => {
   const { t, p } = useLang();
-  const joins: { Icon: LucideIcon; name: string; to: string; state?: object }[] = [
-    { Icon: HeartPulse, name: t('I need care', 'আমার চিকিৎসা দরকার'), to: '/care' },
-    { Icon: Stethoscope, name: t('I am a doctor', 'আমি ডাক্তার'), to: '/auth/identify', state: DOCTOR.state },
-    { Icon: Building2, name: t('I run a clinic or hospital', 'আমি ক্লিনিক বা হাসপাতাল চালাই'), to: '/desk/start?new=1' },
-    { Icon: UsersRound, name: t('I work at a clinic, lab, pharmacy or ambulance', 'আমি ক্লিনিক, ল্যাব, ফার্মেসি বা অ্যাম্বুলেন্সে কাজ করি'), to: '/desk/start' },
-  ];
+  const install = useInstall();
   return (
     <>
+      <Doors />
+      <NearNow />
       <Walkthrough />
       <Patients />
       <Doctors />
       <Clinics />
-      <Voices />
-      <Plans />
+      <PriceBuilder />
       <section className="land-in land-sec land-faq" id="faq">
         <h2>{t('Questions', 'প্রশ্ন')}</h2>
         <div>{FAQ.map(({ q, a }) => <details key={q[0]}><summary>{p(q)}</summary><p>{p(a)}</p></details>)}</div>
       </section>
       <section className="land-join">
         <div className="land-in">
-          <h2>{t('Where do you come in?', 'আপনি কোন দিকে?')}</h2>
-          <ul>{joins.map(({ Icon, name, to, state }) => <li key={to}><Link to={to} state={state}><Icon size={26} aria-hidden="true" /><span>{name}</span><ArrowRight size={20} aria-hidden="true" /></Link></li>)}</ul>
-          <footer><strong>DocConnect</strong><span>{t('A sample for Bangladesh. In an emergency, call 999.', 'বাংলাদেশের জন্য একটি নমুনা। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।')}</span><Link to="/hospital">{t('Hiring for hospitals', 'হাসপাতালের নিয়োগ')}</Link><Link to="/admin">{t('Platform admin', 'প্ল্যাটফর্ম অ্যাডমিন')}</Link></footer>
+          <h2>{t('Keep it on your phone', 'ফোনে রেখে দিন')}</h2>
+          <p>{t('It opens like an app, even on a weak signal, and takes almost no space.', 'অ্যাপের মতো খোলে, দুর্বল নেটওয়ার্কেও, আর জায়গা নেয় খুব কম।')}</p>
+          <div className="land-acts">
+            {install ? <button type="button" className="c-btn c-btn--primary" onClick={install}><Download size={19} aria-hidden="true" /> {t('Install DocConnect', 'ডককানেক্ট ইনস্টল করুন')}</button> : null}
+            <Link to="/care" className={`c-btn ${install ? 'c-btn--ghost' : 'c-btn--primary'}`}>{t('Open the patient app', 'রোগীর অ্যাপ খুলুন')}</Link>
+          </div>
+          {install ? null : <p className="land-note">{t('To install: open your browser menu and choose Add to Home screen.', 'ইনস্টল করতে ব্রাউজারের মেনু থেকে “Add to Home screen” বেছে নিন।')}</p>}
+          <footer>
+            <strong>DocConnect</strong>
+            <span>{t('A sample for Bangladesh. In an emergency, call 999.', 'বাংলাদেশের জন্য একটি নমুনা। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।')}</span>
+            <Link to="/hospital">{t('Hiring for hospitals', 'হাসপাতালের নিয়োগ')}</Link><Link to="/admin">{t('Platform admin', 'প্ল্যাটফর্ম অ্যাডমিন')}</Link>
+            <small>{t('Places: ', 'স্থান: ')}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>. {t('Borders: ', 'সীমানা: ')}<a href="https://www.geoboundaries.org" target="_blank" rel="noreferrer">geoBoundaries</a>, CC BY 3.0 IGO.</small>
+          </footer>
         </div>
       </section>
     </>

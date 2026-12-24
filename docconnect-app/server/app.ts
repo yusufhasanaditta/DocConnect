@@ -68,13 +68,16 @@ const KINDS: OrgKind[] = ['clinic', 'hospital', 'pharmacy', 'ambulance'];
 /** At most `max` tries per key in a window. Slows password and code guessing. */
 const limiter = (max: number, windowMs: number) => {
   const hits = new Map<string, { n: number; until: number }>();
-  return (key: string) => {
+  const spend = (key: string) => {
     const now = Date.now();
     if (hits.size > 10_000) for (const [k, h] of hits) if (h.until < now) hits.delete(k);
     const hit = hits.get(key);
     if (!hit || hit.until < now) { hits.set(key, { n: 1, until: now + windowMs }); return; }
     if (++hit.n > max) throw new CareError('too_many');
   };
+  /** Gives one try back, so a whole hospital behind one address can sign in. */
+  const refund = (key: string) => { const hit = hits.get(key); if (hit) hit.n--; };
+  return Object.assign(spend, { refund });
 };
 
 export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
@@ -244,11 +247,16 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       // In a demo a sample name opens its job with any password; there is
       // nothing real behind it, and no password to leak from the code.
       const sample = demo ? staffByName(db.getState(), String(body.user)) : undefined;
-      if (sample) return signIn(req, res, { id: sample.id, role: 'staff', name: sample.name });
+      if (sample) {
+        limitLogin.refund(ip);
+        return signIn(req, res, { id: sample.id, role: 'staff', name: sample.name });
+      }
       const { name, password } = staffLogin(body);
       limitLogin(name);
       const user = await db.checkUser(loginKey('staff', name), password);
       if (!user) throw new CareError('wrong_login');
+      limitLogin.refund(ip);
+      limitLogin.refund(name);
       return signIn(req, res, user);
     }
     if (route === 'POST /api/login' || route === 'POST /api/signup') {
@@ -258,6 +266,8 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
       if (route === 'POST /api/login') {
         const user = await db.checkUser(loginKey(side, phone), password);
         if (!user) throw new CareError('wrong_login');
+        limitLogin.refund(ip);
+        limitLogin.refund(phone);
         return signIn(req, res, user);
       }
       const user = await db.addUser(phone, password, nameIn(body.name), 'patient');

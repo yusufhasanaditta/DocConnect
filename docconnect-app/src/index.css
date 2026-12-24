@@ -1,18 +1,20 @@
 :root {
-  --primary-color: #ff6a13;
-  --primary-hover: #e55700;
-  --primary-light: #fff2eb;
-  /* White on the brand orange is 2.9:1. Dark ink on the fill and a deeper
-     orange for text both clear 4.5:1 without changing the brand colour. */
-  --on-primary: #1c0f06;
-  --primary-text: #b83c0a;
-  --secondary-color: #f1f3f5;
+  /* Teal runs the product. Orange is the brand: the logo, the compose button
+     and the one number that matters. White on it is 2.9:1, so ink goes on top. */
+  --brand: #ff6a13;
+  --on-brand: #1c0f06;
+  --primary-color: #0a7a6b;
+  --primary-hover: #086457;
+  --primary-light: #e3f4f0;
+  --on-primary: #ffffff;
+  --primary-text: #0a6a5d;
+  --secondary-color: #eaefed;
   --text-primary: #121417;
   --text-secondary: #5e6670;
   --text-light: #666e76;
-  --bg-main: #fcfcfc;
+  --bg-main: #f3f6f5;
   --bg-card: #ffffff;
-  --border-color: #e6e8eb;
+  --border-color: #e1e7e5;
   --success-color: #2ab758;
   --warning-color: #f2a621;
   --danger-color: #d32f2f;
@@ -20,7 +22,7 @@
   --font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
   --border-radius-sm: 8px;
   --border-radius-md: 12px;
-  --border-radius-lg: 16px;
+  --border-radius-lg: 18px;
   --border-radius-xl: 24px;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
@@ -31,6 +33,7 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 12px 32px rgba(18, 20, 23, 0.12);
+  --surface-shadow: 0 1px 2px rgba(12, 48, 42, 0.05), 0 8px 24px -8px rgba(12, 48, 42, 0.1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Sticky headers: content shows through softly as it scrolls under. */
@@ -49,9 +52,11 @@
 :root { color-scheme: light; }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --primary-hover: #ff8a42;
-  --primary-light: #3a2417;
-  --primary-text: #ff9d63;
+  --primary-color: #3cc9b1;
+  --primary-hover: #5ad8c3;
+  --primary-light: #133530;
+  --on-primary: #04231e;
+  --primary-text: #5ad8c3;
   --secondary-color: #232c2f;
   --text-primary: #eef2f2;
   --text-secondary: #aab6b9;
@@ -64,6 +69,7 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.36);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --surface-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
   --glass-bg: rgba(15, 21, 22, 0.86);
 }
 
@@ -79,7 +85,7 @@ html {
 
 body {
   font-family: var(--font-family);
-  background-color: light-dark(#f4f5f7, #0b1011);
+  background-color: light-dark(#f3f6f5, #0b1011);
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -188,7 +194,7 @@ input, textarea, select {
 
 /* Button Variants */
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, #ff823b 100%);
+  background: var(--primary-color);
   color: var(--on-primary);
   padding: 12px 16px;
   min-height: var(--tap-target);
@@ -215,8 +221,8 @@ input, textarea, select {
 }
 
 .btn-primary:disabled {
-  background: light-dark(#ffd9c2, #3f2b1e);
-  color: light-dark(#7a4a2c, #dcb69e);
+  background: var(--tint-warm-deep);
+  color: var(--text-secondary);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -304,7 +310,7 @@ input, textarea, select {
 .form-input:focus {
   border-color: var(--primary-color);
   background-color: var(--bg-card);
-  box-shadow: 0 0 0 4px var(--primary-light), 0 4px 12px rgba(255, 106, 19, 0.08);
+  box-shadow: 0 0 0 4px var(--primary-light), 0 4px 12px color-mix(in srgb, var(--primary-color) 8%, transparent);
 }
 
 .form-input::placeholder {
@@ -377,7 +383,7 @@ select.form-input {
 }
 
 .brand-logo span {
-  color: var(--primary-color);
+  color: var(--brand);
 }
 
 /* Animations */
@@ -472,3 +478,79 @@ select.form-input {
 .skeleton--line { height: 16px; width: 40%; }
 .skeleton--card { height: 92px; border-radius: 16px; }
 @keyframes skeletonPulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+/* Choice chips, used on sign-up and in profiles */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  gap: 6px;
+  padding: 8px 14px;
+  min-height: var(--tap-target);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 24px;
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.chip:hover {
+  border-color: light-dark(#d1d5db, #3a414a);
+}
+
+.chip.is-selected {
+  border-color: var(--primary-color);
+  background-color: var(--primary-light);
+  color: var(--primary-text);
+}
+
+/* A round photo you tap to change */
+.avatar-upload {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+
+.avatar-upload-inner {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background-color: light-dark(#f0f4f8, #192633);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: var(--text-light);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.avatar-upload-inner:hover {
+  background-color: light-dark(#e6ecf2, #1d2a37);
+}
+
+.avatar-upload-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background-color: var(--primary-color);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-primary);
+  border: 2px solid white;
+}

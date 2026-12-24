@@ -94,7 +94,7 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,
     tenants: me.role !== 'super' ? [] : s.orgs.map((o) => ({
-      id: o.id, name: o.name, regNo: o.regNo, kind: o.kind, area: o.area, plan: o.plan, state: o.state, since: o.since, doctors: o.doctors.length,
+      id: o.id, name: o.name, regNo: o.regNo, kind: o.kind, area: o.area, plan: o.plan, modules: o.modules, state: o.state, since: o.since, doctors: o.doctors.length,
       staff: s.staff.filter((x) => x.orgId === o.id && x.active).length, visits: s.visits.filter((v) => v.orgId === o.id).length,
     })),
   };

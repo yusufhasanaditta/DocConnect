@@ -656,3 +656,21 @@
   .ad-me-name { display: none; }
   .ad-page { padding: 16px; }
 }
+
+/* ── Sign in ─────────────────────────────────────────────────────────── */
+.ad-gate { display: grid; place-items: center; min-height: 100dvh; padding: 24px; background: var(--ad-bg); }
+.ad-gate form { width: 100%; max-width: 400px; padding: 32px; border: 1px solid var(--border-color); border-radius: 24px; background: var(--bg-card); }
+.ad-gate-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #0b2723; color: #ff8a3d; }
+.ad-gate h1 { margin-top: 18px; font-size: 26px; letter-spacing: -0.02em; }
+.ad-gate p { margin: 8px 0 22px; font-size: 14.5px; line-height: 1.55; color: var(--text-secondary); }
+.ad-gate p a { color: var(--primary-text); text-decoration: underline; }
+.ad-gate .ad-input { min-height: 48px; font-size: 16px; }
+.ad-gate .ad-btn { justify-content: center; width: 100%; min-height: 48px; margin-top: 6px; font-size: 15px; }
+.ad-gate .ad-gate-error { margin: 0 0 12px; color: light-dark(#b91c1c, #ee8c8c); }
+@media (max-width: 640px) {
+  .ad-head { flex-wrap: wrap; }
+  .ad-head-actions { margin-left: 0; flex-wrap: wrap; flex-shrink: 1; }
+  .ad-grid--stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-seg-btn, .ad-chip { min-height: 40px; }
+  .ad-link { display: inline-flex; align-items: center; min-height: 40px; }
+}

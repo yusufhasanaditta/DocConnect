@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import AdminGate from '../../components/admin/AdminGate';
 import AdminShell from '../../components/admin/AdminShell';
 import Overview from './Overview';
 import Analytics from './Analytics';
@@ -29,7 +30,7 @@ import AdminSettings from './AdminSettings';
 import './Admin.css';
 
 const AdminApp = () => (
-  <AdminShell>
+  <AdminGate><AdminShell>
     <Routes>
       <Route index element={<Overview />} />
       <Route path="analytics" element={<Analytics />} />
@@ -58,7 +59,7 @@ const AdminApp = () => (
       <Route path="roles" element={<Roles />} />
       <Route path="settings" element={<AdminSettings />} />
     </Routes>
-  </AdminShell>
+  </AdminShell></AdminGate>
 );
 
 export default AdminApp;

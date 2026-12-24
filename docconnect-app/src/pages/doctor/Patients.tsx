@@ -69,7 +69,7 @@ const Patients = () => {
         </div>}
         {!q && tab === 'queue' ? (
           <div className="queue-cols">
-            <div className="queue-now">
+            <div className="round-now">
               {chambers.length > 1 ? <div className="pick-grid" role="group" aria-label={t('Chamber', 'চেম্বার')}>{chambers.map((c) => <button key={c.id} type="button" className="pick" aria-pressed={c.id === chamberId} onClick={() => setPicked(c.id)}>{p(chamberName(c))} {waitingAt(c.id) ? n(waitingAt(c.id)) : ''}</button>)}</div> : null}
               <section className="serve-card" aria-live="polite">
                 <p>{date ? day(date) : t('No chamber booked', 'কোনো বুকিং নেই')}</p>

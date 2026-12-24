@@ -19,7 +19,7 @@ const DriveGate = () => {
   return (
     <>
       <main className="drive-main">{tab === 'drive' ? <DriveHome /> : <DriveTrips isMoney={tab === 'money'} />}</main>
-      <nav className="tab-bar drive-tabs" aria-label={t('Main', 'প্রধান')}>{tabs.map(([id, Icon, label]) => <button key={id} type="button" className={`tab-item${tab === id ? ' active' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={22} aria-hidden="true" /><span>{label}</span></button>)}</nav>
+      <nav className="drive-tabs" aria-label={t('Main', 'প্রধান')}>{tabs.map(([id, Icon, label]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={22} aria-hidden="true" /><span>{label}</span></button>)}</nav>
     </>
   );
 };

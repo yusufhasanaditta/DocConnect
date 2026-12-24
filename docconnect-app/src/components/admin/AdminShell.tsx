@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { platformCounts } from '../../data/adminData';
+import { useCare } from '../../context/careContext';
 import { useDialog } from '../../hooks/useDialog';
 
 const c = platformCounts();
@@ -139,6 +140,8 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [notif, setNotif] = useState(false);
+  const { auth, mode } = useCare();
+  const leave = async () => { if (mode === 'server') await auth('logout').catch(() => null); navigate('/'); };
 
   const openAlert = (to: string) => { setNotif(false); navigate(to); };
   useEffect(() => {
@@ -172,7 +175,7 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
             <span>Search doctors, hospitals, jobs…</span>
             <kbd>⌘K</kbd>
           </button>
-          <span className="ad-env">PRODUCTION</span>
+          <span className="ad-env">{mode === 'server' ? 'LIVE SERVER' : 'SAMPLE'}</span>
           <div className="ad-topbar-right">
             <div className="ad-notif-wrap">
               <button type="button" className="ad-icon-btn" onClick={() => setNotif((v) => !v)} aria-label="Notifications" aria-expanded={notif} data-count="3">
@@ -192,7 +195,7 @@ const AdminShell = ({ children }: { children: ReactNode }) => {
               <span className="ad-me-avatar">SA</span>
               <span className="ad-me-name">Super Admin</span>
             </button>
-            <button type="button" className="ad-icon-btn" onClick={() => navigate('/')} aria-label="Exit console">
+            <button type="button" className="ad-icon-btn" onClick={leave} aria-label="Sign out">
               <LogOut size={18} />
             </button>
           </div>

@@ -306,7 +306,7 @@ export interface ClinicState {
   sos: Sos[];
   uploads: Upload[];
 }
-export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; state: OrgState; doctors: number; staff: number; visits: number; since: number }
+export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
 
 /** What a member of staff, an owner or an admin is working in. */
 export interface Post { orgId: string; job: Job; areas: Area[] }

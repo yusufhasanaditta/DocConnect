@@ -67,7 +67,7 @@
 .side::-webkit-scrollbar { width: 0; }
 .side-brand { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
 .side-brand b { display: none; font-weight: inherit; }
-.side-brand > span { color: var(--primary-color); }
+.side-brand > span { color: var(--brand); }
 .side nav { position: relative; display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .side-label { display: none; }
 .side-pill {

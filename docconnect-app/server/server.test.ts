@@ -157,3 +157,14 @@ test('people ahead are counted from the serial inside now', async () => {
   const at = (serving: number, queue: number[]) => trackVisit(visit, farhana, { status: 'chamber', session: date, serving, waiting: 0, delay: 0, video: false }, queue, farhana, Date.now()).ahead;
   assert.deepEqual([at(1, [1, 2, 3, 4, 5]), at(2, [2, 3, 4, 5]), at(4, [4, 5]), at(2, [2, 4, 5])], [4, 3, 1, 2]);
 });
+
+test('right passwords never lock a shared address, wrong ones still do', async () => {
+  const phone = '01712345679';
+  const password = crypto.randomUUID();
+  assert.equal((await client('patient').post('signup', { phone, password, name: 'Test Person' })).status, 200);
+  for (let i = 0; i < 14; i++) assert.equal((await client('patient').post('login', { phone, password })).status, 200);
+  const wrong = [];
+  for (let i = 0; i < 11; i++) wrong.push((await client('patient').post('login', { phone, password: 'not the password' })).status);
+  assert.equal(wrong[0], 401);
+  assert.equal(wrong.at(-1), 429);
+});

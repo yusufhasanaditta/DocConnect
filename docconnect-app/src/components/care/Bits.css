@@ -81,7 +81,7 @@
 .c-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .c-inline { display: flex; align-items: center; gap: 5px; }
 .c-inline svg { flex-shrink: 0; }
-.c-list { display: grid; gap: 10px; }
+.c-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 .c-h1 { font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
 .c-h2 { font-size: 16px; font-weight: 700; line-height: 1.4; margin-bottom: 10px; }

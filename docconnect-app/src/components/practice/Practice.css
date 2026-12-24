@@ -36,6 +36,10 @@
 .bars > button:hover span, .bars > button:focus-visible span { opacity: 1; }
 .bars > button:first-child span { left: 0; }
 .bars > button:last-child span { right: 0; }
+@media (max-width: 480px) {
+  .bars > button:nth-child(2) span { left: 0; }
+  .bars > button:nth-last-child(2) span { right: 0; }
+}
 .bars-x { display: flex; gap: 6px; font-size: 12px; color: var(--text-secondary); text-align: center; }
 .bars-x span { flex: 1; min-width: 0; }
 .rank { display: grid; gap: 12px; list-style: none; }

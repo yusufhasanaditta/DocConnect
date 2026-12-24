@@ -1,16 +1,9 @@
 /* Patient side. The map is the ground; everything else slides over it. */
-:root:has(.care-app) {
-  --primary-color: var(--care);
-  --primary-hover: var(--care-strong);
-  --primary-light: var(--care-soft);
-  --on-primary: var(--on-care);
-  --primary-text: var(--care-text);
-}
 .care-app { background: var(--bg-main); }
 .care-pad { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px; }
 .care-narrow { max-width: 720px; }
-.care-pad > section, .profile-main > section, .care-panel > section { display: grid; gap: 10px; }
-.care-pad.care-narrow { display: grid; gap: 24px; }
+.care-pad > section, .profile-main > section, .care-panel > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.care-pad.care-narrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .care-topbar .topbar-title { flex: 1; min-width: 0; display: block; }
 .side-prefs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: auto; }
 .care-app .side-action.side-sos { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; background: var(--sos); color: var(--on-sos); font-size: 14px; font-weight: 600; }

@@ -1,0 +1,48 @@
+/* The shared look, last so it settles every app: tinted ground, white surfaces
+   without outlines, one radius per level, and a tab bar that floats. */
+.doctor-app :is(.card, .c-card, .today-clinic article, .q-row, .settings-row, .place, .stat-tile, .kpi, .shift-card, .insight-card, .rx-item, .paper-card) {
+  border-color: transparent;
+  box-shadow: var(--surface-shadow);
+}
+.doctor-app :is(.card, .c-card, .today-clinic article) { border-radius: 22px; }
+.doctor-app :is(.q-row, .settings-row, .stat-tile, .kpi, .place) { border-radius: 20px; }
+.doctor-app .c-card.is-new, .doctor-app .c-card[aria-checked='true'], .doctor-app .c-card.is-on { border-color: var(--care); }
+.doctor-app :is(.card, .c-card) :is(.card, .c-card) { box-shadow: none; background: var(--bg-main); }
+.doctor-app .c-card.c-link-row { padding: 14px 16px; }
+.doctor-app .c-card.c-link-row + .c-card.c-link-row { border-top-color: transparent; }
+
+/* Rows of settings read as one list, not a stack of boxes. */
+.settings-row { margin-bottom: 0; padding: 15px 16px; font-size: 15px; }
+.settings-row + .settings-row { margin-top: 2px; }
+.doctor-app .settings-row:has(+ .settings-row) { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+.doctor-app .settings-row + .settings-row { border-top-left-radius: 6px; border-top-right-radius: 6px; }
+
+/* Titles sit on the ground; no line under them. */
+.doctor-app .topbar { min-height: 60px; border-bottom-color: transparent; background-color: color-mix(in srgb, var(--bg-main) 86%, transparent); }
+.doctor-app .topbar-title { font-size: 19px; letter-spacing: -0.015em; }
+.doctor-app .c-h2 { font-size: 18px; letter-spacing: -0.01em; }
+.doctor-app .section-title { font-size: 18px; letter-spacing: -0.01em; }
+.doctor-app :lang(bn), :lang(bn) .doctor-app * { letter-spacing: 0; }
+
+.doctor-app :is(.c-btn, .btn-primary, .btn-outline-gray) { border-radius: 16px; box-shadow: none; font-size: 15px; }
+.doctor-app :is(.btn-primary, .c-btn--block) { min-height: 50px; }
+.doctor-app :is(.care-searchbar, .search-field, .form-input, .c-pill, .area-btn, .pref-btn) { border-radius: 16px; }
+.doctor-app :is(.care-searchbar, .search-field) { border-color: transparent; background: var(--bg-card); box-shadow: var(--surface-shadow); }
+.doctor-app .seg { border-radius: 18px; background: light-dark(#e3eae8, #1c2527); }
+.doctor-app .seg button { min-height: 44px; border-radius: 14px; }
+
+/* Tab bar */
+.doctor-app .tabbar { height: 66px; margin: 0 12px calc(10px + var(--safe-bottom)); padding: 0 6px; border: 0; border-radius: 26px; box-shadow: 0 10px 30px -6px rgba(12, 48, 42, 0.22), 0 0 0 1px light-dark(rgba(12, 48, 42, 0.05), rgba(255, 255, 255, 0.07)); }
+.doctor-app .tabbar::before { content: none; }
+.doctor-app .tab { gap: 2px; color: var(--text-secondary); font-size: 11px; }
+.doctor-app .tab-icon { justify-content: center; align-items: center; width: 48px; height: 30px; border-radius: 15px; transition: background-color 0.2s ease, transform 0.16s var(--ease-out); }
+.doctor-app .tab.active { color: var(--primary-text); }
+.doctor-app .tab.active .tab-icon { background: var(--primary-light); }
+.doctor-app .tab-badge { top: -3px; right: 4px; }
+.doctor-app .tab-compose { margin-top: 0; width: 50px; height: 50px; border-radius: 18px; background: var(--brand); color: var(--on-brand); box-shadow: none; }
+.doctor-app .sos-tab { margin-top: 0; width: 50px; height: 50px; border: 0; border-radius: 18px; }
+
+/* A finger needs more room than a small label shows. */
+.doctor-app :is(.section-action, .audience-pill, .job-card-hospital, .story-swatch) { position: relative; }
+.doctor-app :is(.section-action, .audience-pill, .job-card-hospital, .story-swatch, .profile-photo-edit, .input-affix-btn)::after { content: ''; position: absolute; inset: -8px; }
+.doctor-app .pay-actions { flex-wrap: wrap; }
