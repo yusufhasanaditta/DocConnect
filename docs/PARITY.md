@@ -1,6 +1,6 @@
 # Laptop and phone parity
 
-Every page in the laptop sidebar, and whether the phone's More sheet opens it. Both read the same list in the code, so a new page appears in both. Checked in a browser at 1440 and 390 px.
+Every page in the laptop sidebar, and whether the phone's More sheet opens it. Both read the same list in the code, so a new page appears in both. Checked in a browser at 1440 and 390 px on 24 December 2026.
 
 ## Patient
 
@@ -14,9 +14,14 @@ Every page in the laptop sidebar, and whether the phone's More sheet opens it. B
 | Ambulance | `/care/ambulance` | yes |
 | Blood donors | `/care/blood` | yes |
 | My health | `/care/health` | yes |
+| Medicine list | `/care/medicines` | yes |
 | Visits | `/care/visits` | yes |
+| Health costs | `/care/costs` | yes |
+| Vaccines | `/care/vaccines` | yes |
+| Questions to ask | `/care/questions` | yes |
 | Notes from doctors | `/care/notes` | yes |
 | Family | `/care/family` | yes |
+| Share my record | `/care/share` | yes |
 | Notifications | `/care/notifications` | yes |
 | Health feed | `/care/feed` | yes |
 | Account | `/care/me` | yes |
@@ -32,6 +37,7 @@ Every page in the laptop sidebar, and whether the phone's More sheet opens it. B
 | Notifications | `/app/notifications` | yes |
 | Queue | `/app/patients` | yes |
 | Lab reports | `/app/labs` | yes |
+| Medicines | `/app/medicines` | yes |
 | Referrals | `/app/referrals` | yes |
 | Chambers | `/app/chambers` | yes |
 | My clinic | `/app/clinic` | yes |
@@ -39,6 +45,7 @@ Every page in the laptop sidebar, and whether the phone's More sheet opens it. B
 | Safety | `/app/safety` | yes |
 | Jobs | `/app/jobs` | yes |
 | Locum board | `/app/locum` | yes |
+| Post insights | `/app/insights` | yes |
 | Schedule | `/app/schedule` | yes |
 | Shift pay | `/app/pay` | yes |
 | Renewals | `/app/renewals` | yes |
@@ -83,5 +90,7 @@ Every page in the laptop sidebar, and whether the phone's More sheet opens it. B
 | Queue screen | `/desk/screen` | yes |
 | Ambulances | `/desk/ambulance` | yes |
 | People | `/desk/people` | yes |
-| Setup and plan | `/desk/setup` | yes |
+| Messages sent | `/desk/messages` | yes |
+| Setup | `/desk/setup` | yes |
+| Plan and parts | `/desk/plans` | yes |
 | Activity log | `/desk/audit` | yes |

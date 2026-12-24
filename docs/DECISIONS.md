@@ -16,3 +16,10 @@ Defaults chosen while building, so nobody has to guess later. Newest at the bott
 12. Patients cannot message doctors or post in the feed. This was decided earlier and stays.
 13. The SOS button never says that it called anybody. It shows a button that opens the dialler.
 14. A shared element's class name must be unique across the whole app: all style sheets end up on one page. Two clashes of `.story` caused the broken timeline.
+15. The text on what a medicine is for comes from the MedEx data set, which its page lists as CC0. The rights must be confirmed before commercial use.
+16. An online interview needs a Meet or Zoom link pasted by the hospital. The app does not make meetings.
+17. A job that has applicants is closed, never deleted, so nobody loses their application.
+18. Post reach is sample data because the app does not track who looked. Reactions and comments are real.
+19. Free bed numbers shown to patients are counted from the wards, not typed.
+20. Money earned by a part that was later switched off stays in the books as "Other".
+21. The phone number of the person staying with a patient is kept on the bed record. Only the desk, the ward, the doctor in charge and the patient see it.

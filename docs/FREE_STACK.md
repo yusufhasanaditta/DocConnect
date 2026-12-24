@@ -13,6 +13,10 @@ Every outside service or data set the app uses or is ready to use. Nothing here 
 | tesseract.js (Bangla and English) | Reading photographed papers, on the device | None | Apache-2.0 | Manual typing |
 | Web Speech `speechSynthesis` | Queue voice, on the device | None | Browser feature | Screen only, no voice |
 | `BarcodeDetector` | Barcode and QR scan, on the device | None | Browser feature | Type the code |
+| pdfjs-dist 6.5.438 | Showing PDF reports, on the device | None | Apache-2.0 | Download the file |
+| @zxing/browser 0.2.1, @zxing/library 0.23.0 | Barcode scan where `BarcodeDetector` is missing | None | MIT, Apache-2.0 | Type the code |
+| Sample X-ray and ultrasound (Mikael Häggström), sample CT (Department of Radiology, Uppsala University Hospital) | Labelled sample reports, from Wikimedia Commons | Stored in the repo | CC0 | Not applicable |
+| Sample ECG | Labelled sample report | None | Own drawing | Not applicable |
 | qrcode-generator | QR codes | None | MIT | Not applicable |
 | Charts | Hand-written SVG in the app | None | Own code | Not applicable |
 | MedEx mirror, see below | Bangladesh brands, prices, uses (about 2022) | Stored in the repo as a small list | Kaggle page says CC0; the mirror says unknown | Not applicable |
@@ -33,4 +37,6 @@ Every outside service or data set the app uses or is ready to use. Nothing here 
 |---|---|
 | Card, bKash or Nagad gateway | Cash, or a transaction ID typed by hand and checked by staff |
 | Bangladesh bulk SMS | Adapter is ready and switched off until a contract exists |
+| Push alerts while the app is closed | Alerts ring only while the app is open. Web Push can be added free later |
+| Email codes | Codes by SMS, or a new password from reception |
 | Automatic phone calls | A button that opens the phone's own dialler |
