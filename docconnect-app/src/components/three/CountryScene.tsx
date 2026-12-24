@@ -11,6 +11,7 @@ const FOCUS = { x: -0.005, z: -0.03 };
 const HEIGHT: Partial<Record<Place['kind'], number>> = { college: 0.95, special: 0.7, district: 0.62, general: 0.4, upazila: 0.3 };
 const flat = (lng: number, lat: number) => ({ x: (lng - MAP.lng) * MAP.squeeze * SPREAD, z: -(lat - MAP.lat) * SPREAD });
 const place = new Object3D();
+const [BRIGHT, CALM] = [new Color('#7ff5dc'), new Color('#37917f')];
 
 /** The value between two steps of a list, for a step like 1.4. */
 const between = (list: number[], at: number) => {
@@ -77,7 +78,15 @@ const Borders = ({ outline, zoom }: { outline: number[][]; zoom: RefObject<numbe
     return [g, new LineBasicMaterial({ color: '#2f7d70', transparent: true, opacity: 0.75, toneMapped: false })] as const;
   }, [outline]);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
-  useFrame(() => group.current?.scale.set(zoom.current, 1, zoom.current));
+  const drawn = useRef(0);
+  useFrame((_, delta) => {
+    group.current?.scale.set(zoom.current, 1, zoom.current);
+    if (drawn.current >= 1) return;
+    // The lines draw themselves bright, then settle.
+    drawn.current = Math.min(1, drawn.current + Math.min(delta, 0.05) / 2.6);
+    geometry.setDrawRange(0, Math.floor((geometry.attributes.position.count * MathUtils.smootherstep(drawn.current, 0, 1)) / 2) * 2);
+    material.color.lerpColors(BRIGHT, CALM, drawn.current ** 3);
+  });
   return <group ref={group}><lineSegments geometry={geometry} material={material} frustumCulled={false} /></group>;
 };
 

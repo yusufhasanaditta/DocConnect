@@ -29,7 +29,7 @@
 
 /* The story: a stage that stays while the page scrolls past it. */
 .tale { position: relative; background: var(--deep); color: var(--on-deep); }
-.tale-stage { position: relative; overflow: hidden; }
+.tale-stage { position: relative; overflow: clip; }
 .tale-map { position: absolute; inset: 0; background: radial-gradient(90% 70% at 70% 60%, #114239, var(--deep) 70%); }
 .tale-map > *, .country-flat { position: absolute !important; inset: 0; width: 100%; height: 100%; }
 .tale-map::after { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, var(--deep) 34%, transparent 62%); transition: opacity 0.6s ease; pointer-events: none; }
@@ -46,6 +46,7 @@
 .tale:not(.is-long) .tale-words { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; padding-block: 40px 72px; }
 .tale:not(.is-long) .beat:first-child { min-height: calc(100dvh - 104px); align-content: start; }
 .tale:not(.is-long) .tale-map { position: absolute; height: calc(100dvh - 64px); }
+@media (min-width: 900px) { .tale:not(.is-long) .tale-map { position: sticky; top: calc(64px + var(--safe-top)); height: calc(100dvh - 64px - var(--safe-top)); margin-bottom: calc(-100dvh + 64px + var(--safe-top)); } }
 .is-long { height: calc(var(--beats) * 92dvh); }
 .is-long .tale-stage { position: sticky; top: calc(64px + var(--safe-top)); height: calc(100dvh - 64px - var(--safe-top)); }
 .is-long .tale-words { position: relative; height: 100%; }
@@ -281,3 +282,4 @@
 @keyframes landUp { from { opacity: 0; transform: translateY(14px); } }
 @keyframes landIn { from { opacity: 0.15; translate: 0 32px; } }
 @media (prefers-reduced-motion: reduce) { .welcome-page *, .welcome-page *::before { transition: none; } }
+.near-map { isolation: isolate; }
