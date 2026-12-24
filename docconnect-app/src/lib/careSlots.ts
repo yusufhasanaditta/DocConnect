@@ -1,5 +1,5 @@
 /** When someone sits. Doctors and each of their chambers both have these. */
-export interface Hours { days: number[]; start: string; end: string; step: number; leave?: string[]; open?: boolean; limit?: number; extra?: Record<string, number> }
+export interface Hours { days: number[]; start: string; end: string; step: number; leave?: string[]; open?: boolean; limit?: number; extra?: Record<string, number>; breaks?: { start: string; end: string }[] }
 /** A chamber knows its doctor by doctorId, a doctor by id. */
 export type Sitting = Hours & { id: string; doctorId?: string };
 
@@ -26,7 +26,8 @@ export const slotsOn = (d: Hours, date: string): string[] => {
   if (d.open === false || d.leave?.includes(date) || !d.days.includes(weekdayOf(date))) return [];
   const from = minutes(d.start);
   const count = Math.floor((minutes(closingOn(d, date)) - from) / d.step);
-  return Array.from({ length: count }, (_, i) => clock(from + i * d.step));
+  const inBreak = (t: string) => d.breaks?.some((b) => t < b.end && clock(minutes(t) + d.step) > b.start);
+  return Array.from({ length: count }, (_, i) => clock(from + i * d.step)).filter((t) => !inBreak(t));
 };
 
 export const slotKey = (doctorId: string, date: string, time: string) => `${doctorId}|${date}|${time}`;
@@ -48,6 +49,11 @@ export const nextFree = (d: Sitting, taken: Set<string>, now: number) => {
   }
   return undefined;
 };
+
+/** Who goes in next: urgent first, then by serial, and whoever was not there
+ *  when called goes to the back. */
+export const inLine = (a: Line, b: Line) => Number(b.urgent ?? false) - Number(a.urgent ?? false) || (a.skipped ?? 0) - (b.skipped ?? 0) || a.serial - b.serial;
+export interface Line { serial: number; urgent?: boolean; skipped?: number }
 
 export const mainChamber = (doctorId: string) => `${doctorId}-main`;
 export const queueKey = (v: { doctorId: string; date: string; chamberId?: string }) => `${v.doctorId}|${v.date}|${v.chamberId || mainChamber(v.doctorId)}`;

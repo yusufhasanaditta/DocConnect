@@ -5,6 +5,7 @@ import type { CareState } from './careTypes.ts';
 import { byId, doctorOnly, logVitals, moved, need, ofOrg, patientOnly, put, vitalsOf, type Do } from './clinicCore.ts';
 import type { ChartLine, ClinicAction, Paper } from './clinicTypes.ts';
 import { personKey } from './person.ts';
+import { mayTake, payBill } from './shopRules.ts';
 
 /** Papers and reminders, private notes, ward charts, the stock book and the
  *  accounts. Same shape as the other rules: a state in, a patch out. */
@@ -83,12 +84,13 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
     const body = maybe(a.text, 2000);
     return { notes: body ? [...rest, { id: c.id(), doctorId: me.id, about, text: body, at: c.now }] : rest };
   },
-  'bill.pay': (s, a, me) => {
-    const { org } = need(s, me, 'money', 'books');
-    const bill = ofOrg(s.bills, a.id, org.id);
-    const paid = Math.round((bill.paid + amount(a.amount, 1_000_000, 0.01)) * 100) / 100;
-    if (paid > bill.total) fail('invalid');
-    return [{ bills: put(s.bills, { ...bill, paid }) }, org.id, `Bill ${bill.no}: ${a.amount} taka of the due paid`];
+  'bill.pay': (s, a, me, c) => {
+    const bill = byId(s.bills, a.id);
+    const by = oneOf(a.by ?? 'cash', ['cash', 'bkash', 'card'] as const);
+    const own = !bill.orgId && bill.doctorId === me.id;
+    if (!own) { const { org } = need(s, me, 'money', 'books', 'pharmacy'); if (bill.orgId !== org.id) fail('not_found'); if (!mayTake(s, me, bill)) fail('forbidden'); }
+    const patch = { bills: put(s.bills, payBill(bill, a.amount, by, maybe(a.trx, 20), me.name, c.now)) };
+    return own ? patch : [patch, bill.orgId, `Bill ${bill.no}: ${a.amount} taka more`];
   },
   'bill.refund': (s, a, me) => {
     const { org } = need(s, me, 'refund');
@@ -100,7 +102,9 @@ export const EXTRA: { [T in Extract<ClinicAction['type'], ExtraAction>]: Do<T> }
   },
   'expense.add': (s, a, me, c) => {
     const { org } = need(s, me, 'books');
-    const row = { id: c.id(), orgId: org.id, kind: oneOf(a.kind, ['expense', 'salary'] as const), label: text(a.label, 100), amount: amount(a.amount, 10_000_000, 0.01), date: dateOf(a.date), by: me.name, at: c.now };
+    const worker = a.workerId ? ofOrg(s.workers, a.workerId, org.id) : undefined;
+    const month = worker ? (/^\d{4}-(0[1-9]|1[0-2])$/.test(a.month ?? '') ? a.month : fail('invalid')) : undefined;
+    const row = { id: c.id(), orgId: org.id, kind: oneOf(a.kind, ['expense', 'salary'] as const), label: worker ? `${worker.name}, ${worker.role}` : text(a.label, 100), ...(worker ? { workerId: worker.id, month } : {}), amount: amount(a.amount, 10_000_000, 0.01), date: dateOf(a.date), by: me.name, at: c.now };
     if (row.date > dhakaDate(c.now)) fail('invalid');
     return [{ expenses: [row, ...s.expenses] }, org.id, `${row.kind === 'salary' ? 'Salary' : 'Expense'}: ${row.label}, ${row.amount} taka`];
   },

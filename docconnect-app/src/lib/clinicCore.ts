@@ -1,15 +1,26 @@
 import { AREAS } from '../data/careData.ts';
 import { drugOf } from '../data/drugs.ts';
 import { BLOOD_GROUPS, JOBS } from '../data/plans.ts';
-import { amount, count, fail, oneOf, type Clock } from './careRules.ts';
+import { amount, count, fail, oneOf, some, text, type Clock } from './careRules.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { Actor, CareState } from './careTypes.ts';
-import type { Area, Bill, ClinicAction, Org, Post, Stock, StockMove, Verb, VitalLog, Vitals } from './clinicTypes.ts';
+import type { Area, Bill, BillLine, ClinicAction, Module, Org, Post, Stock, StockMove, Verb, VitalLog, Vitals } from './clinicTypes.ts';
 
 /** What every clinic rule is built from. Tenant actions start with `need`,
  *  which finds the person's own clinic and checks they may open that area. */
 
+/** Work that only exists once its part of the plan has been bought. */
+const PART_OF: Partial<Record<Area, Module>> = { lab: 'lab', sign: 'lab', pharmacy: 'pharmacy', ambulance: 'ambulance' };
+export const isOff = (org: Org | undefined, area: Area) => { const part = PART_OF[area]; return Boolean(part && !org?.modules.includes(part)); };
+/** Parts that were not bought drop out here, so no page, list or action can
+ *  show them. The access itself is kept for the day the part is bought. */
 export const postOf = (s: CareState, a: Actor): Post | undefined => {
+  const post = rawPost(s, a);
+  if (!post) return undefined;
+  const org = s.orgs.find((o) => o.id === post.orgId);
+  return { ...post, areas: post.areas.filter((x) => !isOff(org, x)) };
+};
+export const rawPost = (s: CareState, a: Actor): Post | undefined => {
   if (a.role === 'hospital') return s.orgs.some((o) => o.id === a.id) ? { orgId: a.id, job: 'admin', areas: JOBS.admin.areas, main: true } : undefined;
   if (a.role === 'doctor') {
     const own = s.orgs.find((o) => o.ownerId === a.id);
@@ -24,9 +35,11 @@ export const needMain = (s: CareState, a: Actor) => { const at = need(s, a, 'set
  *  somebody with reading only, or adding without deleting. */
 const RULES: Partial<Record<ClinicAction['type'], [Verb, ...Area[]]>> = {
   'file.save': ['create', 'desk', 'care'], 'desk.book': ['create', 'desk'], 'desk.arrive': ['edit', 'desk'], 'link.ask': ['create', 'desk'],
-  'bill.make': ['create', 'money'], 'bill.pay': ['edit', 'money', 'books'], 'bill.refund': ['delete', 'refund'], 'expense.add': ['create', 'books'], 'expense.remove': ['delete', 'books'],
+  'bill.make': ['create', 'money'], 'bill.pay': ['edit', 'money', 'books', 'pharmacy'], 'bill.refund': ['delete', 'refund'], 'expense.add': ['create', 'books'], 'expense.remove': ['delete', 'books'],
+  'worker.save': ['edit', 'books'], 'closing.make': ['create', 'money', 'pharmacy'], 'visit.move': ['edit', 'desk'], 'queue.set': ['edit', 'desk'], 'token.take': ['create', 'desk', 'lab', 'pharmacy'], 'token.call': ['edit', 'desk', 'lab', 'pharmacy'], 'token.set': ['edit', 'desk', 'lab', 'pharmacy'], 'board.set': ['edit', 'desk', 'setup'],
+  'test.save': ['edit', 'setup', 'sign'], 'lab.amend': ['edit', 'sign'], 'lab.mark': ['edit', 'lab', 'sign', 'desk'], 'supply.save': ['edit', 'lab', 'sign'], 'sale.return': ['delete', 'pharmacy'], 'rx.missing': ['edit', 'pharmacy'], 'purchase.pay': ['edit', 'pharmacy'],
   'lab.order': ['create', 'desk', 'lab'], 'lab.step': ['edit', 'lab', 'sign'], 'lab.told': ['edit', 'sign'], 'stock.add': ['create', 'pharmacy'], 'stock.out': ['delete', 'pharmacy'], 'sale.make': ['create', 'pharmacy'], 'order.step': ['edit', 'pharmacy'],
-  'vehicle.save': ['edit', 'ambulance'], 'trip.assign': ['edit', 'ambulance'], 'ward.save': ['edit', 'setup'], 'stay.admit': ['create', 'care'], 'stay.leave': ['delete', 'care'], 'chart.set': ['edit', 'care'], 'chart.mark': ['edit', 'care'], 'ward.note': ['create', 'care'], 'ward.done': ['edit', 'care'],
+  'vehicle.save': ['edit', 'ambulance'], 'trip.assign': ['edit', 'ambulance'], 'ward.save': ['edit', 'setup'], 'bed.hold': ['create', 'desk', 'care'], 'bed.free': ['delete', 'desk', 'care'], 'bed.mark': ['edit', 'desk', 'care'], 'stay.admit': ['create', 'desk', 'care'], 'stay.move': ['edit', 'desk', 'care'], 'stay.leave': ['delete', 'desk', 'care'], 'room.assign': ['edit', 'setup'], 'job.stage': ['edit', 'setup'], 'chart.set': ['edit', 'care'], 'chart.mark': ['edit', 'care'], 'ward.note': ['create', 'care'], 'ward.done': ['edit', 'care'],
   'org.save': ['edit', 'setup'], 'org.invite': ['create', 'setup'], 'org.drop': ['delete', 'setup'], 'staff.add': ['create', 'setup'], 'staff.set': ['edit', 'setup'],
 };
 export const allows = (post: Post | undefined, type: ClinicAction['type']) => {
@@ -77,12 +90,29 @@ export const logVitals = (s: CareState, c: Clock, me: Actor, about: Pick<VitalLo
   return !Object.keys(vitals).length || (was && JSON.stringify(was.vitals) === JSON.stringify(vitals)) ? s.vitalLogs : [{ id: c.id(), ...about, vitals, by: me.name, at: c.now }, ...s.vitalLogs].slice(0, 20_000);
 };
 
-export const newBill = (s: CareState, c: Clock, me: Actor, b: Omit<Bill, 'id' | 'no' | 'staff' | 'at' | 'total' | 'paid' | 'refunded' | 'refundWhy'> & { paid?: number }): Bill => {
+export const newBill = (s: CareState, c: Clock, me: Actor, b: Omit<Bill, 'id' | 'no' | 'staff' | 'at' | 'total' | 'paid' | 'refunded' | 'refundWhy' | 'pays'> & { paid?: number }): Bill => {
   const sum = b.lines.reduce((t, l) => t + l.amount, 0);
   if (b.discount > sum) fail('invalid');
-  if (b.by === 'bkash' && !/^[A-Z0-9]{6,20}$/i.test(b.trx)) fail('invalid');
-  const total = Math.round((sum - b.discount) * 100) / 100;
-  return { ...b, paid: b.paid === undefined ? total : amount(b.paid, total), refunded: 0, refundWhy: '', id: c.id(), no: Math.max(1000, ...s.bills.filter((x) => x.orgId === b.orgId).map((x) => x.no)) + 1, total, staff: me.name, at: c.now };
+  const total = round(sum - b.discount);
+  const paid = b.paid === undefined ? total : amount(b.paid, total);
+  if (paid) checkTrx(b.by, b.trx);
+  // Each clinic counts its own bills, and each private chamber too.
+  const same = s.bills.filter((x) => x.orgId === b.orgId && (b.orgId || x.doctorId === b.doctorId));
+  return { ...b, paid, pays: paid ? [{ amount: paid, by: b.by, trx: b.trx, staff: me.name, at: c.now }] : [], refunded: 0, refundWhy: '', id: c.id(), no: Math.max(1000, ...same.map((x) => x.no)) + 1, total, staff: me.name, at: c.now };
+};
+export const round = (n: number) => Math.round(n * 100) / 100;
+/** A bKash payment has the number printed in its message. Nobody checks it yet. */
+export const checkTrx = (by: Bill['by'], trx: string) => { if (by === 'bkash' && !/^[A-Z0-9]{6,20}$/i.test(trx)) fail('invalid'); };
+/** Lines typed at a desk or in a chamber. */
+export const linesOf = (v: unknown): BillLine[] => {
+  const lines = some(v, 30, (x) => { const l = x as BillLine; return { label: text(l?.label, 80), amount: amount(l?.amount, 1_000_000) }; });
+  return lines.length ? lines : fail('invalid');
+};
+/** Every list that names a patient, moved from a clinic's card to an account. */
+export const movePatient = (s: CareState, from: string, to: string): Patch => {
+  const move = <T extends { patientId: string }>(list: T[]) => list.map((x) => (x.patientId === from ? { ...x, patientId: to } : x));
+  const stays = (list: CareState['stays']) => list.map((x) => (x.patientId === from ? { ...x, patientId: to } : x));
+  return { files: move(s.files), visits: move(s.visits), rxs: move(s.rxs), labs: move(s.labs), bills: move(s.bills), messages: move(s.messages), papers: move(s.papers), vitalLogs: move(s.vitalLogs), referrals: move(s.referrals), holds: move(s.holds), tokens: move(s.tokens), stays: stays(s.stays), pastStays: stays(s.pastStays) };
 };
 
 /** The line a change of stock leaves in the book. */
@@ -97,16 +127,24 @@ export const takeStock = (stock: Stock[], orgId: string, lines: { drugId: string
   const bill = lines.map(({ drugId, qty }) => {
     let left = qty;
     let cost = 0;
+    let bought = 0;
+    const from: { id: string; qty: number }[] = [];
     for (const b of stock.filter((x) => x.orgId === orgId && x.drugId === drugId && x.expiry > today).sort((x, y) => x.expiry.localeCompare(y.expiry))) {
       const have = next.find((x) => x.id === b.id)!.qty;
       const take = Math.min(have, left);
       left -= take;
       cost += take * b.price;
+      bought += take * b.cost;
+      if (take) from.push({ id: b.id, qty: take });
       next = next.map((x) => (x.id === b.id ? { ...x, qty: have - take } : x));
     }
     if (left > 0) fail('out_of_stock');
     const drug = drugOf(drugId)!;
-    return { label: `${drug.brand} ${drug.strength} x ${qty}`, amount: Math.round(cost * 100) / 100 };
+    return { label: `${drug.brand} ${drug.strength} x ${qty}`, amount: round(cost), drugId, qty, cost: round(bought), from };
   });
   return { stock: next, bill };
 };
+
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+/** Two sittings that share a weekday and an hour. */
+export const clash = (a: { days: number[]; start: string; end: string }, b: { days: number[]; start: string; end: string }) => a.days.some((d) => b.days.includes(d)) && minutes(a.start) < minutes(b.end) && minutes(b.start) < minutes(a.end);

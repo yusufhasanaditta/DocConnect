@@ -1,14 +1,19 @@
 import { CARE_DOCTORS, AREAS, careDoctor } from '../data/careData.ts';
-import { ALLERGIES, drugOf } from '../data/drugs.ts';
+import { ALLERGIES } from '../data/drugs.ts';
 import { labTest } from '../data/labTests.ts';
 import { BLOOD_GROUPS, JOBS, MODULE_IDS, ORG_TONES, PLANS, PLANS_FOR, VEHICLES } from '../data/plans.ts';
 import { amount, clockOf, count, dateOf, fail, maybe, newCode, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
 import { dhakaClock, dhakaDate, slotsOn } from './careSlots.ts';
 import type { Actor, CareState, Visit } from './careTypes.ts';
-import { SEXES, allows, areaOf, birthYear, bloodOf, byId, doctorOnly, logVitals, moved, need, needMain, newBill, ofOrg, patientOnly, postOf, put, takeStock, vitalsOf, type Do, type Patch } from './clinicCore.ts';
+import { SEXES, allows, isOff, linesOf, movePatient, rawPost, areaOf, birthYear, bloodOf, byId, doctorOnly, logVitals, moved, need, needMain, newBill, ofOrg, patientOnly, postOf, put, takeStock, vitalsOf, type Do, type Patch } from './clinicCore.ts';
+import { BEDS } from './bedRules.ts';
+import { LAB, menuOf } from './labRules.ts';
+import { LINES, checkPlace, feeFor, feeLog, reasonOf } from './lineRules.ts';
 import { LINKS } from './linkRules.ts';
+import { SELF, itemOf } from './selfRules.ts';
+import { SHOP } from './shopRules.ts';
 import { EXTRA } from './clinicExtra.ts';
-import type { Area, Bill, Chamber, ClinicAction, LabJob, LabStatus, MedOrder, Org, OrgKind, OrderStatus, Person, Rx, RxItem } from './clinicTypes.ts';
+import type { Area, Chamber, ClinicAction, LabJob, MedOrder, Org, OrgKind, OrderStatus, Person, Rx, RxItem } from './clinicTypes.ts';
 import { itemDrug, quantityOf } from './medicine.ts';
 import { TRIPS } from './tripRules.ts';
 
@@ -17,9 +22,15 @@ export { postOf, takeStock };
 /** Rules for running a clinic. Like the care rules, these know nothing of
  *  storage or network. */
 
-const newLabs = (c: Clock, tests: string[], base: Pick<LabJob, 'orgId' | 'rxId' | 'doctorId' | 'patientId' | 'personId' | 'patientName'>): LabJob[] =>
-  tests.map((testId) => ({ ...base, id: c.id(), code: newCode('L', 5), testId, status: 'ordered', values: [], note: '', signedBy: '', at: c.now, readyAt: 0, seen: false, fileId: '', told: '' }));
-const testIds = (v: unknown) => [...new Set(some(v, 12, (x) => labTest(x as string)?.id ?? fail('invalid')))];
+const newLabs = (s: CareState, c: Clock, me: Actor, tests: string[], base: Pick<LabJob, 'orgId' | 'rxId' | 'doctorId' | 'patientId' | 'personId' | 'patientName'>): LabJob[] =>
+  tests.map((testId) => ({ ...base, id: c.id(), code: newCode('L', 5), testId, status: 'ordered', values: [], note: '', signedBy: '', at: c.now, readyAt: 0, seen: false, fileId: '', told: '', test: frozen(s, base.orgId, testId), log: [{ what: 'ordered', by: me.name, at: c.now }] }));
+/** Name, fields and price as they are today, without the lab's own notes. */
+const frozen = (s: CareState, orgId: string, id: string) => { const { id: key, name, sample, price, hours, fields } = menuOf(s, orgId, true).find((x) => x.id === id) ?? labTest(id)!; return { id: key, name, sample, price, hours, fields }; };
+/** Only what the lab offers. A test already on the paper may stay. */
+const testIds = (s: CareState, orgId: string, v: unknown, was: string[] = []) => {
+  const menu = orgId ? new Set([...menuOf(s, orgId).map((x) => x.id), ...was]) : undefined;
+  return [...new Set(some(v, 20, (x) => (labTest(x as string) && (!menu || menu.has(x as string)) ? (x as string) : fail('invalid'))))];
+};
 
 const saveRx: Do<'rx.save'> = (s, a, me, c) => {
   doctorOnly(me);
@@ -27,34 +38,29 @@ const saveRx: Do<'rx.save'> = (s, a, me, c) => {
   if (visit.doctorId !== me.id) fail('forbidden');
   if (visit.status !== 'serving' && visit.status !== 'done') fail('invalid');
   const old = s.rxs.find((r) => r.visitId === visit.id);
-  if (old?.dispensed) fail('dispensed');
-  const items = some(a.items, 20, (x): RxItem => {
-    const kept = old?.items.find((o) => o.drugId === (x as RxItem)?.drugId)?.med;
-    const i = x as RxItem;
-    const dose = some(i?.dose, 3, (n) => { const v = amount(n, 10); return Number.isInteger(v * 2) ? v : fail('invalid'); });
-    const med = kept ?? drugOf(i.drugId) ?? fail('invalid');
-    // Nobody's dose is guessed: none at all needs a word on when to take it.
-    if (dose.length !== 3 || (!dose.some(Boolean) && !maybe(i.note, 160))) fail('no_dose');
-    return { drugId: med.id, med, why: maybe(i.why, 120), dose: dose as RxItem['dose'], days: count(i.days, 180) || fail('invalid'), food: oneOf(i.food, ['before', 'after', 'any'] as const), note: maybe(i.note, 160), eat: maybe(i.eat, 120), avoid: maybe(i.avoid, 120) };
-  });
-  const tests = testIds(a.tests);
+  if (old?.dispensed || Object.keys(old?.shop?.gave ?? {}).length) fail('dispensed');
+  const items = some(a.items, 20, (x): RxItem => itemOf(x, old?.items));
+  const chamber = s.chambers.find((x) => x.id === visit.chamberId);
+  const lab = s.orgs.find((o) => o.id === visit.orgId && o.modules.includes('lab'));
+  const tests = testIds(s, lab?.id ?? '', a.tests, old?.tests);
   const advice = maybe(a.advice, 1000);
   if (!items.length && !tests.length && !advice) fail('invalid');
   const vitals = vitalsOf(a.vitals);
   const rx: Rx = {
     id: old?.id ?? c.id(), code: old?.code ?? newCode('RX', 8), visitId: visit.id, doctorId: me.id, patientId: visit.patientId, personId: visit.personId,
     patientName: visit.patientName, orgId: visit.orgId, date: visit.date, vitals, complaints: maybe(a.complaints, 600), findings: maybe(a.findings, 600),
-    diagnosis: maybe(a.diagnosis, 200), items, tests, advice, followUp: count(a.followUp, 365), openTo: old?.openTo ?? [], dispensed: false, at: old?.at ?? c.now,
+    diagnosis: maybe(a.diagnosis, 200), items, tests, advice, followUp: count(a.followUp, 365), openTo: old?.openTo ?? [], dispensed: false, at: old?.at ?? c.now, history: maybe(a.history, 600),
+    more: some(a.more ?? [], 12, (x) => { const m = x as { title: string; text: string }; return { title: text(m?.title, 60), text: text(m.text, 600) }; }),
+    place: old?.place ?? (chamber && { chamberId: chamber.id, name: chamber.name, nameBn: chamber.nameBn, area: chamber.area, room: chamber.room ?? '' }),
   };
   // Keep samples already taken; drop orders the doctor removed.
   const started = s.labs.filter((l) => l.rxId === rx.id && l.status !== 'ordered');
-  const org = s.orgs.find((o) => o.id === visit.orgId);
-  const fresh = newLabs(c, tests.filter((t) => !started.some((l) => l.testId === t)), {
-    orgId: org?.modules.includes('lab') ? org.id : '', rxId: rx.id, doctorId: me.id, patientId: visit.patientId, personId: visit.personId, patientName: visit.patientName,
+  const fresh = newLabs(s, c, me, tests.filter((t) => !started.some((l) => l.testId === t)), {
+    orgId: lab?.id ?? '', rxId: rx.id, doctorId: me.id, patientId: visit.patientId, personId: visit.personId, patientName: visit.patientName,
   });
   const patch: Patch = {
-    rxs: put(s.rxs, rx), labs: [...s.labs.filter((l) => l.rxId !== rx.id || started.includes(l)), ...fresh],
-    visits: s.visits.map((v) => (v === visit ? { ...v, vitals } : v)), vitalLogs: logVitals(s, c, me, { patientId: visit.patientId, personId: visit.personId, orgId: visit.orgId, visitId: visit.id, place: s.chambers.find((x) => x.id === visit.chamberId)?.name ?? '' }, vitals),
+    drafts: s.drafts.filter((x) => x.id !== visit.id), rxs: put(s.rxs, rx), labs: [...s.labs.filter((l) => l.rxId !== rx.id || started.includes(l)), ...fresh],
+    visits: s.visits.map((v) => (v === visit ? { ...v, vitals } : v)), vitalLogs: logVitals(s, c, me, { patientId: visit.patientId, personId: visit.personId, orgId: visit.orgId, visitId: visit.id, place: chamber?.name ?? '' }, vitals),
     doseShifts: old ? s.doseShifts.filter((d) => !d.line.startsWith(`${rx.id}|`)) : s.doseShifts,
     doses: old ? s.doses.filter((d) => !d.key.startsWith(`${rx.id}|`)) : s.doses,
   };
@@ -101,12 +107,14 @@ const saveChamber: Do<'chamber.save'> = (s, { chamber: x }, me, c) => {
     id: old?.id ?? c.id(), doctorId: me.id, orgId: old?.orgId ?? '', name, nameBn: old?.name === name ? old.nameBn : name, area,
     lat: moved ? AREAS[area].lat : old!.lat, lng: moved ? AREAS[area].lng : old!.lng, fee: count(x.fee, 50_000), days, start, end,
     step: Math.max(5, count(x.step, 120)), limit: count(x.limit, 300), leave: old?.leave ?? [], extra: old?.extra ?? {}, open: x.open !== false,
+    breaks: some(x.breaks ?? [], 6, (b) => { const v = b as { start: string; end: string }; const [from, to] = [clockOf(v?.start), clockOf(v.end)]; return from < to ? { start: from, end: to } : fail('invalid'); }),
+    online: x.online !== false, followFee: x.followFee === undefined ? undefined : count(x.followFee, 50_000), reportFee: x.reportFee === undefined ? undefined : count(x.reportFee, 50_000),
+    // A hospital gives out its own rooms. In their own chamber the doctor names it.
+    room: old?.orgId && s.orgs.find((o) => o.id === old.orgId)?.ownerId !== me.id ? old.room ?? '' : maybe(x.room, 60),
   };
-  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-  // One doctor cannot sit in two places at once.
-  const clash = s.chambers.some((o) => o.id !== next.id && o.doctorId === me.id && o.open && next.open && o.days.some((d) => days.includes(d)) && mins(o.start) < mins(end) && mins(start) < mins(o.end));
-  if (clash) fail('already_booked');
-  return { chambers: put(s.chambers, next) };
+  checkPlace(s, next);
+  const patch = { chambers: put(s.chambers, next), priceLog: feeLog(s, old, next, me.name, c) };
+  return next.orgId ? [patch, next.orgId, `${me.name}: hours ${next.open ? `${next.start} to ${next.end}` : 'closed'}`] : patch;
 };
 
 const NEXT_ORDER: Record<OrderStatus, OrderStatus[]> = { placed: ['packed', 'cancelled'], packed: ['out'], out: ['delivered'], delivered: [], cancelled: [] };
@@ -132,44 +140,8 @@ const stepOrder: Do<'order.step'> = (s, a, me, c) => {
   return [{ orders: put(s.orders, { ...order, status }), bills: [...s.bills, bill] }, org.id, log];
 };
 
-const NEXT_LAB: Record<LabStatus, LabStatus[]> = { ordered: ['collected'], collected: ['entered', 'ordered'], entered: ['entered', 'collected', 'ready'], ready: [] };
-const stepLab: Do<'lab.step'> = (s, a, me, c) => {
-  const status = oneOf(a.status, ['ordered', 'collected', 'entered', 'ready'] as const);
-  const { org } = need(s, me, status === 'ready' ? 'sign' : 'lab');
-  const job = ofOrg(s.labs, a.id, org.id);
-  if (!NEXT_LAB[job.status].includes(status)) fail('invalid');
-  const next: LabJob = { ...job, status };
-  if (status === 'ordered') next.note = text(a.note, 400);
-  if (status === 'collected' && job.status === 'ordered') next.note = '';
-  if (status === 'entered') {
-    next.values = some(a.values, 20, (v) => text(v, 200));
-    if (next.values.length !== labTest(job.testId)!.fields.length) fail('invalid');
-    next.note = maybe(a.note, 400);
-    if (a.fileId) next.fileId = ofOrg(s.uploads, a.fileId, org.id).id;
-  }
-  if (status === 'ready') { if (a.note !== undefined) next.note = maybe(a.note, 400); next.signedBy = me.name; next.readyAt = c.now; }
-  return [{ labs: put(s.labs, next) }, org.id, `${job.code}: ${status}`];
-};
-
-const admit: Do<'stay.admit'> = (s, a, me, c) => {
-  const { org } = need(s, me, 'care');
-  const ward = ofOrg(s.wards, a.wardId, org.id);
-  const file = ofOrg(s.files, a.fileId, org.id);
-  const bed = count(a.bed, ward.beds) || fail('invalid');
-  if (s.stays.some((x) => (x.wardId === ward.id && x.bed === bed) || (x.orgId === org.id && x.fileId === file.id))) fail('already_booked');
-  return [{ stays: [...s.stays, { id: c.id(), orgId: org.id, wardId: ward.id, bed, fileId: file.id, patientName: file.name, reason: maybe(a.reason, 120), at: c.now, chart: [] }], beds: shiftBeds(s, org.id, ward.kind, -1, c) }, org.id, `${ward.name}, bed ${bed}: admitted`];
-};
-/** Admitting and discharging keep the numbers patients see true. */
-const shiftBeds = (s: CareState, orgId: string, kind: string, by: number, c: Clock) => {
-  const b = s.beds[orgId];
-  if (!b) return s.beds;
-  const key = kind === 'icu' ? 'icu' : 'ward';
-  const free = Math.min(b[`${key}Total`], Math.max(0, b[`${key}Free`] + by));
-  return { ...s.beds, [orgId]: { ...b, [`${key}Free`]: free, updatedAt: c.now } };
-};
-
 const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
-  ...EXTRA, ...TRIPS, ...LINKS,
+  ...EXTRA, ...TRIPS, ...LINKS, ...BEDS, ...LINES, ...LAB, ...SHOP, ...SELF,
   /* Patient ---------------------------------------------------------------- */
   'person.save': (s, { person: p }, me, c) => {
     patientOnly(me);
@@ -207,8 +179,7 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     patientOnly(me);
     const code = text(a.code, 20).toUpperCase();
     const file = s.files.find((f) => f.code === code && f.patientId.startsWith('file-')) ?? fail('bad_code');
-    const move = <T extends { patientId: string }>(list: T[]) => list.map((x) => (x.patientId === file.patientId ? { ...x, patientId: me.id } : x));
-    return { files: move(s.files), visits: move(s.visits), rxs: move(s.rxs), labs: move(s.labs), bills: move(s.bills), messages: move(s.messages), papers: move(s.papers), vitalLogs: move(s.vitalLogs) };
+    return movePatient(s, file.patientId, me.id);
   },
   'order.place': (s, a, me, c) => {
     patientOnly(me);
@@ -249,7 +220,9 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     const ch = byId(s.chambers, a.id);
     if (ch.doctorId !== me.id) fail('forbidden');
     const date = dateOf(a.date);
-    return { chambers: put(s.chambers, { ...ch, leave: ch.leave.includes(date) ? ch.leave.filter((d) => d !== date) : [...ch.leave, date].sort().slice(-60) }) };
+    const off = !ch.leave.includes(date);
+    const patch = { chambers: put(s.chambers, { ...ch, leave: off ? [...ch.leave, date].sort().slice(-60) : ch.leave.filter((d) => d !== date) }) };
+    return ch.orgId ? [patch, ch.orgId, `${me.name}: ${off ? 'on leave' : 'back'} ${date}`] : patch;
   },
   'vitals.set': (s, a, me, c) => {
     const visit = byId(s.visits, a.visitId);
@@ -293,8 +266,9 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     if (ch.limit && today.length >= ch.limit) fail('day_full');
     if (today.some((v) => v.patientId === file.patientId && v.patientName === file.name && v.status !== 'done')) fail('already_booked');
     const serial = Math.max(slotsOn(ch, date).length, ...today.map((v) => v.serial)) + 1;
+    const reason = reasonOf(a.reason);
     const visit: Visit = {
-      id: c.id(), doctorId: ch.doctorId, patientId: file.patientId, patientName: file.name, mode: 'chamber', date, time: dhakaClock(c.now), serial, fee: ch.fee,
+      id: c.id(), doctorId: ch.doctorId, patientId: file.patientId, patientName: file.name, mode: 'chamber', date, time: dhakaClock(c.now), serial, fee: feeFor(ch, reason), reason, urgent: a.urgent === true,
       status: 'booked', createdAt: c.now, chamberId: ch.id, orgId: org.id, personId: '', arrived: true, walkIn: true,
     };
     return [{ visits: [...s.visits, visit] }, org.id, `Serial ${serial} for ${careDoctor(ch.doctorId)?.name[0] ?? 'doctor'}`];
@@ -308,37 +282,17 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
   'bill.make': (s, a, me, c) => {
     const { org } = need(s, me, 'money');
     const who = a.visitId ? ofOrg(s.visits, a.visitId, org.id) : ofOrg(s.files, a.fileId, org.id);
-    const lines = some(a.lines, 30, (x) => { const l = x as Bill['lines'][number]; return { label: text(l?.label, 80), amount: amount(l?.amount, 1_000_000) }; });
-    if (!lines.length) fail('invalid');
-    const bill = newBill(s, c, me, { orgId: org.id, kind: 'desk', patientId: who.patientId, patientName: 'patientName' in who ? who.patientName : who.name, lines, discount: amount(a.discount, 1_000_000), paid: a.paid, by: oneOf(a.by, ['cash', 'bkash', 'card'] as const), trx: maybe(a.trx, 20) });
+    const visit = a.visitId ? who as Visit : undefined;
+    const bill = newBill(s, c, me, { orgId: org.id, kind: 'desk', patientId: who.patientId, patientName: 'patientName' in who ? who.patientName : who.name, visitId: visit?.id ?? '', doctorId: visit?.doctorId ?? '', lines: linesOf(a.lines), discount: amount(a.discount, 1_000_000), paid: a.paid, by: oneOf(a.by, ['cash', 'bkash', 'card'] as const), trx: maybe(a.trx, 20) });
     return [{ bills: [...s.bills, bill] }, org.id, `Bill ${bill.no}, ${bill.total} taka`];
   },
   'lab.order': (s, a, me, c) => {
     const { org } = need(s, me, 'desk', 'lab');
     if (!org.modules.includes('lab')) fail('plan_limit');
     const file = ofOrg(s.files, a.fileId, org.id);
-    const tests = testIds(a.tests);
+    const tests = testIds(s, org.id, a.tests);
     if (!tests.length) fail('invalid');
-    return [{ labs: [...s.labs, ...newLabs(c, tests, { orgId: org.id, rxId: '', doctorId: '', patientId: file.patientId, personId: '', patientName: file.name })] }, org.id, `${tests.length} tests ordered`];
-  },
-  'lab.step': stepLab,
-  'stock.add': (s, a, me, c) => {
-    const { org } = need(s, me, 'pharmacy');
-    const drug = drugOf(a.drugId) ?? fail('invalid');
-    const expiry = dateOf(a.expiry);
-    if (expiry <= dhakaDate(c.now)) fail('invalid');
-    const row = { id: c.id(), orgId: org.id, drugId: drug.id, med: drug, batch: text(a.batch, 30), expiry, qty: count(a.qty, 1_000_000) || fail('invalid'), price: amount(a.price, 100_000, 0.01), cost: amount(a.cost ?? 0, 100_000) };
-    return [{ stock: [...s.stock, row], stockMoves: [...moved(c, me, [], [row], 'Received'), ...s.stockMoves] }, org.id, `${drug.brand} +${row.qty}`];
-  },
-  'sale.make': (s, a, me, c) => {
-    const { org } = need(s, me, 'pharmacy');
-    const lines = some(a.lines, 30, (x) => { const l = x as { drugId: string; qty: number }; return { drugId: drugOf(l?.drugId)?.id ?? fail('invalid'), qty: count(l.qty, 10_000) || fail('invalid') }; });
-    if (!lines.length) fail('invalid');
-    const rx = a.rxId ? s.rxs.find((r) => r.id === a.rxId && r.openTo.includes(org.id)) ?? fail('not_found') : undefined;
-    if (rx?.dispensed) fail('dispensed');
-    const { stock, bill: sold } = takeStock(s.stock, org.id, lines, dhakaDate(c.now));
-    const bill = newBill(s, c, me, { orgId: org.id, kind: 'pharmacy', patientId: rx?.patientId ?? '', patientName: rx?.patientName ?? (maybe(a.name, 60) || 'Walk-in'), lines: sold, discount: amount(a.discount ?? 0, 1_000_000), by: oneOf(a.by, ['cash', 'bkash', 'card'] as const), trx: maybe(a.trx, 20) });
-    return [{ stock, stockMoves: [...moved(c, me, s.stock, stock, `Sale ${bill.no}`), ...s.stockMoves], bills: [...s.bills, bill], rxs: rx ? put(s.rxs, { ...rx, dispensed: true }) : s.rxs }, org.id, `Sale ${bill.no}${rx ? `, ${rx.code}` : ''}`];
+    return [{ labs: [...s.labs, ...newLabs(s, c, me, tests, { orgId: org.id, rxId: '', doctorId: '', patientId: file.patientId, personId: '', patientName: file.name })] }, org.id, `${tests.length} tests ordered`];
   },
   'vehicle.save': (s, { vehicle: v }, me, c) => {
     const { org, post } = need(s, me, 'ambulance');
@@ -355,17 +309,11 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     const beds = count(w.beds, 500) || fail('invalid');
     if (old && s.stays.some((x) => x.wardId === old.id && x.bed > beds)) fail('invalid');
     const next = { id: old?.id ?? c.id(), orgId: org.id, name: text(w.name, 60), kind: oneOf(w.kind, ['icu', 'ward', 'cabin'] as const), beds, price: count(w.price, 500_000) };
-    return [{ wards: put(s.wards, next) }, org.id, `Ward ${next.name}`];
+    const priceLog = old && old.price !== next.price ? [{ id: c.id(), orgId: org.id, what: `${next.name}, one day`, was: old.price, now: next.price, by: me.name, at: c.now }, ...s.priceLog] : s.priceLog;
+    return [{ wards: put(s.wards, next), priceLog }, org.id, `Ward ${next.name}`];
   },
-  'stay.admit': admit,
-  'stay.leave': (s, a, me, c) => {
-    const { org } = need(s, me, 'care');
-    const stay = ofOrg(s.stays, a.id, org.id);
-    const ward = byId(s.wards, stay.wardId);
-    return [{ stays: s.stays.filter((x) => x !== stay), beds: shiftBeds(s, org.id, ward.kind, 1, c) }, org.id, `${ward.name}, bed ${stay.bed}: discharged`];
-  },
-  'org.save': (s, { patch: p }, me) => {
-    const { org } = p.modules ? needMain(s, me) : need(s, me, 'setup');
+  'org.save': (s, { patch: p }, me, c) => {
+    const { org } = p.modules || p.overrideBeds !== undefined ? needMain(s, me) : need(s, me, 'setup');
     const names = (v: unknown) => [...new Set(some(v, 60, (x) => text(x, 60)))];
     const modules = p.modules ? [...new Set(some(p.modules, 4, (m) => oneOf(m, MODULE_IDS)))] : org.modules;
     if (p.modules && !PLANS[org.plan].modules) fail('plan_limit');
@@ -377,8 +325,11 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
       departments: p.departments ? names(p.departments) : org.departments,
       rooms: p.rooms ? names(p.rooms) : org.rooms,
       services: p.services ? some(p.services, 100, (x) => { const l = x as Org['services'][number]; return { id: text(l?.id, 60), name: text(l?.name, 80), price: count(l?.price, 1_000_000) }; }) : org.services,
+      phone: p.phone === undefined ? org.phone : p.phone ? phoneOf(p.phone) : '', overrideBeds: p.overrideBeds === undefined ? org.overrideBeds : p.overrideBeds === true,
     };
-    return [{ orgs: put(s.orgs, next) }, org.id, 'Settings changed'];
+    const changed = next.services.flatMap((x) => { const was = org.services.find((o) => o.id === x.id); return was && was.price !== x.price ? [{ id: c.id(), orgId: org.id, what: x.name, was: was.price, now: x.price, by: me.name, at: c.now }] : []; });
+    // A part that is switched off takes its people's rooms with it, not their records.
+    return [{ orgs: put(s.orgs, next), priceLog: [...changed, ...s.priceLog] }, org.id, p.modules ? `Parts: ${modules.join(', ') || 'none'}` : 'Settings changed'];
   },
   'org.plan': (s, a, me) => {
     const { org } = needMain(s, me);
@@ -405,15 +356,15 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     doctorOnly(me);
     const org = s.orgs.find((o) => o.id === a.orgId && o.invites.includes(me.id)) ?? fail('not_found');
     const invites = org.invites.filter((x) => x !== me.id);
-    if (!a.yes) return [{ orgs: put(s.orgs, { ...org, invites }) }, org.id, `${me.name} declined`];
-    return [{ orgs: put(s.orgs, { ...org, invites, doctors: [...org.doctors, me.id] }), chambers: [...s.chambers, { ...chamberAt(org, me.id, c), open: false }] }, org.id, `${me.name} joined`];
+    if (!a.yes) return [{ orgs: put(s.orgs, { ...org, invites, past: [{ doctorId: me.id, how: 'declined', at: c.now }, ...(org.past ?? [])] }) }, org.id, `${me.name} declined`];
+    return [{ orgs: put(s.orgs, { ...org, invites, doctors: [...org.doctors, me.id] }), chambers: s.chambers.some((x) => x.orgId === org.id && x.doctorId === me.id) ? s.chambers : [...s.chambers, { ...chamberAt(org, me.id, c), open: false }] }, org.id, `${me.name} joined`];
   },
-  'org.drop': (s, a, me) => {
+  'org.drop': (s, a, me, c) => {
     const { org } = need(s, me, 'setup');
     if (org.ownerId === a.doctorId) fail('forbidden');
     return [{
-      orgs: put(s.orgs, { ...org, doctors: org.doctors.filter((d) => d !== a.doctorId), invites: org.invites.filter((d) => d !== a.doctorId) }),
-      chambers: s.chambers.map((x) => (x.orgId === org.id && x.doctorId === a.doctorId ? { ...x, open: false } : x)),
+      orgs: put(s.orgs, { ...org, doctors: org.doctors.filter((d) => d !== a.doctorId), invites: org.invites.filter((d) => d !== a.doctorId), past: org.doctors.includes(a.doctorId) ? [{ doctorId: a.doctorId, how: 'removed', at: c.now }, ...(org.past ?? [])] : org.past }),
+      chambers: s.chambers.map((x) => (x.orgId === org.id && x.doctorId === a.doctorId ? { ...x, open: false, room: '' } : x)),
     }, org.id, `Removed ${careDoctor(a.doctorId)?.name[0] ?? 'doctor'}`];
   },
   'staff.add': (s, a, me, c) => {
@@ -421,12 +372,14 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     if (s.staff.filter((x) => x.orgId === org.id && x.active).length >= PLANS[org.plan].staff) fail('plan_limit');
     const job = oneOf(a.job, Object.keys(JOBS) as (keyof typeof JOBS)[]);
     if (job === 'admin' && !post.main) fail('main_only');
+    if (JOBS[job].areas.every((x) => isOff(org, x))) fail('plan_limit');
+    const mayGive = rawPost(s, me)!.areas;
     // The part before the @ is theirs to choose; the rest is the clinic's.
     const local = text(a.username, 30).toLowerCase();
     if (!/^[a-z][a-z0-9._-]*$/.test(local)) fail('invalid');
     const username = `${local}@${org.domain}`;
     if (s.staff.some((x) => x.username === username)) fail('name_used');
-    return [{ staff: [...s.staff, { id: c.id(), orgId: org.id, name: text(a.name, 60), job, areas: JOBS[job].areas.filter((x) => post.areas.includes(x)), active: true, username, phone: a.phone ? phoneOf(a.phone) : '' }] }, org.id, `Added ${JOBS[job].name[0].toLowerCase()}`];
+    return [{ staff: [...s.staff, { id: c.id(), orgId: org.id, name: text(a.name, 60), job, areas: JOBS[job].areas.filter((x) => mayGive.includes(x)), active: true, username, phone: a.phone ? phoneOf(a.phone) : '' }] }, org.id, `Added ${JOBS[job].name[0].toLowerCase()}`];
   },
   'staff.set': (s, a, me) => {
     const { org, post } = need(s, me, 'setup');
@@ -435,12 +388,14 @@ const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
     if ((x.job === 'admin' || a.job === 'admin') && !post.main) fail('main_only');
     const job = a.job ? oneOf(a.job, Object.keys(JOBS) as (keyof typeof JOBS)[]) : x.job;
     const areas = [...new Set(some(a.areas, 12, (v) => oneOf(v, JOBS.admin.areas)))];
+    // Access to a part that is switched off is kept, unseen, until it is back.
+    const asleep = x.areas.filter((v) => isOff(org, v));
     // Nobody hands out more than they hold.
     if (areas.some((v) => !post.areas.includes(v) && !x.areas.includes(v))) fail('forbidden');
     const limits = Object.fromEntries(Object.entries(a.limits ?? x.limits ?? {}).filter(([k]) => areas.includes(k as Area)).map(([k, v]) => [oneOf(k, JOBS.admin.areas), [...new Set(some(v, 3, (y) => oneOf(y, ['create', 'edit', 'delete'] as const)))]]));
     const active = a.active === true;
     if (active && !x.active && s.staff.filter((y) => y.orgId === org.id && y.active).length >= PLANS[org.plan].staff) fail('plan_limit');
-    return [{ staff: put(s.staff, { ...x, job, active, areas, limits }) }, org.id, `${x.name}: ${active ? 'access changed' : 'access removed'}`];
+    return [{ staff: put(s.staff, { ...x, job, active, areas: [...new Set([...areas, ...asleep])], limits }) }, org.id, `${x.name}: ${active ? 'access changed' : 'access removed'}`];
   },
   'tenant.set': (s, a, me) => {
     if (me.role !== 'super') fail('forbidden');

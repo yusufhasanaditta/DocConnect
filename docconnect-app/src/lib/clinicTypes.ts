@@ -1,5 +1,6 @@
 import type { AreaId } from '../data/careData.ts';
 import type { Drug } from '../data/drugs.ts';
+import type { LabTest } from '../data/labTests.ts';
 
 /** Everything a clinic or hospital runs on. Each record carries the `orgId`
  *  it belongs to; the engine never lets one tenant reach another's. */
@@ -43,6 +44,13 @@ export interface Org {
   rooms: string[];
   services: PriceLine[];
   since: number;
+  phone?: string;
+  /** Lets a bed be given before it is paid for, with a reason. Off until the owner turns it on. */
+  overrideBeds?: boolean;
+  /** Doctors who left or said no. */
+  past?: { doctorId: string; how: 'left' | 'declined' | 'removed'; at: number }[];
+  /** What the public queue screen says when the line is held up. */
+  board?: { paused: boolean; note: string };
 }
 export interface Staff { id: string; orgId: string; name: string; job: Job; areas: Area[]; active: boolean; /** aditya@popularhospital.com */ username: string;
   phone?: string;
@@ -71,6 +79,14 @@ export interface Chamber {
   /** Minutes added to one day's closing time. */
   extra: Record<string, number>;
   open: boolean;
+  /** Which room of the hospital, so patients know which door. */
+  room?: string;
+  breaks?: { start: string; end: string }[];
+  /** False when serials are only given at the desk. */
+  online?: boolean;
+  /** A lower fee for coming back, and for showing a report. */
+  followFee?: number;
+  reportFee?: number;
 }
 
 export type Sex = 'female' | 'male' | 'other';
@@ -155,6 +171,13 @@ export interface Rx {
   openTo: string[];
   dispensed: boolean;
   at: number;
+  /** Where it was written, as that place was called that day. */
+  place?: { chamberId: string; name: string; nameBn: string; area: AreaId; room: string };
+  history?: string;
+  /** The doctor's own sections. */
+  more?: { title: string; text: string }[];
+  /** What a pharmacy did with it: medicines handed over, not in stock, or changed. */
+  shop?: { orgId: string; gave: Record<string, number>; missing: string[]; swaps: { from: string; to: string; by: string }[] };
 }
 
 export type LabStatus = 'ordered' | 'collected' | 'entered' | 'ready';
@@ -179,22 +202,46 @@ export interface LabJob {
   fileId: string;
   /** Who was told about a dangerous value, and by whom. */
   told: string;
+  /** The test as the lab offered it that day. */
+  test?: LabTest;
+  urgent?: boolean;
+  /** Each step with its time and person. */
+  log?: { what: string; by: string; at: number }[];
+  /** What a signed report said before it was corrected. */
+  was?: { values: string[]; note: string; by: string; at: number; why: string }[];
+  /** Marks on the picture, as parts of its width and height. */
+  marks?: { x: number; y: number; text: string }[];
 }
+/** A lab's own version of a test, or one only this lab offers. */
+export interface LabMenuItem extends LabTest { orgId: string; category: LabCategory; prep: string; on: boolean }
+export type LabCategory = 'blood' | 'urine' | 'xray' | 'usg' | 'scan' | 'heart' | 'other';
+/** Tubes, films and reagents a lab uses up. */
+export interface Supply { id: string; orgId: string; name: string; unit: string; qty: number; low: number }
 
 /** A medicine somebody wants added to the list, or one they say is wrong. */
 export interface MedFix { id: string; kind: 'add' | 'fix'; drug: Drug; note: string; byId: string; by: string; at: number; status: 'waiting' | 'yes' | 'no' }
-export interface Stock { id: string; orgId: string; drugId: string; med?: Drug; batch: string; expiry: string; qty: number; price: number; /** What it was bought for, 0 if not noted. */ cost: number }
+export interface Stock { id: string; orgId: string; drugId: string; med?: Drug; batch: string; expiry: string; qty: number; price: number; /** What it was bought for, 0 if not noted. */ cost: number; barcode?: string; low?: number }
+/** Medicine bought from a supplier, and what is still owed for it. */
+export interface Purchase { id: string; orgId: string; supplier: string; phone: string; label: string; qty: number; total: number; paid: number; by: string; at: number }
 /** Every change of stock, in or out, with its reason. */
 export interface StockMove { id: string; orgId: string; drugId: string; batch: string; qty: number; why: string; by: string; at: number }
 export type PayBy = 'cash' | 'bkash' | 'card';
+export interface BillLine { label: string; amount: number; drugId?: string; qty?: number; /** What it cost the shop, for profit. */ cost?: number; from?: { id: string; qty: number }[]; back?: number }
 export interface Bill {
   id: string;
   no: number;
   orgId: string;
-  kind: 'desk' | 'pharmacy' | 'ambulance';
+  /** chamber: a doctor's own room, with no clinic behind it. */
+  kind: 'desk' | 'pharmacy' | 'ambulance' | 'bed' | 'chamber';
   patientId: string;
   patientName: string;
-  lines: { label: string; amount: number }[];
+  lines: BillLine[];
+  doctorId?: string;
+  visitId?: string;
+  /** Every payment, so a late one shows its own day. */
+  pays?: { amount: number; by: PayBy; trx: string; staff: string; at: number }[];
+  /** Why nothing has to be paid any more. */
+  void?: string;
   discount: number;
   total: number;
   /** Less than the total means the rest is still owed. */
@@ -257,14 +304,47 @@ export interface Trip {
 
 export type WardKind = 'icu' | 'ward' | 'cabin';
 export interface Ward { id: string; orgId: string; name: string; kind: WardKind; beds: number; price: number }
-export interface Stay { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientName: string; reason: string; at: number; chart: ChartLine[] }
+export interface Stay { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientName: string; reason: string; at: number; chart: ChartLine[];
+  patientId?: string; doctorId?: string; billId?: string; /** Given before it was paid for, and why. */ override?: string; /** Set once the person has gone home. */ leftAt?: number; place?: string }
+/** A bed kept for somebody while the bill is paid. */
+export interface BedHold { id: string; orgId: string; wardId: string; bed: number; fileId: string; patientId: string; patientName: string; doctorId: string; billId: string; reason: string; until: number; at: number; by: string }
+/** A bed nobody may lie in just now. One that is ready has no mark. */
+export interface BedMark { id: string; orgId: string; wardId: string; bed: number; state: 'cleaning' | 'maintenance'; by: string; at: number }
 export interface ChartLine { id: string; drugId: string; med?: Drug; dose: [number, number, number]; note: string }
 export type GivenState = 'given' | 'refused' | 'missed';
 /** One dose on a ward, ticked by the nurse who stood at the bed. */
 export interface Given { id: string; orgId: string; stayId: string; lineId: string; date: string; slot: Slot3; status: GivenState; by: string; at: number }
 /** A nurse's task, a reading at the bed, or a handover to the next shift. */
 export interface WardNote { id: string; orgId: string; stayId: string; kind: 'task' | 'vitals' | 'handover'; text: string; vitals: Vitals; done: boolean; by: string; at: number }
-export interface Expense { id: string; orgId: string; kind: 'expense' | 'salary'; label: string; amount: number; date: string; by: string; at: number }
+export interface Expense { id: string; orgId: string; kind: 'expense' | 'salary'; label: string; amount: number; date: string; by: string; at: number; /** Salary: whose, and for which month. */ workerId?: string; month?: string }
+/** Somebody on the payroll. A sign-in is not needed. */
+export interface Worker { id: string; orgId: string; name: string; role: string; phone: string; salary: number; joined: string; note: string; staffId: string; left: string }
+export interface PriceChange { id: string; orgId: string; what: string; was: number; now: number; by: string; at: number }
+/** The drawer counted at the end of a shift. */
+export interface Closing { id: string; orgId: string; desk: 'desk' | 'pharmacy'; date: string; expected: number; counted: number; note: string; by: string; at: number }
+export type TokenDesk = 'reception' | 'lab' | 'pharmacy';
+export type TokenState = 'waiting' | 'serving' | 'hold' | 'done' | 'skipped';
+/** A place in a line that has no doctor at the end of it. */
+export interface Token { id: string; orgId: string; desk: TokenDesk; no: number; name: string; patientId: string; date: string; status: TokenState; urgent: boolean; counter: string; calledAt: number; at: number; /** Worked out for the person holding it. */ ahead?: number }
+
+/** A doctor's own usual way of giving one medicine. */
+export interface Pin { id: string; doctorId: string; drugId: string; med: Drug; dose: [number, number, number]; days: number; food: Food; note: string; eat: string; avoid: string; why: string; group: string; at: number }
+export interface RxKit { id: string; doctorId: string; name: string; complaints: string; findings: string; diagnosis: string; items: RxItem[]; tests: string[]; advice: string; followUp: number }
+export interface RxSection { id: string; title: string; on: boolean }
+export interface RxForm { id: string; sections: RxSection[] }
+/** An unfinished prescription, kept so a closed tab loses nothing. */
+export interface Draft { id: string; doctorId: string; data: string; at: number }
+/** The people a doctor trusts when a place turns unsafe. */
+export interface SafetyPlan { id: string; contacts: { name: string; phone: string }[]; text: string }
+
+export interface Vaccine { id: string; ownerId: string; personId: string; name: string; dose: string; date: string; next: string; place: string }
+export interface Question { id: string; ownerId: string; personId: string; doctorId: string; text: string; answer: string; done: boolean; at: number }
+/** A read-only link to chosen parts of a record, which stops by itself. */
+export interface Share { id: string; ownerId: string; personId: string; name: string; token: string; items: ShareItem[]; until: number; at: number; opened: number }
+
+export type JobStage = 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected' | 'Withdrawn';
+/** A post a doctor applied for. Both sides read the same record. */
+export interface JobApply { id: string; jobId: string; jobTitle: string; orgId: string; place: string; doctorId: string; name: string; note: string; fileId: string; stage: JobStage; log: { stage: JobStage; note: string; by: string; at: number }[]; interview?: { date: string; time: string; place: string; note: string }; says: { from: 'doctor' | 'place'; text: string; at: number }[]; at: number }
 
 export type Slot3 = 'morning' | 'noon' | 'night';
 export type DoseTimes = Record<Slot3, string>;
@@ -283,7 +363,7 @@ export interface Paper {
 /** Seen by the doctor who wrote it and nobody else. */
 export interface PrivateNote { id: string; doctorId: string; about: string; text: string; at: number }
 /** Who was to be told in an emergency. No gateway sends these yet. */
-export interface Sos { id: string; ownerId: string; kind: 'sos' | 'surgery'; text: string; to: { name: string; phone: string }[]; at: number }
+export interface Sos { id: string; ownerId: string; kind: 'sos' | 'surgery' | 'duty' | 'test'; /** Where they were, when the phone would say. */ lat?: number; lng?: number; over?: number; text: string; to: { name: string; phone: string }[]; at: number }
 /** A person with a patient account, kept so others can ask to link to it. */
 export interface Account { id: string; uid: string; name: string; phone: string; username: string; at: number }
 export type SmsStatus = 'queued' | 'sent' | 'failed' | 'opened' | 'simulated';
@@ -343,6 +423,25 @@ export interface ClinicState {
   sms: Sms[];
   links: Link[];
   vitalLogs: VitalLog[];
+  labMenu: LabMenuItem[];
+  supplies: Supply[];
+  purchases: Purchase[];
+  holds: BedHold[];
+  bedMarks: BedMark[];
+  pastStays: Stay[];
+  workers: Worker[];
+  priceLog: PriceChange[];
+  closings: Closing[];
+  tokens: Token[];
+  pins: Pin[];
+  rxKits: RxKit[];
+  rxForms: RxForm[];
+  drafts: Draft[];
+  safetyPlans: SafetyPlan[];
+  vaccines: Vaccine[];
+  questions: Question[];
+  shares: Share[];
+  applies: JobApply[];
 }
 export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
 
@@ -355,6 +454,8 @@ export interface ClinicView extends Omit<ClinicState, 'doseTimes'> {
   relatives: Relative[];
 }
 
+/** Why somebody comes: each has its own fee. */
+export type VisitReason = 'new' | 'follow' | 'report';
 type NewPerson = Omit<Person, 'id' | 'ownerId'> & { id?: string };
 export type ClinicAction =
   | { type: 'person.save'; person: NewPerson }
@@ -384,44 +485,85 @@ export type ClinicAction =
   | { type: 'donor.set'; group: string; area: AreaId; phone: string; lastGave: string; on: boolean }
   | { type: 'blood.ask'; donorId: string; place: string }
   | { type: 'blood.answer'; id: string; yes: boolean }
-  | { type: 'chamber.save'; chamber: Pick<Chamber, 'fee' | 'days' | 'start' | 'end' | 'step' | 'limit' | 'open'> & { id?: string; name: string; area: AreaId } }
+  | { type: 'chamber.save'; chamber: Pick<Chamber, 'fee' | 'days' | 'start' | 'end' | 'step' | 'limit' | 'open' | 'breaks' | 'online' | 'followFee' | 'reportFee' | 'room'> & { id?: string; name: string; area: AreaId } }
   | { type: 'chamber.leave'; id: string; date: string }
   | { type: 'chamber.extend'; id: string; date: string; minutes: number }
   | { type: 'note.save'; about: string; text: string }
   | { type: 'vitals.set'; visitId: string; vitals: Vitals }
-  | { type: 'rx.save'; visitId: string; vitals: Vitals; complaints: string; findings: string; diagnosis: string; items: RxItem[]; tests: string[]; advice: string; followUp: number }
+  | { type: 'rx.save'; visitId: string; vitals: Vitals; complaints: string; findings: string; diagnosis: string; items: RxItem[]; tests: string[]; advice: string; followUp: number; history?: string; more?: Rx['more'] }
   | { type: 'rx.open'; code: string }
   | { type: 'file.save'; file: Pick<PatientFile, 'name' | 'phone' | 'birthYear' | 'sex' | 'blood'> & { id?: string } }
-  | { type: 'desk.book'; fileId: string; chamberId: string }
+  | { type: 'desk.book'; fileId: string; chamberId: string; reason?: VisitReason; urgent?: boolean }
   | { type: 'desk.arrive'; visitId: string }
   | { type: 'bill.make'; visitId?: string; fileId?: string; lines: { label: string; amount: number }[]; discount: number; by: PayBy; trx: string; paid?: number }
-  | { type: 'bill.pay'; id: string; amount: number }
+  | { type: 'bill.pay'; id: string; amount: number; by?: PayBy; trx?: string }
   | { type: 'bill.refund'; id: string; amount: number; why: string }
-  | { type: 'expense.add'; kind: Expense['kind']; label: string; amount: number; date: string }
+  | { type: 'expense.add'; kind: Expense['kind']; label: string; amount: number; date: string; workerId?: string; month?: string }
   | { type: 'expense.remove'; id: string }
   | { type: 'lab.order'; fileId: string; tests: string[] }
   | { type: 'lab.step'; id: string; status: LabStatus; values?: string[]; note?: string; fileId?: string }
   | { type: 'lab.told'; id: string; who: string }
   | { type: 'lab.seen'; id: string }
-  | { type: 'stock.add'; drugId: string; batch: string; expiry: string; qty: number; price: number; cost?: number }
+  | { type: 'stock.add'; drugId: string; batch: string; expiry: string; qty: number; price: number; cost?: number; barcode?: string; low?: number; supplier?: string; phone?: string; paid?: number }
   | { type: 'med.suggest'; id?: string; note: string; drug: Pick<Drug, 'brand' | 'generic' | 'strength' | 'form' | 'price'> & { maker: string; use: string } }
   | { type: 'med.decide'; id: string; yes: boolean }
   | { type: 'stock.out'; id: string; qty: number; why: string }
-  | { type: 'sale.make'; lines: { drugId: string; qty: number }[]; by: PayBy; trx: string; rxId?: string; name: string; discount?: number }
+  | { type: 'sale.make'; lines: { drugId: string; qty: number; for?: string }[]; by: PayBy; trx: string; rxId?: string; fileId?: string; name: string; discount?: number; paid?: number }
+  | { type: 'sale.return'; billId: string; line: number; qty: number; why: string; keep: boolean }
+  | { type: 'rx.missing'; rxId: string; drugIds: string[] }
+  | { type: 'purchase.pay'; id: string; amount: number }
   | { type: 'vehicle.save'; vehicle: Omit<Vehicle, 'orgId' | 'id'> & { id?: string } }
   | { type: 'ward.save'; ward: Omit<Ward, 'orgId' | 'id'> & { id?: string } }
-  | { type: 'stay.admit'; wardId: string; bed: number; fileId: string; reason: string }
+  | { type: 'bed.hold'; wardId: string; bed: number; fileId: string; doctorId: string; days: number; reason: string; discount?: number }
+  | { type: 'bed.free'; id: string }
+  | { type: 'bed.mark'; wardId: string; bed: number; state: BedMark['state'] | 'ready' }
+  | { type: 'stay.admit'; holdId: string; override?: string }
+  | { type: 'stay.move'; id: string; wardId: string; bed: number }
   | { type: 'stay.leave'; id: string }
   | { type: 'chart.set'; stayId: string; lines: Omit<ChartLine, 'id'>[] }
   | { type: 'chart.mark'; stayId: string; lineId: string; slot: Slot3; status: GivenState }
   | { type: 'ward.note'; stayId: string; kind: WardNote['kind']; text: string; vitals?: Vitals }
   | { type: 'ward.done'; id: string }
-  | { type: 'org.save'; patch: Partial<Pick<Org, 'name' | 'tagline' | 'tone' | 'departments' | 'rooms' | 'services' | 'modules'>> }
+  | { type: 'org.save'; patch: Partial<Pick<Org, 'name' | 'tagline' | 'tone' | 'departments' | 'rooms' | 'services' | 'modules' | 'phone' | 'overrideBeds'>> }
+  | { type: 'room.assign'; chamberId: string; room: string; days?: number[]; start?: string; end?: string; fee?: number; followFee?: number; reportFee?: number }
   | { type: 'org.plan'; plan: Plan }
   | { type: 'org.clinic'; name: string; area: AreaId; regNo: string }
   | { type: 'org.invite'; doctorId: string }
   | { type: 'org.answer'; orgId: string; yes: boolean }
   | { type: 'org.drop'; doctorId: string }
+  | { type: 'org.leave'; orgId: string }
+  | { type: 'worker.save'; worker: Omit<Worker, 'id' | 'orgId'> & { id?: string } }
+  | { type: 'closing.make'; desk: Closing['desk']; counted: number; note: string }
+  | { type: 'visit.move'; id: string; chamberId?: string; date: string; time: string }
+  | { type: 'queue.set'; visitId: string; to: 'hold' | 'back' | 'skip' | 'urgent' | 'recall' }
+  | { type: 'token.take'; desk: TokenDesk; name: string; fileId?: string; urgent?: boolean }
+  | { type: 'token.call'; desk: TokenDesk; counter: string; id?: string }
+  | { type: 'token.set'; id: string; to: 'hold' | 'back' | 'skip' | 'done' | 'urgent' | 'recall'; desk?: TokenDesk }
+  | { type: 'board.set'; paused: boolean; note: string }
+  | { type: 'test.save'; test: Omit<LabMenuItem, 'orgId' | 'id'> & { id?: string } }
+  | { type: 'lab.amend'; id: string; values: string[]; note: string; why: string }
+  | { type: 'lab.mark'; id: string; urgent?: boolean; marks?: LabJob['marks']; fileId?: string }
+  | { type: 'supply.save'; supply: Omit<Supply, 'id' | 'orgId'> & { id?: string } }
+  | { type: 'fee.take'; visitId: string; lines: { label: string; amount: number }[]; discount: number; paid?: number; by: PayBy; trx: string }
+  | { type: 'pin.set'; pin: Omit<Pin, 'id' | 'doctorId' | 'med' | 'at'> }
+  | { type: 'pin.drop'; drugId: string }
+  | { type: 'kit.save'; kit: Omit<RxKit, 'id' | 'doctorId'> & { id?: string } }
+  | { type: 'kit.drop'; id: string }
+  | { type: 'form.set'; sections: RxSection[] }
+  | { type: 'draft.save'; visitId: string; data: string }
+  | { type: 'safety.set'; contacts: SafetyPlan['contacts']; text: string }
+  | { type: 'safety.sos'; test: boolean; note: string; lat?: number; lng?: number }
+  | { type: 'safety.over'; id: string }
+  | { type: 'vaccine.save'; vaccine: Omit<Vaccine, 'id' | 'ownerId'> & { id?: string } }
+  | { type: 'vaccine.drop'; id: string }
+  | { type: 'question.save'; question: Pick<Question, 'personId' | 'doctorId' | 'text' | 'answer' | 'done'> & { id?: string } }
+  | { type: 'question.drop'; id: string }
+  | { type: 'share.make'; items: ShareItem[]; hours: number; personId?: string }
+  | { type: 'share.end'; id: string }
+  | { type: 'job.apply'; jobId: string; jobTitle: string; orgId: string; place: string; note: string; fileId?: string }
+  | { type: 'job.withdraw'; id: string }
+  | { type: 'job.stage'; id: string; stage: JobStage; note: string; interview?: JobApply['interview'] }
+  | { type: 'job.say'; id: string; text: string }
   | { type: 'staff.add'; name: string; job: Job; username: string; phone?: string }
   | { type: 'staff.set'; id: string; areas: Area[]; active: boolean; limits?: Limits; job?: Job }
   | { type: 'tenant.set'; orgId: string; state: OrgState };

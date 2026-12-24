@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { resolve } from 'node:path';
 import { JOBS } from '../src/data/plans.ts';
 import { addSampleHistory, demoPerson, demoTick } from '../src/lib/careDemo.ts';
+import { sharedView } from '../src/lib/selfRules.ts';
 import { CareError, adoptGuest, applyAction, viewFor } from '../src/lib/careEngine.ts';
 import { UPLOAD_MAX, UPLOAD_TYPES, addPatient, addUpload, findByPhone, staffByName } from '../src/lib/accounts.ts';
 import { newOrg } from '../src/lib/clinicEngine.ts';
@@ -10,7 +11,7 @@ import type { OrgKind } from '../src/lib/clinicTypes.ts';
 import { need, ofOrg } from '../src/lib/clinicCore.ts';
 import { accountOf, findPeople } from '../src/lib/linkRules.ts';
 import { loginText, otpText, resetText, type SmsLang } from '../src/lib/smsText.ts';
-import type { Actor, CareErrorCode, Role } from '../src/lib/careTypes.ts';
+import type { Actor, CareErrorCode, CareState, Role } from '../src/lib/careTypes.ts';
 import type { Db } from './db.ts';
 import { genericInfo, medicineList } from './medicines.ts';
 import { createSms, type SmsProvider } from './sms.ts';
@@ -22,7 +23,7 @@ const PHONE = /^01[3-9]\d{8}$/;
 const TICK_MS = 5_000;
 
 const STATUS: Partial<Record<CareErrorCode, number>> = {
-  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, day_full: 409, out_of_stock: 409, dispensed: 409, busy_vehicle: 409, name_used: 409, too_big: 413, plan_limit: 402, suspended: 403, too_many: 429, wait: 429, main_only: 403, must_change: 403, bad_otp: 400, sms_off: 503,
+  signed_out: 401, wrong_login: 401, forbidden: 403, not_found: 404, slot_taken: 409, already_booked: 409, phone_used: 409, day_full: 409, out_of_stock: 409, dispensed: 409, busy_vehicle: 409, unpaid: 402, room_busy: 409, bed_busy: 409, name_used: 409, too_big: 413, plan_limit: 402, suspended: 403, too_many: 429, wait: 429, main_only: 403, must_change: 403, bad_otp: 400, sms_off: 503,
 };
 
 const HEADERS = {
@@ -98,6 +99,7 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
   const limitFiles = limiter(30, 10 * 60_000);
   const limitPhones = limiter(60, 10 * 60_000);
   const limitMeds = limiter(600, 10 * 60_000);
+  const limitShares = limiter(60, 10 * 60_000);
   const limitGeneric = limiter(40, 10 * 60_000);
 
   const json = (res: ServerResponse, status: number, body: unknown) =>
@@ -293,7 +295,25 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
     res.writeHead(200, { 'Content-Type': meta.mime, 'Cache-Control': 'private, no-store', 'Content-Disposition': 'inline', 'Content-Security-Policy': "default-src 'none'; sandbox" }).end(bytes);
   };
 
+  /** The people an alarm names get a message as well. It says "simulated"
+   *  until a sender is set up, and nobody is phoned. */
+  const tellContacts = (before: CareState, actor: Actor) => {
+    const last = db.getState().sos[0];
+    if (!last || last === before.sos[0] || last.ownerId !== actor.id) return;
+    for (const { phone } of last.to) sms.send({ orgId: '', to: phone, kind: 'sos', text: last.text, secret: '', by: actor.name });
+  };
+  /** A link somebody was handed. It needs no account and dies on its own. */
+  const sendShared = (res: ServerResponse, token: string, ip: string) => {
+    limitShares(ip);
+    const s = db.getState();
+    const found = sharedView(s, token, Date.now());
+    if (!found) throw new CareError('bad_code');
+    db.save({ ...s, shares: s.shares.map((x) => (x.id === found.id ? { ...x, opened: x.opened + 1 } : x)) });
+    return json(res, 200, found);
+  };
+
   const api = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
+    if (req.method === 'GET' && url.pathname === '/api/shared') return sendShared(res, (url.searchParams.get('token') ?? '').slice(0, 60), req.socket.remoteAddress ?? '');
     const side = (req.headers['x-side'] ?? url.searchParams.get('side')) as Role;
     if (!ROLES.includes(side)) throw new CareError('invalid');
     const route = `${req.method} ${url.pathname}`;
@@ -457,10 +477,11 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
       const actor = actorOf(req, side);
       limitActions(actor.id);
       if (CODE_ACTIONS.includes(String(body.type))) limitCodes(actor.id);
-      const next = applyAction(db.getState(), body as never, actor, clock());
-      db.save(next);
+      const before = db.getState();
+      db.save(applyAction(before, body as never, actor, clock()));
+      tellContacts(before, actor);
       notify();
-      return json(res, 200, viewFor(next, actor));
+      return json(res, 200, viewFor(db.getState(), actor));
     }
     throw new CareError('not_found');
   };

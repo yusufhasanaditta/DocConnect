@@ -1,8 +1,11 @@
 import { CARE_DOCTORS, CARE_HOSPITALS, DEMO_IDS, careDoctor, careHospital } from '../data/careData.ts';
 import { registerDrugs } from '../data/drugs.ts';
+import { registerTests } from '../data/labTests.ts';
 import { findIdentifiers } from './anonymize.ts';
-import { CareError, count, fail, newCode, oneOf, text, type Clock } from './careRules.ts';
-import { BOOKING_DAYS, dhakaDate, mainChamber, plusDays, queueKey, slotKey, slotTime, slotsOn } from './careSlots.ts';
+import { feeFor, reasonOf, takeSlot } from './lineRules.ts';
+import { personKey } from './person.ts';
+import { CareError, count, fail, newCode, oneOf, some, text, type Clock } from './careRules.ts';
+import { dhakaDate, inLine, mainChamber, queueKey, slotKey } from './careSlots.ts';
 import type { Actor, CareAction, CareState, CareView, DoctorStatus, Referral, ReferralStep, Visit } from './careTypes.ts';
 import { clinicPatch, isClinicAction, postOf } from './clinicEngine.ts';
 import { clinicViewFor, isOpenTo, seesVisit } from './clinicView.ts';
@@ -25,23 +28,20 @@ const bookVisit = (s: CareState, a: Extract<CareAction, { type: 'visit.book' }>,
   const doctor = careDoctor(a.doctorId) ?? fail('not_found');
   const mode = oneOf(a.mode, ['chamber', 'video'] as const);
   const chamber = s.chambers.find((x) => x.id === (a.chamberId || mainChamber(doctor.id)) && x.doctorId === doctor.id && isOpenTo(s, x)) ?? fail('not_found');
-  const fee = mode === 'video' ? doctor.videoFee ?? fail('invalid') : chamber.fee;
+  const fee = mode === 'video' ? doctor.videoFee ?? fail('invalid') : feeFor(chamber, reasonOf(a.reason));
   const person = a.personId ? s.persons.find((p) => p.id === a.personId && p.ownerId === actor.id) ?? fail('not_found') : undefined;
-  if (s.presence[doctor.id]?.status === 'leave') fail('on_leave');
-
-  const today = dhakaDate(c.now);
-  const serial = typeof a.date === 'string' && a.date >= today && a.date < plusDays(today, BOOKING_DAYS)
-    ? slotsOn(chamber, a.date).indexOf(a.time) + 1 : 0;
-  if (!serial || slotTime(a.date, a.time) <= c.now) fail('invalid');
-  if (s.visits.some((v) => holdsSlot(v) && v.doctorId === doctor.id && v.date === a.date && v.time === a.time)) fail('slot_taken');
+  if (chamber.online === false) fail('forbidden');
   if (s.visits.some((v) => isLive(v) && v.patientId === actor.id && v.date === a.date && v.time === a.time)) fail('already_booked');
-  if (chamber.limit && s.visits.filter((v) => holdsSlot(v) && v.chamberId === chamber.id && v.date === a.date).length >= chamber.limit) fail('day_full');
+  const serial = takeSlot(s, chamber, a.date, a.time, c.now);
+  const reason = reasonOf(a.reason);
+  // The lower fees are for people this doctor has already seen.
+  if (reason !== 'new' && !s.visits.some((v) => v.doctorId === doctor.id && v.patientId === actor.id && v.status === 'done')) fail('invalid');
 
   const code = a.referral;
   const referral = code ? s.referrals.find((r) => r.code === code && r.patientId === actor.id && r.toId === doctor.id) ?? fail('bad_code') : undefined;
   const visit: Visit = {
     id: c.id(), doctorId: doctor.id, patientId: actor.id, patientName: person?.name ?? actor.name, mode, date: a.date, time: a.time,
-    serial, fee, status: 'booked', referral: referral?.code, createdAt: c.now,
+    serial, fee, reason, status: 'booked', referral: referral?.code, createdAt: c.now,
     chamberId: chamber.id, orgId: chamber.orgId, personId: person && person.relation !== 'self' ? person.id : '',
   };
   return {
@@ -58,14 +58,14 @@ const callNext = (s: CareState, a: Extract<CareAction, { type: 'queue.next' }>, 
   if (chamber.doctorId !== actor.id && !(post?.orgId === chamber.orgId && post.areas.includes('desk'))) fail('forbidden');
   const { doctorId } = chamber;
   const done = s.visits.filter((v) => v.doctorId === doctorId && v.status === 'serving');
-  const queue = s.visits.filter((v) => v.chamberId === chamber.id && v.date === a.date && v.status === 'booked').sort((x, y) => x.serial - y.serial);
+  const queue = s.visits.filter((v) => v.chamberId === chamber.id && v.date === a.date && v.status === 'booked' && (!v.hold || v.id === a.visitId)).sort(inLine);
   if (!done.length && !queue.length) fail('not_found');
   const next = a.visitId ? queue.find((v) => v.id === a.visitId) ?? fail('not_found') : queue[0];
   const seen = new Set(done.map((v) => v.referral).filter(Boolean));
   return {
     visits: s.visits.map((v) => {
       if (done.includes(v)) return { ...v, status: 'done' };
-      return v === next ? { ...v, status: 'serving' } : v;
+      return v === next ? { ...v, status: 'serving', hold: false, calledAt: c.now } : v;
     }),
     referrals: s.referrals.map((r) => (seen.has(r.code) ? withStep(r, 'seen', c.now) : r)),
     presence: {
@@ -90,6 +90,22 @@ const sendMessage = (s: CareState, a: Extract<CareAction, { type: 'message.send'
 };
 
 const referralBy = (s: CareState, id: string) => s.referrals.find((r) => r.id === id) ?? fail('not_found');
+/** The person being sent, as the doctor knows them on the day. */
+const aboutOf = (s: CareState, v: Visit, now: number): Referral['about'] => {
+  const p = s.persons.find((x) => x.id === personKey(v));
+  const f = s.files.find((x) => x.patientId === v.patientId && x.name === v.patientName);
+  const born = p?.birthYear || f?.birthYear || 0;
+  return { personId: v.personId, name: v.patientName, age: born ? Number(dhakaDate(now).slice(0, 4)) - born : 0, sex: p?.sex ?? f?.sex ?? '', blood: p?.blood || f?.blood || '', allergies: p?.allergies ?? [], conditions: p?.conditions ?? '', phone: p?.phone || f?.phone || s.accounts.find((x) => x.id === v.patientId)?.phone || '' };
+};
+/** What was opened to the other doctor, and only while they have not said no. */
+const recordsOf = (s: CareState, r: Referral): Referral['records'] => {
+  if (!r.about || !r.open?.length || lastStep(r) === 'declined') return undefined;
+  const key = personKey({ patientId: r.patientId, personId: r.about.personId });
+  return {
+    rxs: r.open.includes('medicines') ? s.rxs.filter((x) => personKey(x) === key).map((x) => ({ ...x, code: '', openTo: [] })) : [],
+    labs: r.open.includes('reports') ? s.labs.filter((x) => personKey(x) === key && x.status === 'ready').map((x) => ({ ...x, told: '', log: [] })) : [],
+  };
+};
 const swap = (s: CareState, next: Referral): Partial<CareState> => ({ referrals: s.referrals.map((r) => (r.id === next.id ? next : r)) });
 
 const NEXT_ANSWER: Record<'accepted' | 'declined' | 'seen', ReferralStep[]> = {
@@ -127,9 +143,12 @@ const patchFor = (s: CareState, a: CareAction, actor: Actor, c: Clock): Partial<
       need(actor, 'doctor');
       if (!careDoctor(a.toId) || a.toId === actor.id) fail('invalid');
       const note = text(a.note, 600);
-      if (findIdentifiers(note).length) fail('identifies_patient');
+      const visit = a.visitId ? s.visits.find((v) => v.id === a.visitId && v.doctorId === actor.id) ?? fail('not_found') : undefined;
+      // With nobody attached, the note must not give the person away.
+      if (!visit && findIdentifiers(note).length) fail('identifies_patient');
+      const open = visit ? [...new Set(some(a.open ?? [], 2, (x) => oneOf(x, ['medicines', 'reports'] as const)))] : [];
       return { referrals: [{
-        id: c.id(), code: newCode('DC'), fromId: actor.id, toId: a.toId, note, reply: '', patientId: '',
+        id: c.id(), code: newCode('DC'), fromId: actor.id, toId: a.toId, note, reply: '', patientId: visit?.patientId ?? '', about: visit && aboutOf(s, visit, c.now), open, says: [],
         urgency: oneOf(a.urgency, ['ROUTINE', 'URGENT', 'EMERGENCY'] as const), steps: [{ step: 'sent', at: c.now }],
       }, ...s.referrals] };
     }
@@ -145,8 +164,24 @@ const patchFor = (s: CareState, a: CareAction, actor: Actor, c: Clock): Partial<
       if (r.toId !== actor.id) fail('forbidden');
       if (lastStep(r) !== 'seen') fail('invalid');
       const reply = text(a.text, 600);
-      if (findIdentifiers(reply).length) fail('identifies_patient');
+      if (!r.about && findIdentifiers(reply).length) fail('identifies_patient');
       return swap(s, withStep(r, 'replied', c.now, { reply }));
+    }
+    case 'referral.say': {
+      const r = referralBy(s, a.id);
+      if (r.toId !== actor.id && r.fromId !== actor.id) fail('forbidden');
+      const body = text(a.text, 1000);
+      if (!r.about && findIdentifiers(body).length) fail('identifies_patient');
+      return swap(s, { ...r, says: [...(r.says ?? []), { from: actor.id, text: body, at: c.now }].slice(-200) });
+    }
+    /** The doctor who took the patient gives them a time. */
+    case 'referral.book': {
+      const r = referralBy(s, a.id);
+      if (r.toId !== actor.id || !r.about || !r.patientId || lastStep(r) !== 'accepted') fail('forbidden');
+      const chamber = s.chambers.find((x) => x.id === a.chamberId && x.doctorId === actor.id) ?? fail('not_found');
+      const serial = takeSlot(s, chamber, a.date, a.time, c.now);
+      const visit: Visit = { id: c.id(), doctorId: actor.id, patientId: r.patientId, patientName: r.about!.name, mode: 'chamber', date: a.date, time: a.time, serial, fee: chamber.fee, status: 'booked', referral: r.code, createdAt: c.now, chamberId: chamber.id, orgId: chamber.orgId, personId: r.about!.personId };
+      return { visits: [...s.visits, visit], ...swap(s, withStep(r, 'booked', c.now, { visitId: visit.id })) };
     }
     case 'referral.claim': {
       need(actor, 'patient');
@@ -185,6 +220,7 @@ export const approvedMeds = (s: Pick<CareState, 'medFixes'>) => s.medFixes.filte
 /** Applies one action or throws a CareError. Never changes the state passed in. */
 export const applyAction = (state: CareState, action: CareAction, actor: Actor, clock: Clock): CareState => {
   registerDrugs(approvedMeds(state), true);
+  registerTests(state.labMenu);
   return { ...state, ...patchFor(state, action, actor, clock) };
 };
 
@@ -193,7 +229,7 @@ export const viewFor = (s: CareState, me: Actor, now = Date.now()): CareView => 
   const followers: Record<string, number> = {};
   for (const f of s.follows) followers[f.targetId] = (followers[f.targetId] ?? 0) + 1;
   const queues: Record<string, number[]> = {};
-  for (const v of s.visits) if (isLive(v)) (queues[queueKey(v)] ??= []).push(v.serial);
+  for (const v of [...s.visits].sort(inLine)) if (v.status === 'serving' || (v.status === 'booked' && !v.hold)) (queues[queueKey(v)] ??= []).push(v.serial);
   const atWork = seesVisit(s, me);
   return {
     ...clinicViewFor(s, me, now),
@@ -206,7 +242,7 @@ export const viewFor = (s: CareState, me: Actor, now = Date.now()): CareView => 
     // A patient sees where they were sent, not the clinical note.
     referrals: s.referrals
       .filter((r) => r.fromId === me.id || r.toId === me.id || r.patientId === me.id)
-      .map((r) => ({ ...r, note: me.role === 'patient' ? '' : r.note, reply: me.role === 'patient' ? '' : r.reply, patientId: me.role === 'patient' ? me.id : '' })),
+      .map((r) => ({ ...r, note: me.role === 'patient' ? '' : r.note, reply: me.role === 'patient' ? '' : r.reply, patientId: me.role === 'patient' ? me.id : '', says: me.role === 'patient' ? [] : r.says, records: me.id === r.toId ? recordsOf(s, r) : undefined })),
     reviews: s.reviews.map((r) => ({ ...r, patientId: r.patientId === me.id ? me.id : '', visitId: r.patientId === me.id ? r.visitId : '' })),
     alerts: s.alerts.filter((a) => a.doctorId === me.id || a.hospitalId === me.id),
     taken: s.visits.filter(holdsSlot).map((v) => slotKey(v.doctorId, v.date, v.time)),
@@ -229,6 +265,7 @@ export const adoptGuest = (s: CareState, guest: Actor, user: Actor): CareState =
     follows: s.follows.map((f) => (f.userId === guest.id ? { ...f, userId: user.id } : f)),
     rxs: named(s.rxs), labs: named(s.labs), bills: named(s.bills), orders: named(s.orders), trips: named(s.trips), files: move(s.files),
     persons: owned(s.persons.filter((p) => !(hasSelf && p.id === `self:${guest.id}`))).map((p) => (p.id === `self:${guest.id}` ? { ...p, id: `self:${user.id}` } : p)),
+    vaccines: owned(s.vaccines), questions: owned(s.questions), shares: owned(s.shares), holds: move(s.holds), tokens: move(s.tokens), stays: s.stays.map((x) => (x.patientId === guest.id ? { ...x, patientId: user.id } : x)), pastStays: s.pastStays.map((x) => (x.patientId === guest.id ? { ...x, patientId: user.id } : x)),
     doses: owned(s.doses), doseShifts: owned(s.doseShifts), sos: owned(s.sos), uploads: owned(s.uploads), papers: move(s.papers), vitalLogs: move(s.vitalLogs), accounts: s.accounts.filter((x) => x.id !== guest.id),
     links: s.links.filter((x) => !(x.fromId === guest.id && x.toId === user.id) && !(x.toId === guest.id && x.fromId === user.id)).map((x) => ({ ...x, ...(x.fromId === guest.id ? { fromId: user.id, fromName: user.name } : {}), ...(x.toId === guest.id ? { toId: user.id, toName: user.name } : {}) })), doseTimes: owned(s.doseTimes.filter((t) => !(hasTimes && t.ownerId === guest.id))),
     donors: s.donors.map((d) => (d.userId === guest.id ? { ...d, userId: user.id } : d)),

@@ -3,6 +3,7 @@ import { CareError, applyAction, approvedMeds, viewFor as viewOf } from './careE
 import { addPatient, addUpload, findByPhone, staffByName, type FoundPatient, type NewPatient } from './accounts.ts';
 import { JOBS } from '../data/plans.ts';
 import { registerDrugs } from '../data/drugs.ts';
+import { registerTests } from '../data/labTests.ts';
 import { newOrg } from './clinicEngine.ts';
 import { accountOf, findPeople } from './linkRules.ts';
 import type { Job, OrgKind } from './clinicTypes.ts';
@@ -42,8 +43,9 @@ const newId = () => crypto.randomUUID();
 /** The medicines named in what a person can see, so every screen can show them
  *  without the big list. */
 const learn = (v: CareView): CareView => {
-  registerDrugs([...v.rxs.flatMap((r) => r.items.map((i) => i.med)), ...v.stock.map((x) => x.med), ...v.stays.flatMap((x) => x.chart.map((l) => l.med))]);
+  registerDrugs([...v.rxs.flatMap((r) => r.items.map((i) => i.med)), ...v.stock.map((x) => x.med), ...v.stays.flatMap((x) => x.chart.map((l) => l.med)), ...v.pins.map((x) => x.med), ...v.rxKits.flatMap((k) => k.items.map((i) => i.med))]);
   registerDrugs(approvedMeds(v), true);
+  registerTests(v.labMenu);
   return v;
 };
 
@@ -53,7 +55,7 @@ const TICK_MS = 6_000;
 
 /** Private health records. They pass between open tabs but are never written
  *  to disk, so closing the last tab clears them. */
-const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads', 'accounts', 'sms', 'links', 'vitalLogs'] as const satisfies (keyof CareState)[];
+const PRIVATE = ['messages', 'persons', 'files', 'rxs', 'labs', 'bills', 'orders', 'trips', 'stays', 'doses', 'doseTimes', 'donors', 'bloodAsks', 'audit', 'given', 'wardNotes', 'expenses', 'doseShifts', 'papers', 'notes', 'sos', 'uploads', 'accounts', 'sms', 'links', 'vitalLogs', 'purchases', 'holds', 'pastStays', 'workers', 'closings', 'tokens', 'drafts', 'safetyPlans', 'vaccines', 'questions', 'shares', 'applies'] as const satisfies (keyof CareState)[];
 
 const readLocal = (): CareState => {
   const now = Date.now();

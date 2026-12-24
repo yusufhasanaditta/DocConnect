@@ -1,6 +1,6 @@
 import { fail, maybe, oneOf, phoneOf, some, text, type Clock } from './careRules.ts';
 import type { Actor, CareState } from './careTypes.ts';
-import { byId, logVitals, need, patientOnly, put, vitalsOf, type Do } from './clinicCore.ts';
+import { byId, logVitals, movePatient, need, patientOnly, put, vitalsOf, type Do } from './clinicCore.ts';
 import type { Account, Link, Relative, ShareItem } from './clinicTypes.ts';
 import { uidOf } from './person.ts';
 
@@ -49,8 +49,7 @@ export const LINKS: { [T in LinkAction]: Do<T> } = {
     const links = put(s.links, next);
     if (link.kind === 'family' || next.status === 'no') return { links };
     const file = byId(s.files, link.fileId);
-    const move = <T extends { patientId: string }>(list: T[]) => list.map((x) => (x.patientId === file.patientId ? { ...x, patientId: me.id } : x));
-    return [{ links, files: move(s.files), visits: move(s.visits), rxs: move(s.rxs), labs: move(s.labs), bills: move(s.bills), messages: move(s.messages), papers: move(s.papers), vitalLogs: move(s.vitalLogs) }, link.orgId, `${file.code} linked by the patient`];
+    return [{ ...movePatient(s, file.patientId, me.id), links }, link.orgId, `${file.code} linked by the patient`];
   },
   'family.ask': (s, a, me, c) => {
     patientOnly(me);

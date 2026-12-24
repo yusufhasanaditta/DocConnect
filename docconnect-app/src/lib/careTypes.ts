@@ -1,4 +1,4 @@
-import type { ClinicAction, ClinicState, ClinicView, Vitals } from './clinicTypes.ts';
+import type { ClinicAction, ClinicState, ClinicView, LabJob, Rx, Vitals, VisitReason } from './clinicTypes.ts';
 
 /** staff: anyone a clinic employs. super: runs the platform, sees no patients. */
 export type Role = 'patient' | 'doctor' | 'hospital' | 'staff' | 'super';
@@ -54,6 +54,12 @@ export interface Visit {
   /** Given a serial at the desk, after the bookable ones. */
   walkIn?: boolean;
   vitals?: Vitals;
+  reason?: VisitReason;
+  /** Moved to the front, kept aside, or sent to the back of the line. */
+  urgent?: boolean;
+  hold?: boolean;
+  skipped?: number;
+  calledAt?: number;
 }
 
 export type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
@@ -69,6 +75,14 @@ export interface Referral {
   reply: string;
   patientId: string;
   steps: { step: ReferralStep; at: number }[];
+  /** Who is being sent, when the doctor chose to say. */
+  about?: { personId: string; name: string; age: number; sex: string; blood: string; allergies: string[]; conditions: string; phone: string };
+  /** Medicines and reports the other doctor may read. */
+  open?: ('medicines' | 'reports')[];
+  says?: { from: string; text: string; at: number }[];
+  visitId?: string;
+  /** Filled in for the doctor it was sent to. */
+  records?: { rxs: Rx[]; labs: LabJob[] };
 }
 
 export interface Message { id: string; patientId: string; patientName: string; doctorId: string; from: 'patient' | 'doctor'; text: string; at: number }
@@ -103,14 +117,16 @@ export interface CareView extends Omit<CareState, 'follows' | 'seededOn' | keyof
 
 export type CareAction =
   | ClinicAction
-  | { type: 'visit.book'; doctorId: string; date: string; time: string; mode: VisitMode; referral?: string; chamberId?: string; personId?: string }
+  | { type: 'visit.book'; doctorId: string; date: string; time: string; mode: VisitMode; referral?: string; chamberId?: string; personId?: string; reason?: VisitReason }
   | { type: 'visit.cancel'; id: string }
   | { type: 'review.add'; visitId: string; stars: number; text: string }
   | { type: 'follow.toggle'; targetId: string }
   | { type: 'message.send'; doctorId: string; patientId: string; text: string }
   | { type: 'presence.set'; status: DoctorStatus; delay: number; video: boolean }
   | { type: 'queue.next'; date: string; chamberId?: string; visitId?: string }
-  | { type: 'referral.send'; toId: string; urgency: Urgency; note: string }
+  | { type: 'referral.send'; toId: string; urgency: Urgency; note: string; visitId?: string; open?: ('medicines' | 'reports')[] }
+  | { type: 'referral.say'; id: string; text: string }
+  | { type: 'referral.book'; id: string; chamberId: string; date: string; time: string }
   | { type: 'referral.answer'; id: string; step: 'accepted' | 'declined' | 'seen' }
   | { type: 'referral.reply'; id: string; text: string }
   | { type: 'referral.claim'; code: string }
@@ -121,4 +137,4 @@ export type CareAction =
 export type CareErrorCode =
   | 'forbidden' | 'invalid' | 'not_found' | 'slot_taken' | 'on_leave' | 'already_booked' | 'bad_code' | 'identifies_patient'
   | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used'
-  | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle' | 'name_used' | 'too_big' | 'no_dose' | 'main_only' | 'must_change' | 'sms_off' | 'wait' | 'bad_otp' | 'same_password';
+  | 'unpaid' | 'room_busy' | 'bed_busy' | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle' | 'name_used' | 'too_big' | 'no_dose' | 'main_only' | 'must_change' | 'sms_off' | 'wait' | 'bad_otp' | 'same_password';

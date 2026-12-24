@@ -21,7 +21,10 @@ export const LAB_TESTS: LabTest[] = [
   { id: 'cxr', name: ['Chest X-ray', 'বুকের এক্স-রে'], sample: ['Done on site', 'এখানেই হয়'], price: 600, hours: 2, fields: [f('Finding', '')] },
   { id: 'usg', name: ['Ultrasound, whole abdomen', 'পেটের আলট্রাসাউন্ড'], sample: ['Done on site', 'এখানেই হয়'], price: 1500, hours: 2, fields: [f('Finding', '')] },
 ];
-export const labTest = (id: string) => LAB_TESTS.find((x) => x.id === id);
+/** Tests only one lab offers, added while the app runs. */
+let extra = new Map<string, LabTest>();
+export const registerTests = (list: LabTest[]) => { extra = new Map(list.filter((x) => x.id.startsWith('t-')).map((x) => [x.id, x])); };
+export const labTest = (id: string) => LAB_TESTS.find((x) => x.id === id) ?? extra.get(id);
 
 export type Flag = 'low' | 'high' | 'ok' | 'none';
 export const flagOf = (field: LabField, value: string): Flag => {

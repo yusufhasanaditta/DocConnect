@@ -159,8 +159,11 @@ test('beds, ambulance and medicine delivery', async () => {
   const [admin, driver, patient] = [await demo('hospital'), await demo('staff', 'kabir'), await demo('patient')];
   const before = (await admin.view()).beds.greenlife.icuFree;
   const file = (await admin.view()).files[2];
-  await admin.ok({ type: 'stay.admit', wardId: 'seed-d1', bed: 5, fileId: file.id, reason: 'Observation' });
-  await admin.refused({ type: 'stay.admit', wardId: 'seed-d1', bed: 5, fileId: (await admin.view()).files[3].id, reason: '' }, 409);
+  const kept = { type: 'bed.hold', wardId: 'seed-d1', bed: 5, doctorId: 'farhana', days: 1, reason: 'Observation' };
+  const hold = (await admin.ok({ ...kept, fileId: file.id })).holds.find((h) => h.fileId === file.id)!;
+  await admin.refused({ ...kept, fileId: (await admin.view()).files[3].id }, 409);
+  await admin.ok({ type: 'bill.pay', id: hold.billId, amount: 12000 });
+  await admin.ok({ type: 'stay.admit', holdId: hold.id });
   assert.equal((await patient.view()).beds.greenlife.icuFree, before - 1);
 
   const trip = (await patient.ok({ type: 'trip.ask', orgId: 'greenlife', kind: 'ac', pickup: 'Road 2', lat: 23.74, lng: 90.37, phone: '01700000066', to: { name: 'Nodi General Hospital', lat: 23.7527, lng: 90.3816 } })).trips[0];
