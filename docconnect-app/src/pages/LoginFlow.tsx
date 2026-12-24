@@ -1,4 +1,4 @@
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import Identify from './auth/Identify';
 import EnterPassword from './auth/EnterPassword';
@@ -50,6 +50,7 @@ const LoginFlow = () => {
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="forgot-password/verify" element={<ForgotPasswordVerify />} />
             <Route path="forgot-password/new" element={<ForgotPasswordNew />} />
+            <Route path="*" element={<Navigate to="/auth/identify" replace />} />
           </Routes>
         </div>
 
