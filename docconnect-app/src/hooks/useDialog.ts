@@ -52,7 +52,8 @@ export const useDialog = <T extends HTMLElement>(onClose: () => void) => {
     return () => {
       document.removeEventListener('keydown', onKey);
       open.splice(open.indexOf(id), 1);
-      if (opener?.isConnected) opener.focus();
+      // The page behind must stay where the reader left it.
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [opener]);
 

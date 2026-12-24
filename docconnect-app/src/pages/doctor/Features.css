@@ -318,28 +318,6 @@
 .sheet-backdrop.is-closing .sheet { animation: sheetDown 0.18s var(--ease-out) both; }
 @keyframes sheetDown { from { transform: none; } to { transform: translateY(100%); } }
 
-/* One marker slides to the open tab. */
-.tabbar::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: calc(10% - 12px);
-  width: 24px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--primary-color);
-  opacity: 0;
-  transform: translateX(var(--tab-x, 0));
-  transition: transform 0.28s var(--ease-out), opacity 0.15s ease;
-}
-.tabbar:has(> .tab.active)::before { opacity: 1; }
-.tabbar:has(> .tab:nth-child(2).active) { --tab-x: 20vw; }
-.tabbar:has(> .tab:nth-child(3).active) { --tab-x: 40vw; }
-.tabbar:has(> .tab:nth-child(4).active) { --tab-x: 60vw; }
-.tabbar:has(> .tab:nth-child(5).active) { --tab-x: 80vw; }
-
-.tab-icon { transition: transform 0.16s var(--ease-out); }
-.tab:active .tab-icon { transform: scale(0.9); }
 .icon-btn, .settings-row, .btn-outline-gray, .mode-card, .delay-btn, .day-btn, .story { transition: transform 0.16s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease; }
 .icon-btn:active { transform: scale(0.92); }
 :is(.settings-row, .btn-outline-gray, .mode-card, .delay-btn, .day-btn, .story):active { transform: scale(0.98); }

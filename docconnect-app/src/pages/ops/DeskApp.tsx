@@ -33,7 +33,7 @@ const DeskShell = () => {
           account={<RolePick />}
         />
       )}
-      tabBar={<DeskTabBar pages={pages} />}
+      tabBar={(openSearch) => <DeskTabBar groups={nav} onSearch={openSearch} />}
       inbox={null}
     >
       <OpsRoutes />

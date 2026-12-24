@@ -1,7 +1,7 @@
 /* Keeps the app opening on a weak signal. Only the program itself
    and the public place lists are kept: answers from /api are personal and are
    never stored here. */
-const CACHE = 'docconnect-v1';
+const CACHE = 'docconnect-v2';
 const SHELL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', (e) => {
@@ -15,8 +15,14 @@ const keep = async (request, response) => {
   if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
   return response;
 };
-/** Files with a hash in their name never change. */
-const cacheFirst = async (request) => (await caches.match(request)) ?? keep(request, await fetch(request));
+/** Files with a hash in their name never change. A host that answers a missing
+ *  one with the page itself must not have that page kept as the file. */
+const cacheFirst = async (request) => {
+  const kept = await caches.match(request);
+  if (kept) return kept;
+  const fresh = await fetch(request);
+  return (fresh.headers.get('content-type') ?? '').includes('text/html') ? new Response('', { status: 404 }) : keep(request, fresh);
+};
 /** Shows the kept copy at once and fetches a newer one for next time. */
 const refresh = async (request) => {
   const kept = await caches.match(request);

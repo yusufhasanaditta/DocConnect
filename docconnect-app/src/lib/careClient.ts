@@ -169,7 +169,7 @@ const call = async (side: Role, method: 'GET' | 'POST', path: string, body?: obj
   // A static host answers every path with a page; that is not our API.
   if (!res.headers.get('content-type')?.includes('application/json')) throw new CareError('offline');
   const data = (await res.json()) as { error?: CareErrorCode };
-  if (!res.ok) throw new CareError(data.error ?? 'offline');
+  if (!res.ok || data.error) throw new CareError(data.error ?? 'offline');
   return data;
 };
 

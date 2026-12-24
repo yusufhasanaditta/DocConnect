@@ -66,7 +66,7 @@ const CareShell = () => {
           account={<div className="side-prefs"><LangToggle /><ThemeToggle /></div>}
         />
       )}
-      tabBar={<CareTabBar />}
+      tabBar={(openSearch) => <CareTabBar groups={nav} onSearch={openSearch} />}
       inbox={null}
     >
       <Routes>

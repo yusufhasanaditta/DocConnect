@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Heart, Send, Smile, X } from 'lucide-react';
 import { Avatar, Verified } from './Primitives';
 import type { Comment } from '../../data/feedData';
 import { useLocation } from 'react-router-dom';
 import { useHospital, useMe } from '../../context/selectors';
+import { useDialog } from '../../hooks/useDialog';
+import { useSheetDrag } from '../../hooks/useSheetDrag';
 import { usePostTalk } from '../../hooks/usePostTalk';
 import { DOCTORS } from '../../data/doctorData';
 
@@ -99,11 +102,8 @@ const CommentSheet = ({ post, onClose }: CommentSheetProps) => {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialog = useDialog<HTMLElement>(onClose);
+  const drag = useSheetDrag(dialog, onClose);
 
   /** Track the token after a trailing "@" so suggestions can be offered. */
   const onDraftChange = (value: string) => {
@@ -161,16 +161,19 @@ const CommentSheet = ({ post, onClose }: CommentSheetProps) => {
     setMentionQuery(null);
   };
 
-  return (
+  // On the body, not in the post: a card that moves or clips would trap it.
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
       <section
+        ref={dialog}
+        tabIndex={-1}
         className="sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Comments"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="sheet-head">
+        <header className="sheet-head" {...drag}>
           <span className="sheet-grip" aria-hidden="true" />
           <h2 className="sheet-title">{total} {total === 1 ? 'comment' : 'comments'}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close comments">
@@ -231,6 +234,7 @@ const CommentSheet = ({ post, onClose }: CommentSheetProps) => {
           <div className="sheet-input-wrap">
             <input
               ref={inputRef}
+              autoFocus
               className="sheet-input"
               placeholder={replyTo ? `Reply to ${replyTo.name}...` : 'Write a comment...  use @ to mention'}
               value={draft}
@@ -252,7 +256,8 @@ const CommentSheet = ({ post, onClose }: CommentSheetProps) => {
           </button>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 };
 

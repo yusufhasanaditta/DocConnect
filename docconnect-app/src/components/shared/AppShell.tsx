@@ -16,7 +16,7 @@ interface AppShellProps {
   /** Screens with their own bar at the bottom edge, where tabs would double up. */
   ownBottomBar: RegExp[];
   sidebar: (openSearch: () => void) => ReactNode;
-  tabBar: ReactNode;
+  tabBar: (openSearch: () => void) => ReactNode;
   /** The conversation list, shown beside the open chat on a desktop. */
   inbox: ReactNode;
   children: ReactNode;
@@ -68,7 +68,7 @@ const AppShell = ({ className = '', nav, commands, ownBottomBar, sidebar, tabBar
           {children}
         </main>
       )}
-      {!hasSidebar && !ownBottomBar.some((r) => r.test(path)) && tabBar}
+      {!hasSidebar && !ownBottomBar.some((r) => r.test(path)) && tabBar(() => setSearching(true))}
       {searching && <CommandPalette commands={commands} onClose={() => setSearching(false)} />}
     </div>
   );

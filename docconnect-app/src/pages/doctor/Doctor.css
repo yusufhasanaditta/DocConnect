@@ -598,34 +598,6 @@
 .application-date { font-size: 11.5px; color: var(--text-light); }
 
 /* Tab bar ----------------------------------------------------------------- */
-.tabbar {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  height: calc(var(--tabbar-h) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
-  background: var(--bg-card);
-  border-top: 1px solid var(--border-color);
-  position: relative;
-}
-
-.tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 100%;
-  color: var(--text-light);
-  font-size: 10px;
-  font-weight: 600;
-  transition: color 0.2s ease;
-}
-
-.tab.active { color: var(--primary-text); }
-.tab-icon { position: relative; display: flex; }
-
 .tab-badge {
   position: absolute;
   top: -5px;
@@ -643,23 +615,6 @@
   justify-content: center;
   border: 2px solid var(--bg-card);
 }
-
-.tab-compose {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--primary-color);
-  color: var(--on-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: center;
-  margin-top: -18px;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary-color) 35%, transparent);
-  transition: transform 0.18s ease;
-}
-
-.tab-compose:active { transform: scale(0.93); }
 
 /* Sticky bottom actions on detail screens --------------------------------- */
 .sticky-actions {

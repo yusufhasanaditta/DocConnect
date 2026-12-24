@@ -1,18 +1,20 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import NotFound from './pages/NotFound';
 import RouteSkeleton from './components/shared/RouteSkeleton';
+import ErrorBoundary from './components/shared/ErrorBoundary';
+import { lazyPage } from './lib/lazyPage';
 
-const LoginFlow = lazy(() => import('./pages/LoginFlow'));
-const CareApp = lazy(() => import('./pages/care/CareApp'));
-const DoctorApp = lazy(() => import('./pages/doctor/DoctorApp'));
-const HospitalApp = lazy(() => import('./pages/hospital/HospitalApp'));
-const DeskApp = lazy(() => import('./pages/ops/DeskApp'));
-const NearbyApp = lazy(() => import('./pages/nearby/NearbyApp'));
-const DriveApp = lazy(() => import('./pages/drive/DriveApp'));
-const Verify = lazy(() => import('./pages/Verify'));
-const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
+const LoginFlow = lazyPage(() => import('./pages/LoginFlow'));
+const CareApp = lazyPage(() => import('./pages/care/CareApp'));
+const DoctorApp = lazyPage(() => import('./pages/doctor/DoctorApp'));
+const HospitalApp = lazyPage(() => import('./pages/hospital/HospitalApp'));
+const DeskApp = lazyPage(() => import('./pages/ops/DeskApp'));
+const NearbyApp = lazyPage(() => import('./pages/nearby/NearbyApp'));
+const DriveApp = lazyPage(() => import('./pages/drive/DriveApp'));
+const Verify = lazyPage(() => import('./pages/Verify'));
+const AdminApp = lazyPage(() => import('./pages/admin/AdminApp'));
 
 /** Everything uses the whole window. Only a scanned verification page and a
  *  missing page stay a card, because they hold a single short answer. */
@@ -27,6 +29,7 @@ function App() {
 
   return (
     <div className={rootClass(pathname)}>
+      <ErrorBoundary place={pathname}>
       <Suspense fallback={<RouteSkeleton />}>
         <Routes>
           <Route path="/" element={<Welcome />} />
@@ -42,6 +45,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

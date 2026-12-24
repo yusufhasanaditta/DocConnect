@@ -1,26 +1,22 @@
-import { CalendarCheck, HeartPulse, House, Siren, UserRound } from 'lucide-react';
+import { CalendarCheck, HeartPulse, House, Siren } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import FloatTabs from '../shared/FloatTabs';
+import type { NavGroup } from '../shared/Sidebar';
 import { useLang } from '../../hooks/usePrefs';
 
-/** Help in an emergency is the raised middle button, always one tap away. */
-const CareTabBar = () => {
+/** Help in an emergency is the middle button, always one tap away. */
+const CareTabBar = ({ groups, onSearch }: { groups: NavGroup[]; onSearch: () => void }) => {
   const { t } = useLang();
-  const tab = (to: string, label: string, Icon: typeof House, end = false) => (
-    <NavLink to={to} end={end} className="tab">
-      <span className="tab-icon"><Icon size={22} aria-hidden="true" /></span>
-      <span className="tab-label">{label}</span>
-    </NavLink>
-  );
   return (
-    <nav className="tabbar care-tabs" aria-label={t('Main', 'প্রধান')}>
-      {tab('/care', t('Home', 'হোম'), House, true)}
-      {tab('/care/health', t('Health', 'স্বাস্থ্য'), HeartPulse)}
-      <NavLink to="/care/emergency" className="sos-tab">
-        <Siren size={24} aria-hidden="true" /><span className="sr-only">{t('Emergency', 'জরুরি')}</span>
-      </NavLink>
-      {tab('/care/visits', t('Visits', 'ভিজিট'), CalendarCheck)}
-      {tab('/care/me', t('Account', 'অ্যাকাউন্ট'), UserRound)}
-    </nav>
+    <FloatTabs
+      groups={groups} onSearch={onSearch}
+      tabs={[
+        { to: '/care', label: t('Home', 'হোম'), Icon: House, end: true },
+        { to: '/care/health', label: t('Health', 'স্বাস্থ্য'), Icon: HeartPulse },
+        { to: '/care/visits', label: t('Visits', 'ভিজিট'), Icon: CalendarCheck },
+      ]}
+      center={<NavLink to="/care/emergency" className="is-sos" aria-label={t('Emergency', 'জরুরি')}><Siren size={25} aria-hidden="true" /></NavLink>}
+    />
   );
 };
 

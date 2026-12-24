@@ -37,7 +37,7 @@ const openSlot = (n: number, day = 0) => {
 
 test('nothing is visible without signing in', async () => {
   const c = client('patient');
-  assert.equal((await c.get()).status, 401);
+  assert.deepEqual((await c.get()).body, { error: 'signed_out' });
   assert.equal((await c.post('act', openSlot(0))).status, 401);
 });
 
@@ -51,7 +51,7 @@ test('sign up, wrong password, sign in', async () => {
   assert.equal((await c.post('login', { phone, password })).status, 200);
   assert.equal((await c.view()).me.name, 'Test Person');
   await c.post('logout');
-  assert.equal((await c.get()).status, 401);
+  assert.deepEqual((await c.get()).body, { error: 'signed_out' });
 });
 
 test('two people racing for one slot: one gets it', async () => {

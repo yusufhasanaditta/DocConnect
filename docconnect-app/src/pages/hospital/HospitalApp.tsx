@@ -91,7 +91,7 @@ const HospitalApp = () => (
     commands={COMMANDS}
     ownBottomBar={OWN_BOTTOM_BAR}
     sidebar={(openSearch) => <HospitalSidebar onSearch={openSearch} />}
-    tabBar={<HospitalTabBar />}
+    tabBar={(openSearch) => <HospitalTabBar onSearch={openSearch} />}
     inbox={<Messages />}
   >
     <Routes>

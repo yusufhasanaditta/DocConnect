@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
+import { useSheetDrag } from '../../hooks/useSheetDrag';
 
 interface SheetProps {
   title: string;
@@ -17,6 +18,7 @@ const Sheet = ({ title, onClose, children, footer }: SheetProps) => {
   const ref = useDialog<HTMLElement>(onClose);
   const [isClosing, setIsClosing] = useState(false);
   const dismiss = () => setIsClosing(true);
+  const drag = useSheetDrag(ref, onClose);
 
   return createPortal(
     <div className={`sheet-backdrop${isClosing ? ' is-closing' : ''}`} onClick={dismiss} role="presentation">
@@ -30,7 +32,7 @@ const Sheet = ({ title, onClose, children, footer }: SheetProps) => {
         onClick={(e) => e.stopPropagation()}
         onAnimationEnd={(e) => { if (isClosing && e.target === e.currentTarget) onClose(); }}
       >
-        <header className="sheet-head">
+        <header className="sheet-head" {...drag}>
           <span className="sheet-grip" aria-hidden="true" />
           <h2 className="sheet-title">{title}</h2>
           <button type="button" className="icon-btn" onClick={dismiss} aria-label={`Close ${title}`}>

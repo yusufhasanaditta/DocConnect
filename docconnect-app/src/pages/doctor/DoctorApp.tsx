@@ -92,7 +92,7 @@ const DoctorApp = () => (
     commands={COMMANDS}
     ownBottomBar={OWN_BOTTOM_BAR}
     sidebar={(openSearch) => <DoctorSidebar onSearch={openSearch} />}
-    tabBar={<TabBar />}
+    tabBar={(openSearch) => <TabBar onSearch={openSearch} />}
     inbox={<Messages />}
   >
     <Routes>

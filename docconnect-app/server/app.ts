@@ -204,6 +204,8 @@ export const createApp = (db: Db, { demo, dist, secureCookies }: Options) => {
     const route = `${req.method} ${url.pathname}`;
     const ip = req.socket.remoteAddress ?? '';
 
+    // A first visit is not a failure, so it is not answered like one.
+    if (route === 'GET /api/view' && !tokenOf(req, side)) return json(res, 200, { error: 'signed_out' });
     if (route === 'GET /api/view') return json(res, 200, viewFor(db.getState(), actorOf(req, side)));
     if (route === 'GET /api/file') return sendFile(res, actorOf(req, side), url.searchParams.get('id') ?? '');
     if (route === 'GET /api/events') {

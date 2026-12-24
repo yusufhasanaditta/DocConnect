@@ -1,35 +1,24 @@
-import { Briefcase, Building2, LayoutDashboard, MessageCircle, Users } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Briefcase, Building2, CircleHelp, LayoutDashboard, MessageCircle, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useInbox } from '../../context/selectors';
+import FloatTabs from '../shared/FloatTabs';
+import { HOSPITAL_NAV } from './hospitalNav';
 
-/** Five flat destinations. Unlike the doctor app there is no raised compose
- *  button: a hospital posts jobs far more often than it posts updates, and
- *  that action lives on the Jobs screen where the context is. */
-const TABS = [
-  { to: '/hospital', label: 'Dashboard', Icon: LayoutDashboard, end: true },
-  { to: '/hospital/jobs', label: 'Jobs', Icon: Briefcase, end: false },
-  { to: '/hospital/doctors', label: 'Doctors', Icon: Users, end: false },
-  { to: '/hospital/messages', label: 'Messages', Icon: MessageCircle, end: false },
-  { to: '/hospital/profile', label: 'Profile', Icon: Building2, end: false },
-];
+/** The sidebar keeps these under the account; a phone lists them with the rest. */
+const GROUPS = [...HOSPITAL_NAV, { label: 'You', items: [{ to: '/hospital/profile', label: 'Hospital profile', Icon: Building2 }, { to: '/hospital/help', label: 'Help', Icon: CircleHelp }] }];
 
-const HospitalTabBar = () => {
+const HospitalTabBar = ({ onSearch }: { onSearch: () => void }) => {
   const { unreadConversations } = useInbox('hospital');
   return (
-    <nav className="tabbar tabbar--flat" aria-label="Primary">
-      {TABS.map(({ to, label, Icon, end }) => {
-        const badge = to === '/hospital/messages' ? unreadConversations : 0;
-        return (
-          <NavLink key={to} to={to} end={end} className="tab" aria-label={badge ? `${label}, ${badge} unread` : label}>
-            <span className="tab-icon">
-              <Icon size={21} strokeWidth={2} aria-hidden="true" />
-              {badge ? <span className="tab-badge">{badge}</span> : null}
-            </span>
-            <span className="tab-label">{label}</span>
-          </NavLink>
-        );
-      })}
-    </nav>
+    <FloatTabs
+      groups={GROUPS} onSearch={onSearch}
+      tabs={[
+        { to: '/hospital', label: 'Dashboard', Icon: LayoutDashboard, end: true },
+        { to: '/hospital/jobs', label: 'Jobs', Icon: Briefcase },
+        { to: '/hospital/messages', label: 'Messages', Icon: MessageCircle, badge: unreadConversations },
+      ]}
+      center={<Link to="/hospital/posts/new" className="is-make" aria-label="Create a post"><Plus size={26} strokeWidth={2.5} aria-hidden="true" /></Link>}
+    />
   );
 };
 

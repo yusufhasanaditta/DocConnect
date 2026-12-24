@@ -75,14 +75,14 @@ const Story = () => {
   ];
 
   return (
-    <section ref={box} className={`story${can3d ? ' is-long' : ''}`} style={{ '--beats': BEATS } as React.CSSProperties}>
-      <div className="story-stage">
-        <div className={`story-map${beat ? ' is-near' : ''}`}>{can3d && country ? <Suspense fallback={map}><CountryScene active={visible} country={country} progress={progress} /></Suspense> : map}</div>
-        <div className="land-in story-words">
+    <section ref={box} className={`tale${can3d ? ' is-long' : ''}`} style={{ '--beats': BEATS } as React.CSSProperties}>
+      <div className="tale-stage">
+        <div className={`tale-map${beat ? ' is-near' : ''}`}>{can3d && country ? <Suspense fallback={map}><CountryScene active={visible} country={country} progress={progress} /></Suspense> : map}</div>
+        <div className="land-in tale-words">
           {beats.map((content, i) => <div key={i} className={`beat${i === beat ? ' is-on' : i < beat ? ' is-past' : ''}`} inert={can3d && i !== beat}>{content}</div>)}
         </div>
         {can3d ? (
-          <div className="story-foot">
+          <div className="tale-foot">
             <span className={beat ? 'is-gone' : ''}><ArrowDown size={17} aria-hidden="true" /> {t('Scroll to fly in', 'কাছে যেতে স্ক্রল করুন')}</span>
             <ol aria-hidden="true">{beats.map((_, i) => <li key={i} className={i <= beat ? 'is-on' : ''} />)}</ol>
           </div>
