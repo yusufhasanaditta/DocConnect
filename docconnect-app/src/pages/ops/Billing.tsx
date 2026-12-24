@@ -7,10 +7,11 @@ import PayFields from '../../components/ops/PayFields';
 import BillSheet from '../../components/ops/BillSheet';
 import { Chip } from '../../components/care/CareBits';
 import { careDoctor } from '../../data/careData';
-import { labTest } from '../../data/labTests';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { dhakaDate } from '../../lib/careSlots';
+import { dueOf } from '../../lib/bedRules';
+import { testOf } from '../../lib/labRules';
 import { PAY, kept } from '../../lib/clinicText';
 import type { Bill, PatientFile, PayBy } from '../../lib/clinicTypes';
 import { downloadText, toCsv } from '../../lib/download';
@@ -60,7 +61,7 @@ const Billing = () => {
               {fee.map((l) => <div key={l.label} className="line-edit"><span>{l.label}</span><b>{money(l.amount)}</b><button type="button" className="icon-btn" aria-label={t('Remove', 'বাদ দিন')} onClick={() => setDropFee(true)}><Trash2 size={17} /></button></div>)}
               {extra.map((l, i) => <div key={`${l.label}${i}`} className="line-edit"><span>{l.label}</span><b>{money(l.amount)}</b><button type="button" className="icon-btn" aria-label={t(`Remove ${l.label}`, `${l.label} বাদ দিন`)} onClick={() => setExtra(extra.filter((_, k) => k !== i))}><Trash2 size={17} /></button></div>)}
               <div className="pick-grid">
-                {tests.map((l) => <button key={l.id} type="button" className="pick" onClick={() => add(`${labTest(l.testId)!.name[0]}, ${l.code}`, labTest(l.testId)!.price)}><Plus size={15} aria-hidden="true" /> {p(labTest(l.testId)!.name)}</button>)}
+                {tests.map((l) => <button key={l.id} type="button" className="pick" onClick={() => add(`${testOf(l).name[0]}, ${l.code}`, testOf(l).price)}><Plus size={15} aria-hidden="true" /> {p(testOf(l).name)}</button>)}
                 {org.services.map((s) => <button key={s.id} type="button" className="pick" onClick={() => add(s.name, s.price)}><Plus size={15} aria-hidden="true" /> {s.name}</button>)}
               </div>
               <label className="c-field"><span>{t('Discount', 'ছাড়')} (৳)</span><input className="form-input" type="number" inputMode="numeric" min={0} max={sum} value={discount || ''} onChange={(e) => setDiscount(Number(e.target.value))} /></label>
@@ -75,7 +76,7 @@ const Billing = () => {
         <section className="c-form">
           <div className="kpis">{(Object.keys(PAY) as PayBy[]).map((x) => <div key={x} className="kpi"><span>{p(PAY[x])}</span><b>{money(todays.filter((b) => b.by === x).reduce((s, b) => s + kept(b), 0))}</b></div>)}</div>
           <ul className="ops-list">
-            {bills.slice(0, 40).map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{b.lines.map((l) => l.label).join(', ')}</small></div>{b.total > b.paid ? <Chip tone="busy" label={`${t('Due', 'বাকি')} ${money(b.total - b.paid)}`} /> : b.refunded ? <Chip tone="off" label={t('Refund', 'ফেরত')} /> : null}<span className="sum">{money(b.total)}</span><button type="button" className="icon-btn" aria-label={t(`Open bill ${b.no}`, `বিল ${n(b.no)} খুলুন`)} onClick={() => setSlip(b.id)}><Printer size={18} /></button></li>)}
+            {bills.slice(0, 40).map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{b.lines.map((l) => l.label).join(', ')}</small></div>{dueOf(b) ? <Chip tone="busy" label={`${t('Due', 'বাকি')} ${money(dueOf(b))}`} /> : b.refunded ? <Chip tone="off" label={t('Refund', 'ফেরত')} /> : null}<span className="sum">{money(b.total)}</span><button type="button" className="icon-btn" aria-label={t(`Open bill ${b.no}`, `বিল ${n(b.no)} খুলুন`)} onClick={() => setSlip(b.id)}><Printer size={18} /></button></li>)}
           </ul>
         </section>
       </div>

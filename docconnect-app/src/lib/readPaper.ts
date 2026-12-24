@@ -32,6 +32,17 @@ const isClose = (a: string, b: string) => {
   }
   return row[b.length] <= allowed;
 };
+/** How alike two words look, 0 to 1. */
+export const likeness = (a: string, b: string) => {
+  if (!a || !b) return 0;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + Number(a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return 1 - row[b.length] / Math.max(a.length, b.length);
+};
 const drugIn = (line: string): Drug | undefined => {
   const list = words(line).split(' ').filter((w) => w.length > 3);
   const named = (d: Drug) => [words(d.brand).split(' ')[0], words(d.generic).split(' ')[0]].filter((w) => w.length > 3);

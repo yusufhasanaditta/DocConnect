@@ -11,6 +11,7 @@ import { Chip } from '../care/CareBits';
 import Sheet from '../doctor/Sheet';
 import DrugSearch from '../practice/DrugSearch';
 import MedicineBook from '../practice/MedicineBook';
+import ScanButton from './ScanButton';
 
 type Tab = 'have' | 'low' | 'expiry' | 'list' | 'book';
 
@@ -24,17 +25,18 @@ const StockPanel = () => {
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [drug, setDrug] = useState<Drug>();
+  const [barcode, setBarcode] = useState('');
   const [taking, setTaking] = useState<Stock>();
   const { low, expiring } = stockAlerts(view.stock, today);
   const have = view.stock.filter((x) => x.qty > 0);
   const matches = (id: string, more = '') => `${drugOf(id)!.brand} ${drugOf(id)!.generic} ${more}`.toLowerCase().includes(query.trim().toLowerCase());
   const rows = (tab === 'expiry' ? expiring : have).filter((x) => matches(x.drugId, x.batch)).sort((a, b) => a.expiry.localeCompare(b.expiry));
   const left = (id: string) => have.filter((x) => x.drugId === id && x.expiry > today).reduce((s, x) => s + x.qty, 0);
-  const begin = (d?: Drug) => { setDrug(d); setAdding(true); };
+  const begin = (d?: Drug) => { setBarcode(view.stock.find((x) => x.drugId === d?.id && x.barcode)?.barcode ?? ''); setDrug(d); setAdding(true); };
   const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (drug && await act({ type: 'stock.add', drugId: drug.id, batch: f.batch, expiry: f.expiry, qty: Number(f.qty), price: Number(f.price), cost: Number(f.cost || 0) })) { setAdding(false); setDrug(undefined); }
+    if (drug && await act({ type: 'stock.add', drugId: drug.id, batch: f.batch, expiry: f.expiry, qty: Number(f.qty), price: Number(f.price), cost: Number(f.cost || 0), barcode: f.barcode, low: Number(f.low || 0), supplier: f.supplier, phone: f.phone || undefined, paid: f.supplier && f.paid !== '' ? Number(f.paid) : undefined })) { setAdding(false); setDrug(undefined); }
   };
   const takeOut = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -73,7 +75,13 @@ const StockPanel = () => {
               <label className="c-field"><span>{t('How many', 'কয়টি')}</span><input className="form-input" type="number" inputMode="numeric" name="qty" required min={1} max={1000000} /></label>
               <label className="c-field"><span>{t('Bought for, each', 'কেনা দাম')} (৳)</span><input className="form-input" type="number" inputMode="decimal" name="cost" min={0} step={0.01} /></label>
               <label className="c-field"><span>{t('Sold for, each', 'বিক্রির দাম')} (৳)</span><input key={drug?.id} className="form-input" type="number" inputMode="decimal" name="price" required min={0.01} step={0.01} defaultValue={drug?.price || ''} /></label>
+              <label className="c-field"><span>{t('Warn when this many are left', 'কয়টি থাকলে জানাবে')}</span><input className="form-input" type="number" inputMode="numeric" name="low" min={0} max={100000} /></label>
             </div>
+            <div className="field-scan"><label className="c-field"><span>{t('Barcode on the box', 'বাক্সের বারকোড')}</span><input className="form-input" name="barcode" maxLength={60} autoComplete="off" value={barcode} onChange={(e) => setBarcode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} /></label><ScanButton onRead={setBarcode} /></div>
+            <fieldset className="c-form"><legend>{t('Bought from', 'যার কাছ থেকে কেনা')}</legend>
+              <label className="c-field"><span>{t('Supplier', 'সরবরাহকারী')}</span><input className="form-input" name="supplier" maxLength={80} list="suppliers" autoComplete="off" /></label><datalist id="suppliers">{[...new Set(view.purchases.map((x) => x.supplier))].map((x) => <option key={x} value={x} />)}</datalist>
+              <div className="two-col"><label className="c-field"><span>{t('Their phone', 'তাদের ফোন')}</span><input className="form-input" type="tel" inputMode="tel" name="phone" maxLength={14} /></label><label className="c-field"><span>{t('Paid now, empty for all', 'এখন দিলেন, খালি মানে সব')} (৳)</span><input className="form-input" type="number" inputMode="decimal" name="paid" min={0} step={0.01} /></label></div>
+            </fieldset>
           </form>
         </Sheet>
       ) : null}

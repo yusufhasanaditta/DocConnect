@@ -1,4 +1,4 @@
-import { drugOf } from '../data/drugs.ts';
+import { drugOf, type Drug } from '../data/drugs.ts';
 import { amount, count, dateOf, fail, maybe, oneOf, phoneOf, some, text } from './careRules.ts';
 import { dhakaDate } from './careSlots.ts';
 import type { CareState } from './careTypes.ts';
@@ -12,8 +12,7 @@ type Shop = NonNullable<Rx['shop']>;
 const PAY = ['cash', 'bkash', 'card'] as const;
 
 /** A swap has to be the same medicine under another name. */
-const sameMedicine = (from: string, to: string, rx: Rx) => {
-  const [a, b] = [itemDrug(rx.items.find((i) => i.drugId === from) ?? { drugId: from }), drugOf(to)];
+export const isSameMedicine = (a?: Drug, b?: Drug) => {
   const plain = (x: string) => x.toLowerCase().replace(/\s+/g, '');
   return Boolean(a && b && plain(a.generic) === plain(b.generic) && plain(a.strength) === plain(b.strength) && a.form === b.form);
 };
@@ -56,7 +55,7 @@ export const SHOP: { [T in ShopAction]: Do<T> } = {
       const from = l.for ?? l.drugId;
       if (!rx.items.some((i) => i.drugId === from)) continue;
       if (l.drugId !== from) {
-        if (!sameMedicine(from, l.drugId, rx)) fail('invalid');
+        if (!isSameMedicine(itemDrug(rx.items.find((i) => i.drugId === from)!), drugOf(l.drugId))) fail('invalid');
         shop.swaps.push({ from, to: l.drugId, by: me.name });
       }
       shop.gave[from] = (shop.gave[from] ?? 0) + l.qty;

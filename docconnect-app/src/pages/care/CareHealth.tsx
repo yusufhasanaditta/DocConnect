@@ -1,3 +1,4 @@
+import { testOf } from '../../lib/labRules';
 import { CalendarCheck, Camera, ChevronRight, FlaskConical, Pill, QrCode, ScrollText, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,12 +8,14 @@ import { PaperThumb, RxThumb } from '../../components/health/RxThumb';
 import VitalsPanel from '../../components/health/VitalsPanel';
 import TodayDoses from '../../components/health/TodayDoses';
 import { SPECIALTIES, careDoctor } from '../../data/careData';
-import { labTest } from '../../data/labTests';
 import { useCare } from '../../context/careContext';
 import { useLang } from '../../hooks/usePrefs';
 import { useToast } from '../../hooks/useToast';
 import { dhakaDate } from '../../lib/careSlots';
-import { LAB_STATUS } from '../../lib/clinicText';
+import { LAB_CATEGORY, LAB_STATUS } from '../../lib/clinicText';
+import type { LabCategory } from '../../lib/clinicTypes';
+import { CATEGORIES, categoryOf } from '../../lib/labRules';
+import { SAMPLE_FILES } from '../../lib/samples';
 import { errorText } from '../../lib/careErrors';
 
 const TABS = ['today', 'rx', 'reports', 'vitals', 'timeline'] as const;
@@ -82,11 +85,14 @@ const CareHealth = () => {
   const { view, auth, signedIn } = useCare();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const [group, setGroup] = useState<LabCategory | ''>('');
   const [adding, setAdding] = useState<'rx' | 'report'>();
   const tab = TABS.find((x) => x === params.get('tab')) ?? 'today';
   const names: Record<Tab, string> = { today: t('Today', 'আজ'), rx: t('Prescriptions', 'প্রেসক্রিপশন'), reports: t('Reports', 'রিপোর্ট'), vitals: t('Vitals', 'শরীরের মাপ'), timeline: t('Timeline', 'সময়রেখা') };
   const rxs = [...view.rxs].sort((a, b) => b.at - a.at);
   const labs = [...view.labs].sort((a, b) => b.at - a.at);
+  const kindOf = (id: string) => categoryOf(id, view.labMenu);
+  const groups = CATEGORIES.filter((c) => labs.some((l) => kindOf(l.testId) === c));
   const papers = [...view.papers].sort((a, b) => b.date.localeCompare(a.date));
   const [rxPapers, reportPapers] = [papers.filter((x) => x.kind === 'rx'), papers.filter((x) => x.kind === 'report')];
   const isNew = !rxs.length && !labs.length && !papers.length;
@@ -95,7 +101,7 @@ const CareHealth = () => {
   const moments: Moment[] = [
     ...view.visits.filter((v) => v.status === 'done').map((v) => { const d = careDoctor(v.doctorId); return { type: 'visit' as const, id: v.id, at: v.date, to: `/care/visits/${v.id}`, Icon: CalendarCheck, kind: t('Saw a doctor', 'ডাক্তার দেখানো'), title: p(d?.name ?? ['', '']), note: d ? p(SPECIALTIES[d.specialty]) : '' }; }),
     ...rxs.map((r) => ({ type: 'rx' as const, id: r.id, at: r.date, to: `/care/rx/${r.id}`, Icon: ScrollText, kind: t('Prescription', 'প্রেসক্রিপশন'), title: r.diagnosis || p(careDoctor(r.doctorId)?.name ?? ['', '']), note: t(`${r.items.length} medicines`, `${n(r.items.length)}টি ওষুধ`) })),
-    ...labs.filter((l) => l.status === 'ready').map((l) => ({ type: 'report' as const, id: l.id, at: dhakaDate(l.readyAt), to: `/care/report/${l.id}`, Icon: FlaskConical, kind: t('Report', 'রিপোর্ট'), title: p(labTest(l.testId)!.name), note: l.patientName })),
+    ...labs.filter((l) => l.status === 'ready').map((l) => ({ type: 'report' as const, id: l.id, at: dhakaDate(l.readyAt), to: `/care/report/${l.id}`, Icon: FlaskConical, kind: t('Report', 'রিপোর্ট'), title: p(testOf(l).name), note: l.patientName })),
     ...papers.map((x) => ({ type: 'paper' as const, id: x.id, at: x.date, to: `/care/paper/${x.id}`, Icon: Camera, kind: x.kind === 'rx' ? t('Paper prescription', 'কাগজের প্রেসক্রিপশন') : t('Paper report', 'কাগজের রিপোর্ট'), title: x.title, note: x.doctor || x.place })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -122,17 +128,18 @@ const CareHealth = () => {
         {tab === 'reports' ? (
           <>
             {scan('report')}
+            {groups.length > 1 ? <div className="c-pills" role="group" aria-label={t('Kind of report', 'রিপোর্টের ধরন')}><button type="button" className={`c-pill${group ? '' : ' is-on'}`} aria-pressed={!group} onClick={() => setGroup('')}>{t('All', 'সব')} {n(labs.length)}</button>{groups.map((c) => <button key={c} type="button" className={`c-pill${group === c ? ' is-on' : ''}`} aria-pressed={group === c} onClick={() => setGroup(c)}>{p(LAB_CATEGORY[c])} {n(labs.filter((l) => kindOf(l.testId) === c).length)}</button>)}</div> : null}
             <div className="c-list">
-              {labs.map((l) => {
+              {labs.filter((l) => !group || kindOf(l.testId) === group).map((l) => {
                 const row = (
                   <>
-                    <span className="line-icon"><FlaskConical size={22} aria-hidden="true" /></span>
-                    <div className="c-row-main"><h3>{p(labTest(l.testId)!.name)}</h3><p>{l.patientName}, {day(dhakaDate(l.at))}</p><div className="c-chips"><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></div></div>
+                    {SAMPLE_FILES[l.fileId] ? <img className="line-shot" src={SAMPLE_FILES[l.fileId].url} alt="" loading="lazy" /> : <span className="line-icon"><FlaskConical size={22} aria-hidden="true" /></span>}
+                    <div className="c-row-main"><h3>{p(testOf(l).name)}</h3><p>{l.patientName}, {day(dhakaDate(l.at))}</p><div className="c-chips"><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></div></div>
                   </>
                 );
                 return l.status === 'ready' ? <Link key={l.id} to={`/care/report/${l.id}`} className="c-card c-row line-item">{row}</Link> : <div key={l.id} className="c-card c-row line-item">{row}</div>;
               })}
-              {reportPapers.map((x) => <Link key={x.id} to={`/care/paper/${x.id}`} className="c-card c-row line-item"><span className="line-icon"><Camera size={22} aria-hidden="true" /></span><div className="c-row-main"><h3>{x.title}</h3><p>{x.place || t('From paper', 'কাগজ থেকে')}, {day(x.date)}</p></div></Link>)}
+              {(group ? [] : reportPapers).map((x) => <Link key={x.id} to={`/care/paper/${x.id}`} className="c-card c-row line-item"><span className="line-icon"><Camera size={22} aria-hidden="true" /></span><div className="c-row-main"><h3>{x.title}</h3><p>{x.place || t('From paper', 'কাগজ থেকে')}, {day(x.date)}</p></div></Link>)}
             </div>
           </>
         ) : null}

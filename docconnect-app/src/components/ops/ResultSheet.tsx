@@ -1,5 +1,6 @@
+import { testOf } from '../../lib/labRules';
 import { useState, type FormEvent } from 'react';
-import { flagOf, isUrgent, labTest } from '../../data/labTests';
+import { flagOf, isUrgent } from '../../data/labTests';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import type { LabJob } from '../../lib/clinicTypes';
@@ -10,7 +11,7 @@ import UploadField from '../health/UploadField';
 const ResultSheet = ({ job, onClose }: { job: LabJob; onClose: () => void }) => {
   const { t, p } = useLang();
   const { act } = useOps();
-  const test = labTest(job.testId)!;
+  const test = testOf(job);
   const [values, setValues] = useState(test.fields.map((_, i) => job.values[i] ?? ''));
   const [fileId, setFileId] = useState(job.fileId);
   const save = async (e: FormEvent<HTMLFormElement>) => {

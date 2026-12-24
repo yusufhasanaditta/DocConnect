@@ -5,7 +5,7 @@ import { JOBS, MODULE_IDS } from '../data/plans.ts';
 import { dhakaClock, dhakaDate, mainChamber, plusDays, slotsOn } from './careSlots.ts';
 import type { Visit } from './careTypes.ts';
 import { accountOf } from './linkRules.ts';
-import type { Account, Bill, Chamber, ClinicState, Expense, Job, LabJob, Org, PatientFile, Rx, RxItem, Staff, Stock, Stay, Token, Trip, VitalLog, WardNote } from './clinicTypes.ts';
+import type { Account, Bill, Chamber, ClinicState, Expense, Job, LabJob, LabMenuItem, Org, PatientFile, Rx, RxItem, Staff, Stock, Stay, Token, Trip, VitalLog, WardNote } from './clinicTypes.ts';
 
 /** Invented clinics, staff and patients. Ids start with "seed-" so that a real
  *  deployment can leave them out and a demo can renew them each day. */
@@ -106,7 +106,9 @@ const seedDay = (now: number, files: PatientFile[]) => {
   });
   const labs = [
     lab(1, rxs[0], 'hba1c', 'ready', ['8.4']), lab(2, rxs[0], 'creat', 'entered', ['1.1']), lab(3, rxs[0], 'urine', 'ordered'),
-    lab(4, rxs[1], 'lipid', 'collected'), lab(5, rxs[1], 'ecg', 'ordered'),
+    lab(4, rxs[1], 'lipid', 'collected'), { ...lab(5, rxs[1], 'ecg', 'ordered'), urgent: true },
+    { ...lab(6, rxs[1], 'cxr', 'entered', ['Lungs clear. Heart size at the upper limit.']), fileId: 'sample-xray' },
+    { ...lab(7, rxs[0], 'hba1c', 'ready', ['9.6']), at: now - 95 * DAY, readyAt: now - 95 * DAY + 5 * HOUR, seen: true },
   ];
   return { visits, rxs, labs };
 };
@@ -165,11 +167,23 @@ const seedVitals = (now: number, files: PatientFile[]): VitalLog[] => files.slic
 
 /** The parts added later: payroll, supplies, a held bed, tokens at the counters. */
 const WORKERS: [name: string, role: string, salary: number, staff: string][] = [['Rina Begum', 'Reception', 22000, 'rina'], ['Salma Khatun', 'Nurse', 28000, 'salma'], ['Mitu Akter', 'Lab assistant', 24000, 'mitu'], ['Jamal Uddin', 'Pharmacist', 30000, 'jamal'], ['Kabir Mia', 'Driver', 20000, 'kabir'], ['Moyna Begum', 'Cleaner', 12000, '']];
+const CT: LabMenuItem = { id: 't-ct', orgId: NODI, name: ['CT scan, head', 'মাথার সিটি স্ক্যান'], sample: ['Done on site', 'এখানেই হয়'], price: 4500, hours: 4, fields: [{ name: 'Finding', unit: '' }], category: 'scan', prep: 'Take off metal, earrings and clips', on: true };
+/** Reports that come with a picture, for a patient to open in the demo. */
+const pictured = (now: number, base: Omit<LabJob, 'id' | 'code' | 'testId' | 'values' | 'note' | 'at' | 'readyAt' | 'fileId'>, id: () => string): LabJob[] => ([
+  ['cxr', 'sample-xray', 'No active disease in the lungs. Heart size normal.', 3, [{ x: 0.52, y: 0.62, text: 'Heart size normal' }]],
+  ['usg', 'sample-usg', 'Spleen of usual size. Nothing unusual seen.', 6, []],
+  ['ecg', 'sample-ecg', 'Regular rhythm, 72 a minute.', 9, []],
+  ['t-ct', 'sample-ct', 'No bleeding and no mass seen.', 20, []],
+] as [string, string, string, number, LabJob['marks']][]).map(([testId, fileId, finding, days, marks]) => {
+  const key = id();
+  const at = now - days * DAY;
+  return { ...base, id: key, code: `L-${key.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase()}`, testId, values: [finding], note: 'Sample report for the demo.', at, readyAt: at + 3 * HOUR, fileId, marks, ...(testId === CT.id ? { test: CT } : {}) };
+});
 const seedMore = (now: number, files: PatientFile[]) => {
   const today = dhakaDate(now);
-  const token = (n: number, desk: 'lab' | 'pharmacy' | 'reception', f: PatientFile, status: 'waiting' | 'serving'): Token => ({ id: `seed-q${desk}${n}`, orgId: NODI, desk, no: n, name: f.name, patientId: f.patientId, date: today, status, urgent: false, counter: status === 'serving' ? 'Counter 1' : '', calledAt: status === 'serving' ? now - 120_000 : 0, at: now - (9 - n) * 5 * 60_000 });
+  const token = (n: number, desk: 'lab' | 'pharmacy' | 'reception', f: PatientFile, status: 'waiting' | 'serving'): Token => ({ id: `seed-q${desk}${n}`, orgId: NODI, desk, no: n, name: f.name, patientId: f.patientId, date: today, status, urgent: false, counter: status === 'serving' ? '1' : '', calledAt: status === 'serving' ? now - 120_000 : 0, at: now - (9 - n) * 5 * 60_000 });
   return {
-    labMenu: [], shares: [], drafts: [], safetyPlans: [], vaccines: [], questions: [], rxForms: [], rxKits: [], pins: [], closings: [], pastStays: [], holds: [], applies: [],
+    labMenu: [CT], shares: [], drafts: [], safetyPlans: [], vaccines: [], questions: [], rxForms: [], rxKits: [], pins: [], closings: [], pastStays: [], holds: [], applies: [],
     workers: WORKERS.map(([name, role, salary, staff], i) => ({ id: `seed-o${i}`, orgId: NODI, name, role, phone: `0170000003${i}`, salary, joined: plusDays(today, -400 - i * 37), note: '', staffId: staff && staffId(staff), left: '' })),
     supplies: [['EDTA tubes', 'pcs', 340, 100], ['X-ray film', 'sheets', 18, 25], ['CBC reagent', 'bottles', 6, 4]].map(([name, unit, qty, low], i) => ({ id: `seed-u-s${i}`, orgId: NODI, name: String(name), unit: String(unit), qty: Number(qty), low: Number(low) })),
     purchases: [{ id: 'seed-pu1', orgId: NODI, supplier: 'Sample Medicine Supplier', phone: '01700000041', label: 'Monthly order', qty: 1200, total: 86000, paid: 50000, by: 'Jamal Uddin', at: now - 6 * DAY }],
@@ -215,5 +229,7 @@ export const sampleHistory = (now: number, id: () => string, me: { id: string; n
     diagnosis: 'Viral fever with throat infection', items: [item('para500'), item('azi500', '', { days: 5 }), item('eso20')], tests: ['cbc'], advice: 'Rest and drink plenty of water. Come back if the fever lasts five days.', followUp: 7, openTo: [], dispensed: false, at,
   };
   const lab: LabJob = { ...base, id: id(), code: `L-${id().slice(0, 5).toUpperCase()}`, testId: 'cbc', orgId: NODI, rxId: rx.id, status: 'ready', values: labTest('cbc')!.fields.map((f, i) => ['13.1', '11.8', '236', '18'][i] ?? String(f.low ?? 0)), note: 'White cells slightly raised.', signedBy: 'Dr. Anwar Hossain', at, readyAt: at + 5 * HOUR, seen: true, fileId: '', told: '' };
-  return { visit, rx, lab };
+  const picks = pictured(now, { ...base, orgId: NODI, rxId: '', status: 'ready', signedBy: 'Dr. Anwar Hossain', seen: true, told: '' }, id);
+  const older: LabJob = { ...lab, id: id(), code: `L-${id().replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase()}`, rxId: '', values: ['11.9', '7.4', '248', '14'], note: '', at: at - 90 * DAY, readyAt: at - 90 * DAY + 4 * HOUR };
+  return { visit, rx, labs: [lab, older, ...picks] };
 };

@@ -1,3 +1,4 @@
+import { testOf } from '../../lib/labRules';
 import { useState, type FormEvent } from 'react';
 import { Camera, FlaskConical, Lock, Send, Stethoscope } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -8,7 +9,6 @@ import PaperForm from '../../components/health/PaperForm';
 import { PaperThumb, RxThumb } from '../../components/health/RxThumb';
 import PrivateNote from '../../components/practice/PrivateNote';
 import { ALLERGIES } from '../../data/drugs';
-import { labTest } from '../../data/labTests';
 import { useCare } from '../../context/careContext';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
@@ -66,7 +66,7 @@ const PatientPage = () => {
         </section>
         {labs.length ? (
           <section><h2 className="c-h2">{t('Lab reports', 'ল্যাব রিপোর্ট')}</h2>
-            <ul className="queue-list">{labs.map((l) => <li key={l.id}>{l.status === 'ready' ? <Link to={`/app/record/report/${l.id}`} className="queue-talk"><span><strong>{p(labTest(l.testId)!.name)}</strong><small>{day(dhakaDate(l.at))}, {l.signedBy}</small></span><FlaskConical size={18} aria-hidden="true" /></Link> : <><span><strong>{p(labTest(l.testId)!.name)}</strong><small>{day(dhakaDate(l.at))}</small></span><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></>}</li>)}</ul></section>
+            <ul className="queue-list">{labs.map((l) => <li key={l.id}>{l.status === 'ready' ? <Link to={`/app/record/report/${l.id}`} className="queue-talk"><span><strong>{p(testOf(l).name)}</strong><small>{day(dhakaDate(l.at))}, {l.signedBy}</small></span><FlaskConical size={18} aria-hidden="true" /></Link> : <><span><strong>{p(testOf(l).name)}</strong><small>{day(dhakaDate(l.at))}</small></span><Chip tone={LAB_STATUS[l.status].tone} label={p(LAB_STATUS[l.status].label)} /></>}</li>)}</ul></section>
         ) : null}
         <section><h2 className="c-h2">{t(`Visits to you, ${visits.length}`, `আপনার কাছে ভিজিট ${n(visits.length)}টি`)}</h2>
           <ul className="queue-list">{visits.map((v) => <li key={v.id}><b>{n(v.serial)}</b><Link to={v.status === 'cancelled' ? `/app/patients/${encodeURIComponent(key)}` : `/app/consult/${v.id}`} className="queue-talk"><span><strong>{day(v.date)}, {time(v.time)}</strong><small>{rxs.find((r) => r.visitId === v.id)?.diagnosis || (v.status === 'cancelled' ? t('Cancelled', 'বাতিল') : v.status === 'done' ? t('Seen', 'দেখা হয়েছে') : t('Booked', 'বুকিং'))}</small></span></Link></li>)}</ul></section>

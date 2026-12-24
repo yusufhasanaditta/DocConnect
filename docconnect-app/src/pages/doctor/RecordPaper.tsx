@@ -5,6 +5,7 @@ import { TopBar } from '../../components/doctor/Primitives';
 import FileView from '../../components/health/FileView';
 import PaperSheet from '../../components/health/PaperSheet';
 import Printable from '../../components/health/Printable';
+import ReportMore from '../../components/health/ReportMore';
 import ReportPaper from '../../components/health/ReportPaper';
 import RxPaper from '../../components/health/RxPaper';
 import PrivateNote from '../../components/practice/PrivateNote';
@@ -29,7 +30,8 @@ const RecordPaper = () => {
     <div className="screen">
       <TopBar title={rx || paper?.kind === 'rx' ? t('Prescription', 'প্রেসক্রিপশন') : t('Lab report', 'ল্যাব রিপোর্ট')} right={<button type="button" className="icon-btn" onClick={() => window.print()} aria-label={t('Print', 'প্রিন্ট')}><Printer size={20} /></button>} />
       <div className="screen-pad work-page"><Printable>{rx ? <RxPaper rx={rx} /> : paper ? <PaperSheet paper={paper} who={view.persons.find((x) => x.id === personKey(paper))?.name ?? view.visits.find((v) => personKey(v) === personKey(paper))?.patientName ?? ''} /> : <ReportPaper job={job!} />}</Printable>
-        {(paper ?? job)?.fileId ? <FileView id={(paper ?? job)!.fileId} /> : null}
+        {paper?.fileId ? <FileView id={paper.fileId} /> : null}
+        {job ? <ReportMore job={job} /> : null}
         {about ? <PrivateNote key={about} about={about} /> : null}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
+import { careDoctor } from '../../data/careData';
 import { drugName, drugOf } from '../../data/drugs';
 import { useNow } from '../../hooks/useNow';
 import { useLang } from '../../hooks/usePrefs';
@@ -9,18 +10,18 @@ import type { GivenState, Slot3, Stay, Vitals } from '../../lib/clinicTypes';
 import Sheet from '../doctor/Sheet';
 import DrugSearch from '../practice/DrugSearch';
 import VitalsFields from '../practice/VitalsFields';
+import BedMove from './BedMove';
 
 const SLOTS: Slot3[] = ['morning', 'noon', 'night'];
 
 /** Everything at one bed, made for a phone in one hand. */
 const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const { t, p, n, ago } = useLang();
-  const { view, act, today } = useOps();
+  const { view, act, today, can } = useOps();
   const now = useNow();
   const [tab, setTab] = useState<'chart' | 'vitals' | 'tasks'>('chart');
   const [vitals, setVitals] = useState<Vitals>({});
   const [adding, setAdding] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const stay = view.stays.find((s) => s.id === id) as Stay | undefined;
   if (!stay) return null;
   const notes = view.wardNotes.filter((x) => x.stayId === id).sort((a, b) => b.at - a.at);
@@ -36,12 +37,14 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
     <Sheet title={stay.patientName} onClose={onClose}>
       <div className="c-form">
         <p className="c-sub">{t('Bed', 'বেড')} {n(stay.bed)}. {stay.reason || t('No reason noted', 'কারণ লেখা নেই')}. {t('Admitted', 'ভর্তি')} {ago(stay.at, Math.max(now, stay.at))}</p>
-        <div className="seg" role="group" aria-label={t('Show', 'দেখান')}>
+        {stay.doctorId ? <p className="c-sub">{t('Under', 'অধীনে')} {p(careDoctor(stay.doctorId)?.name ?? ['', ''])}</p> : null}
+        {stay.override ? <p className="ops-note">{t('Given before payment', 'টাকার আগে দেওয়া')}: {stay.override}</p> : null}
+        {can('care') ? <div className="seg" role="group" aria-label={t('Show', 'দেখান')}>
           <button type="button" aria-pressed={tab === 'chart'} onClick={() => setTab('chart')}>{t('Medicines', 'ওষুধ')}</button>
           <button type="button" aria-pressed={tab === 'vitals'} onClick={() => setTab('vitals')}>{t('Vitals', 'ভাইটাল')}</button>
           <button type="button" aria-pressed={tab === 'tasks'} onClick={() => setTab('tasks')}>{t('Tasks', 'কাজ')}</button>
-        </div>
-        {tab === 'chart' ? (
+        </div> : null}
+        {can('care') && tab === 'chart' ? (
           <>
             {stay.chart.map((l) => (
               <section key={l.id} className="chart-line">
@@ -69,8 +72,7 @@ const StaySheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
             <ul className="queue-list">{notes.filter((x) => x.kind === 'task').map((x) => <li key={x.id}><button type="button" className="task" aria-pressed={x.done} onClick={() => act({ type: 'ward.done', id: x.id })}><i><Check size={16} aria-hidden="true" /></i>{x.text}</button></li>)}</ul>
           </>
         ) : null}
-        {leaving ? <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setLeaving(false)}>{t('Keep the bed', 'বেড রাখুন')}</button><button type="button" className="c-btn c-btn--danger" onClick={async () => { if (await act({ type: 'stay.leave', id })) onClose(); }}>{t('Yes, discharge', 'হ্যাঁ, ছাড়পত্র দিন')}</button></div>
-          : <button type="button" className="c-btn c-btn--quiet" onClick={() => setLeaving(true)}>{t('Discharge and free the bed', 'ছাড়পত্র দিন, বেড খালি করুন')}</button>}
+        <BedMove stay={stay} onDone={onClose} />
       </div>
     </Sheet>
   );

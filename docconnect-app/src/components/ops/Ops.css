@@ -132,3 +132,67 @@
 .board time { font-size: clamp(20px, 2.6vw, 36px); font-weight: 700; font-variant-numeric: tabular-nums; }
 .board-next { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .board-next li { min-width: 52px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.12); text-align: center; font-size: clamp(18px, 1.8vw, 28px); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The five things a bed can be, each with its own mark as well as colour. */
+.bed.is-taken { border-color: transparent; background: var(--care-soft); }
+.bed.is-taken span { color: var(--care-text); }
+.bed.is-held { border-style: dashed; border-color: var(--care); }
+.bed.is-cleaning { background: var(--busy-bg); }
+.bed.is-cleaning span { color: var(--busy-fg); }
+.bed.is-maintenance { background: var(--secondary-color); text-decoration: line-through; }
+.bed-key { flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-secondary); }
+.bed-dot { display: inline-flex; align-items: center; gap: 6px; }
+.bed-dot i { width: 14px; height: 14px; border: 1.5px solid var(--border-color); border-radius: 4px; }
+.bed-dot.is-taken i { border-color: var(--care); background: var(--care); }
+.bed-dot.is-held i { border: 1.5px dashed var(--care); }
+.bed-dot.is-cleaning i { border-color: var(--busy-fg); background: var(--busy-bg); }
+.bed-dot.is-maintenance i { background: var(--text-secondary); }
+.act-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.act-grid button { display: grid; justify-items: start; align-content: space-between; gap: 10px; min-height: 84px; padding: 14px; border-radius: 16px; background: var(--secondary-color); font-size: 14px; font-weight: 600; text-align: left; }
+.act-grid button[aria-pressed='true'] { background: var(--care-soft); color: var(--care-text); }
+.token-now { display: flex; align-items: baseline; gap: 14px; }
+.token-now b { font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.token-desk .c-head .form-input { width: 64px; min-height: 44px; text-align: center; }
+/* Television: read from across the room, with the controls at the bottom. */
+.board { grid-template-rows: auto auto auto 1fr auto; background: color-mix(in srgb, var(--board-tone, #0a7a6b) 34%, #07130f); }
+.board > * { grid-column: 1; }
+.board > header { grid-row: 1; }
+.board > .board-grid { grid-row: 4; }
+.board > .board-tools { grid-row: 5; }
+.board-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.board-brand > span { display: grid; place-items: center; flex-shrink: 0; width: clamp(44px, 4vw, 72px); aspect-ratio: 1; border-radius: 18px; background: #fff; color: #0b2723; font-size: clamp(22px, 2.2vw, 38px); font-weight: 800; }
+.board-brand p, .board-room, .board-tools small { color: rgba(255, 255, 255, 0.82); }
+.board-card { background: rgba(255, 255, 255, 0.1); }
+.board-card p { color: rgba(255, 255, 255, 0.82); }
+.board-card .board-room { font-weight: 600; }
+.board-card .board-late { color: #ffd9a0; font-weight: 600; }
+.board-grid.is-one .board-card { justify-items: center; align-content: center; text-align: center; }
+.board-grid.is-one .board-card > b { font-size: clamp(120px, 26vw, 380px); }
+.board-note { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 18px; background: #ffe8bf; color: #4a2c00; font-size: clamp(17px, 1.8vw, 28px); font-weight: 600; }
+.board-empty { font-size: clamp(20px, 2.4vw, 36px); }
+.board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.board:fullscreen .board-tools { opacity: 0; transition: opacity 0.2s; }
+.board:fullscreen:hover .board-tools, .board:fullscreen .board-tools:focus-within { opacity: 1; }
+.field-edit { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 44px; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+.field-edit > :nth-child(3) { grid-column: 1; grid-row: 2; }
+.field-edit > :nth-child(4) { grid-column: 2; grid-row: 2; }
+.field-edit > :nth-child(5) { grid-column: 3; grid-row: 1; }
+.field-edit .form-input { padding-inline: 10px; }
+@media (min-width: 640px) { .field-edit { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px 84px 44px; } .field-edit > :nth-child(n) { grid-column: auto; grid-row: auto; } }
+.icon-btn.is-on { background: #b3261e; color: #fff; }
+.step-log { display: grid; gap: 10px; padding-left: 18px; }
+.step-log span { display: block; font-size: 13.5px; color: var(--text-secondary); }
+.tube-label { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 340px; padding: 12px; border: 1px dashed #8a9693; border-radius: 10px; background: #fff; color: #101418; }
+.tube-label > div { display: grid; min-width: 0; line-height: 1.35; }
+.tube-label b { font-size: 19px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.tube-label span, .tube-label small { font-size: 12.5px; overflow-wrap: anywhere; }
+.scan-window { position: relative; overflow: hidden; border-radius: 18px; background: #0b0f0f; }
+.scan-window video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.scan-window i { position: absolute; inset: 24% 12%; border: 3px solid #7fe6d3; border-radius: 16px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.38); }
+.code-scan { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); }
+.code-scan input { flex: 1; min-width: 0; min-height: 46px; border: 0; background: none; color: inherit; font: inherit; }
+.code-scan:focus-within { outline: 2px solid var(--care); outline-offset: 1px; }
+.code-scan input:focus { outline: none; }
+.field-scan { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: end; }
+.photo-rx { width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--secondary-color); }
+.ops-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
+.ops-open > .grow { display: grid; }

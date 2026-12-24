@@ -1,6 +1,6 @@
 import type { Pair } from '../data/careData.ts';
 import type { Form } from '../data/drugs.ts';
-import type { LabStatus, OrderStatus, OrgState, PayBy, Relation, Sex, Slot3, TripStatus, Vitals } from './clinicTypes.ts';
+import type { LabCategory, LabStatus, OrderStatus, OrgState, PayBy, Relation, Sex, Slot3, TokenDesk, TripStatus, Vitals } from './clinicTypes.ts';
 
 type Status<T extends string> = Record<T, { label: Pair; tone: string }>;
 export const LAB_STATUS: Status<LabStatus> = {
@@ -35,3 +35,7 @@ export const FORM_NAME: Record<Form, Pair> = {
   tablet: ['Tablet', 'ট্যাবলেট'], capsule: ['Capsule', 'ক্যাপসুল'], syrup: ['Syrup', 'সিরাপ'], drops: ['Drops', 'ড্রপ'], cream: ['Cream', 'ক্রিম'], inhaler: ['Inhaler', 'ইনহেলার'],
   sachet: ['Sachet', 'প্যাকেট'], injection: ['Injection', 'ইনজেকশন'], suppository: ['Suppository', 'সাপোজিটরি'], other: ['Other', 'অন্যান্য'],
 };
+export const DESK_NAME: Record<TokenDesk, Pair> = { reception: ['Reception', 'রিসেপশন'], lab: ['Lab', 'ল্যাব'], pharmacy: ['Pharmacy', 'ফার্মেসি'] };
+export const LAB_CATEGORY: Record<LabCategory, Pair> = { blood: ['Blood', 'রক্ত'], urine: ['Urine', 'প্রস্রাব'], xray: ['X-ray', 'এক্স-রে'], usg: ['Ultrasound', 'আলট্রাসাউন্ড'], scan: ['CT and MRI', 'সিটি ও এমআরআই'], heart: ['ECG and heart', 'ইসিজি ও হার্ট'], other: ['Other', 'অন্যান্য'] };
+/** Each step a sample takes, as the log keeps it. */
+export const LAB_LOG: Record<string, Pair> = { ordered: ['Ordered', 'অর্ডার হয়েছে'], collected: ['Sample taken', 'নমুনা নেওয়া হয়েছে'], entered: ['Result written', 'ফল লেখা হয়েছে'], ready: ['Verified and signed', 'যাচাই ও স্বাক্ষর'], rejected: ['Sample refused', 'নমুনা বাতিল'], recheck: ['Sent for a second look', 'আবার পরীক্ষায় পাঠানো'], corrected: ['Corrected', 'সংশোধন'] };

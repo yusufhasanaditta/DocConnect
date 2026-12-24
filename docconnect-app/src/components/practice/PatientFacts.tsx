@@ -1,8 +1,8 @@
+import { testOf } from '../../lib/labRules';
 import { ChevronRight, FlaskConical, Lock, ScrollText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { careDoctor } from '../../data/careData';
 import { ALLERGIES } from '../../data/drugs';
-import { labTest } from '../../data/labTests';
 import { useCare } from '../../context/careContext';
 import { useLang } from '../../hooks/usePrefs';
 import type { Visit } from '../../lib/careTypes';
@@ -36,7 +36,7 @@ const PatientFacts = ({ visit }: { visit: Visit }) => {
         <section className="c-card">
           <h2 className="c-h2">{t('Earlier', 'আগের')}</h2>
           {rxs.map((r) => <Link key={r.id} to={`/app/record/rx/${r.id}`} className="c-link-row"><ScrollText size={18} aria-hidden="true" /><span><strong>{r.diagnosis || t('Prescription', 'প্রেসক্রিপশন')}</strong><small>{day(r.date)}, {p(careDoctor(r.doctorId)?.name ?? ['', ''])}</small></span><ChevronRight size={17} aria-hidden="true" /></Link>)}
-          {labs.map((l) => <Link key={l.id} to={`/app/record/report/${l.id}`} className="c-link-row"><FlaskConical size={18} aria-hidden="true" /><span><strong>{p(labTest(l.testId)!.name)}</strong><small>{l.signedBy}</small></span><ChevronRight size={17} aria-hidden="true" /></Link>)}
+          {labs.map((l) => <Link key={l.id} to={`/app/record/report/${l.id}`} className="c-link-row"><FlaskConical size={18} aria-hidden="true" /><span><strong>{p(testOf(l).name)}</strong><small>{l.signedBy}</small></span><ChevronRight size={17} aria-hidden="true" /></Link>)}
         </section>
       ) : null}
     </aside>

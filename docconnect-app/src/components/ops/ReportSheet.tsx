@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Printer, TriangleAlert } from 'lucide-react';
-import { isUrgent, labTest } from '../../data/labTests';
+import { PencilLine, Printer, Trash2, TriangleAlert } from 'lucide-react';
 import { careDoctor, type Pair } from '../../data/careData';
+import { isUrgent } from '../../data/labTests';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
-import { dhakaDate } from '../../lib/careSlots';
 import type { LabJob } from '../../lib/clinicTypes';
-import { personKey } from '../../lib/person';
+import { testOf } from '../../lib/labRules';
 import Sheet from '../doctor/Sheet';
-import FileView from '../health/FileView';
 import Printable from '../health/Printable';
+import ReportMore from '../health/ReportMore';
 import ReportPaper from '../health/ReportPaper';
+import AmendForm from './AmendForm';
 
 /** Lines a pathologist writes many times a day. */
 const LINES: Pair[] = [
@@ -18,22 +18,27 @@ const LINES: Pair[] = [
   ['Sample slightly haemolysed, read with care.', 'নমুনা কিছুটা হিমোলাইজড, সতর্কভাবে দেখুন।'], ['Checked twice on the same sample.', 'একই নমুনায় দুবার পরীক্ষিত।'],
 ];
 
-/** Read, compare with last time, then sign, send back or print. */
+/** Read, compare with last time, then sign, send back, correct or print. */
 const ReportSheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
-  const { t, p, n, day } = useLang();
+  const { t, p } = useLang();
   const { view, act, can } = useOps();
   const job = view.labs.find((l) => l.id === id) as LabJob;
   const [note, setNote] = useState(job.note);
-  const test = labTest(job.testId)!;
+  const [asking, setAsking] = useState<'recheck' | 'amend'>();
+  const [spot, setSpot] = useState<{ x: number; y: number }>();
+  const marks = job.marks ?? [];
   const isDraft = job.status === 'entered';
   const maySign = isDraft && can('sign');
-  const urgent = test.fields.filter((f, i) => isUrgent(f, job.values[i] ?? ''));
-  const before = view.labs.filter((l) => l.id !== id && l.testId === job.testId && l.status === 'ready' && l.at < job.at && personKey(l) === personKey(job)).sort((a, b) => b.at - a.at)[0];
-  const step = async (status: 'collected' | 'ready') => { if (await act({ type: 'lab.step', id, status, note: status === 'ready' ? note : undefined })) onClose(); };
+  const urgent = testOf(job).fields.filter((f, i) => isUrgent(f, job.values[i] ?? ''));
+  const sign = async () => { if (await act({ type: 'lab.step', id, status: 'ready', note })) onClose(); };
+  const back = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); if (await act({ type: 'lab.step', id, status: 'collected', note: String(new FormData(e.currentTarget).get('why')) })) onClose(); };
   const told = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); await act({ type: 'lab.told', id, who: String(new FormData(e.currentTarget).get('who')) }); };
+  const mark = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); if (spot && await act({ type: 'lab.mark', id, marks: [...marks, { ...spot, text: String(new FormData(e.currentTarget).get('text')) }] })) setSpot(undefined); };
   return (
-    <Sheet title={t('Lab report', 'ল্যাব রিপোর্ট')} onClose={onClose} footer={job.status === 'ready' ? <button type="button" className="c-btn c-btn--primary c-btn--block" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button> : maySign ? (
-      <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => step('collected')}>{t('Send back', 'ফেরত দিন')}</button><button type="button" className="c-btn c-btn--primary" disabled={urgent.length > 0 && !job.told} onClick={() => step('ready')}>{t('Sign and send', 'অনুমোদন করে পাঠান')}</button></div>
+    <Sheet title={t('Lab report', 'ল্যাব রিপোর্ট')} onClose={onClose} footer={job.status === 'ready' ? (
+      <div className="two-col">{can('sign') ? <button type="button" className="c-btn c-btn--soft" onClick={() => setAsking('amend')}><PencilLine size={18} aria-hidden="true" /> {t('Correct', 'সংশোধন')}</button> : null}<button type="button" className="c-btn c-btn--primary" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> {t('Print', 'প্রিন্ট')}</button></div>
+    ) : maySign ? (
+      <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setAsking('recheck')}>{t('Send back', 'ফেরত দিন')}</button><button type="button" className="c-btn c-btn--primary" disabled={urgent.length > 0 && !job.told} onClick={sign}>{t('Sign and send', 'অনুমোদন করে পাঠান')}</button></div>
     ) : undefined}>
       <div className="c-form">
         {urgent.length ? (
@@ -44,9 +49,11 @@ const ReportSheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
             ) : null}
           </section>
         ) : null}
+        {asking === 'recheck' ? <form className="c-card claim" onSubmit={back}><label className="c-field"><span>{t('What should be checked again?', 'কী আবার দেখতে হবে?')}</span><input className="form-input" name="why" required autoFocus maxLength={400} /></label><button type="submit" className="c-btn c-btn--primary">{t('Send back', 'ফেরত দিন')}</button></form> : null}
+        {asking === 'amend' ? <AmendForm job={job} onDone={() => setAsking(undefined)} /> : null}
         <Printable><ReportPaper job={{ ...job, note }} /></Printable>
-        {job.fileId ? <FileView id={job.fileId} /> : null}
-        {before ? <section><h3 className="c-h2">{t('Last time', 'আগের বার')}, {day(dhakaDate(before.readyAt))}</h3><ul className="queue-list">{test.fields.map((f, i) => <li key={f.name}><span>{f.name}</span><strong>{n(before.values[i] ?? '')} {f.unit}</strong></li>)}</ul></section> : null}
+        <ReportMore job={job} withSteps onMark={maySign ? setSpot : undefined} />
+        {maySign && marks.length ? <div className="c-chips">{marks.map((m, i) => <button key={i} type="button" className="c-pill" onClick={() => act({ type: 'lab.mark', id, marks: marks.filter((_, k) => k !== i) })}><Trash2 size={15} aria-hidden="true" /> {m.text}</button>)}</div> : null}
         {maySign ? (
           <>
             <label className="c-field"><span>{t('Comment on the report', 'রিপোর্টে মন্তব্য')}</span><textarea className="form-input" rows={3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} /></label>
@@ -54,6 +61,7 @@ const ReportSheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
           </>
         ) : null}
       </div>
+      {spot ? <Sheet title={t('What is here?', 'এখানে কী আছে?')} onClose={() => setSpot(undefined)} footer={<button type="submit" form="mark" className="c-btn c-btn--primary c-btn--block">{t('Add the mark', 'চিহ্ন যোগ')}</button>}><form id="mark" onSubmit={mark}><label className="c-field"><span>{t('Note', 'মন্তব্য')}</span><input className="form-input" name="text" required autoFocus maxLength={120} /></label></form></Sheet> : null}
     </Sheet>
   );
 };

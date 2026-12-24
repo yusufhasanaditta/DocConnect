@@ -2,18 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { Download, Plus, Trash2 } from 'lucide-react';
 import { Chip } from '../../components/care/CareBits';
 import Sheet from '../../components/doctor/Sheet';
+import { BILL_KIND } from '../../components/ops/bills';
 import BillSheet from '../../components/ops/BillSheet';
 import OpsPage from '../../components/ops/OpsPage';
 import DayBars from '../../components/practice/DayBars';
-import type { Pair } from '../../data/careData';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
 import { dhakaDate, plusDays } from '../../lib/careSlots';
+import { dueOf } from '../../lib/bedRules';
 import { kept } from '../../lib/clinicText';
 import type { Bill, Expense } from '../../lib/clinicTypes';
 import { downloadText, toCsv } from '../../lib/download';
-
-const KIND: Record<Bill['kind'], Pair> = { desk: ['Desk and lab', 'ডেস্ক ও ল্যাব'], pharmacy: ['Pharmacy', 'ফার্মেসি'], ambulance: ['Ambulance', 'অ্যাম্বুলেন্স'] };
 
 /** The accountant's month: money in, money out, what is still owed. */
 const Accounts = () => {
@@ -33,9 +32,9 @@ const Accounts = () => {
   const taken = sum(bills.map(kept));
   const costs = sum(spent.filter((x) => x.kind === 'expense').map((x) => x.amount));
   const wages = sum(spent.filter((x) => x.kind === 'salary').map((x) => x.amount));
-  const dues = all.filter((b) => b.total > b.paid).sort((a, b) => a.at - b.at);
+  const dues = all.filter(dueOf).sort((a, b) => a.at - b.at);
   const refunds = bills.filter((b) => b.refunded);
-  const byKind = (Object.keys(KIND) as Bill['kind'][]).map((k) => [k, sum(bills.filter((b) => b.kind === k).map(kept))] as const).filter(([, x]) => x);
+  const byKind = (Object.keys(BILL_KIND) as Bill['kind'][]).map((k) => [k, sum(bills.filter((b) => b.kind === k).map(kept))] as const).filter(([, x]) => x);
   const top = Math.max(1, ...byKind.map(([, x]) => x));
   const add = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -43,7 +42,7 @@ const Accounts = () => {
     if (adding && await act({ type: 'expense.add', kind: adding, label: f.label, amount: Number(f.amount), date: f.date })) { setAdding(undefined); setTab('spent'); }
   };
   const csv = () => downloadText(`accounts-${month}.csv`, toCsv([['Date', 'Kind', 'What', 'In', 'Out', 'Due', 'By'],
-    ...bills.map((b) => [dhakaDate(b.at), b.kind, `Bill ${b.no}, ${b.patientName}`, b.paid, b.refunded, b.total - b.paid, b.staff]),
+    ...bills.map((b) => [dhakaDate(b.at), b.kind, `Bill ${b.no}, ${b.patientName}`, b.paid, b.refunded, dueOf(b), b.staff]),
     ...spent.map((x) => [x.date, x.kind, x.label, 0, x.amount, 0, x.by])]), 'text/csv');
 
   return (
@@ -54,12 +53,12 @@ const Accounts = () => {
         <div className="kpi"><span>{t('Expenses', 'খরচ')}</span><b>{money(costs)}</b></div>
         <div className="kpi"><span>{t('Salaries', 'বেতন')}</span><b>{money(wages)}</b></div>
         <div className="kpi"><span>{t('Left over', 'অবশিষ্ট')}</span><b>{money(taken - costs - wages)}</b></div>
-        <div className="kpi"><span>{t('Owed to you', 'বাকি পাওনা')}</span><b>{money(sum(dues.map((b) => b.total - b.paid)))}</b><small>{t(`${dues.length} bills`, `${n(dues.length)}টি বিল`)}</small></div>
+        <div className="kpi"><span>{t('Owed to you', 'বাকি পাওনা')}</span><b>{money(sum(dues.map((b) => dueOf(b))))}</b><small>{t(`${dues.length} bills`, `${n(dues.length)}টি বিল`)}</small></div>
       </div>
       <div className="ops-split">
         <div className="c-form">
           <DayBars title={t('Money in, last 14 days', 'আয়, গত ১৪ দিন')} rows={Array.from({ length: 14 }, (_, i) => { const date = plusDays(today, i - 13); return { date, value: sum(all.filter((b) => dhakaDate(b.at) === date).map(kept)) }; })} show={money} />
-          {byKind.length ? <section className="c-card chart-card"><h2 className="c-h2">{t('Where it came from', 'কোথা থেকে এসেছে')}</h2><ul className="rank">{byKind.map(([k, x]) => <li key={k}><span>{p(KIND[k])}</span><b>{money(x)}</b><i style={{ '--w': x / top } as React.CSSProperties} /></li>)}</ul></section> : null}
+          {byKind.length ? <section className="c-card chart-card"><h2 className="c-h2">{t('Where it came from', 'কোথা থেকে এসেছে')}</h2><ul className="rank">{byKind.map(([k, x]) => <li key={k}><span>{p(BILL_KIND[k])}</span><b>{money(x)}</b><i style={{ '--w': x / top } as React.CSSProperties} /></li>)}</ul></section> : null}
         </div>
         <section className="c-form">
           <div className="two-col"><button type="button" className="c-btn c-btn--soft" onClick={() => setAdding('expense')}><Plus size={17} aria-hidden="true" /> {t('Expense', 'খরচ')}</button><button type="button" className="c-btn c-btn--soft" onClick={() => setAdding('salary')}><Plus size={17} aria-hidden="true" /> {t('Salary', 'বেতন')}</button></div>
@@ -68,7 +67,7 @@ const Accounts = () => {
             <button type="button" aria-pressed={tab === 'spent'} onClick={() => setTab('spent')}>{t('Spent', 'খরচ')}</button>
             <button type="button" aria-pressed={tab === 'refunds'} onClick={() => setTab('refunds')}>{t('Refunds', 'ফেরত')}</button>
           </div>
-          {tab === 'dues' ? dues.length ? <ul className="ops-list">{dues.map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{day(dhakaDate(b.at))}</small></div><span className="sum">{money(b.total - b.paid)}</span><button type="button" className="c-btn c-btn--primary" onClick={() => setOpen(b.id)}>{t('Collect', 'আদায়')}</button></li>)}</ul> : <p className="c-sub">{t('Nobody owes anything.', 'কারও কাছে বাকি নেই।')}</p> : null}
+          {tab === 'dues' ? dues.length ? <ul className="ops-list">{dues.map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{day(dhakaDate(b.at))}</small></div><span className="sum">{money(dueOf(b))}</span><button type="button" className="c-btn c-btn--primary" onClick={() => setOpen(b.id)}>{t('Collect', 'আদায়')}</button></li>)}</ul> : <p className="c-sub">{t('Nobody owes anything.', 'কারও কাছে বাকি নেই।')}</p> : null}
           {tab === 'spent' ? spent.length ? <ul className="ops-list">{spent.map((x) => <li key={x.id}><div className="grow"><strong>{x.label}</strong><small>{day(x.date)}, {x.by}</small></div><Chip tone={x.kind === 'salary' ? 'video' : 'off'} label={x.kind === 'salary' ? t('Salary', 'বেতন') : t('Expense', 'খরচ')} /><span className="sum">{money(x.amount)}</span><button type="button" className="icon-btn" aria-label={t(`Remove ${x.label}`, `${x.label} মুছুন`)} onClick={() => act({ type: 'expense.remove', id: x.id })}><Trash2 size={17} /></button></li>)}</ul> : <p className="c-sub">{t('Nothing written down this month.', 'এই মাসে কিছু লেখা নেই।')}</p> : null}
           {tab === 'refunds' ? refunds.length ? <ul className="ops-list">{refunds.map((b) => <li key={b.id}><b>{n(b.no)}</b><div className="grow"><strong>{b.patientName}</strong><small>{b.refundWhy}</small></div><span className="sum">{money(b.refunded)}</span></li>)}</ul> : <p className="c-sub">{t('No refunds this month.', 'এই মাসে ফেরত নেই।')}</p> : null}
         </section>
