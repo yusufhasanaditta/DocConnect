@@ -105,13 +105,13 @@ export const Toolbar = ({ children }: { children: ReactNode }) => (
 );
 
 export const Segmented = <T extends string>({
-  options, value, onChange,
-}: { options: readonly T[]; value: T; onChange: (v: T) => void }) => (
+  options, value, onChange, nameOf,
+}: { options: readonly T[]; value: T; onChange: (v: T) => void; nameOf?: (v: T) => string }) => (
   <div className="ad-seg" role="tablist" onKeyDown={onTabKey}>
     {options.map((o) => (
       <button key={o} type="button" role="tab" aria-selected={value === o} tabIndex={value === o ? 0 : -1}
         className={`ad-seg-btn${value === o ? ' is-active' : ''}`} onClick={() => onChange(o)}>
-        {o}
+        {nameOf ? nameOf(o) : o}
       </button>
     ))}
   </div>
@@ -171,7 +171,7 @@ export const Drawer = ({
       <section ref={dialogRef} tabIndex={-1} className="ad-drawer" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="ad-drawer-head">
           <h2>{title}</h2>
-          <button type="button" className="ad-back" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button type="button" className="ad-back" onClick={onClose} aria-label="Close / বন্ধ"><X size={18} /></button>
         </header>
         <div className="ad-drawer-body">{children}</div>
         {footer && <div className="ad-drawer-foot">{footer}</div>}

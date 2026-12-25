@@ -24,7 +24,8 @@ let prefs = read();
 const listeners = new Set<() => void>();
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-export const isDark = () => prefs.theme === 'dark' || (prefs.theme === 'system' && darkQuery.matches);
+let isForced = false;
+export const isDark = () => isForced || prefs.theme === 'dark' || (prefs.theme === 'system' && darkQuery.matches);
 
 /** Puts the choices on <html>, where the stylesheets read them. */
 export const applyPrefs = () => {
@@ -38,6 +39,8 @@ const publish = () => { applyPrefs(); listeners.forEach((l) => l()); };
 darkQuery.addEventListener('change', publish);
 window.addEventListener('storage', (e) => { if (e.key === KEY) { prefs = read(); publish(); } });
 
+/** The admin console is dark whatever the reader chose for the rest. */
+export const forceDark = (on: boolean) => { isForced = on; publish(); };
 export const getPrefs = () => prefs;
 export const setPrefs = (patch: Partial<Prefs>) => {
   prefs = { ...prefs, ...patch };

@@ -1,63 +1,30 @@
-import { useMemo, useState } from 'react';
-import {
-  BadgeCheck, CreditCard, Flag, Lock, ScrollText, Settings2, UserCog,
-} from 'lucide-react';
+import { useState } from 'react';
+import { actionName, areaOfAction, AUDIT_AREAS } from '../../components/admin/auditNames';
+import { Choice } from '../../components/admin/Bits';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented } from '../../components/admin/ui';
-import { ADMIN_ACTIVITY, type ActivityEntry } from '../../data/adminData';
-
-const SCOPES = ['All', 'Moderation', 'Verification', 'Account', 'Billing', 'Security', 'System'] as const;
-
-const KIND_ICON: Record<ActivityEntry['kind'], typeof Flag> = {
-  moderation: Flag, verification: BadgeCheck, account: UserCog,
-  billing: CreditCard, security: Lock, system: Settings2,
-};
-const KIND_TONE: Record<string, string> = {
-  moderation: 'red', verification: 'green', account: 'blue', billing: 'violet', security: 'amber', system: 'slate',
-};
+import { PageHead, Panel } from '../../components/admin/ui';
+import { useAdmin } from '../../components/admin/useAdmin';
+import type { Audit } from '../../lib/clinicTypes';
 
 const Activity = () => {
-  const [scope, setScope] = useState<(typeof SCOPES)[number]>('All');
-
-  const rows = useMemo(
-    () => (scope === 'All' ? ADMIN_ACTIVITY : ADMIN_ACTIVITY.filter((a) => a.kind === scope.toLowerCase())),
-    [scope],
-  );
-
-  const columns: Column<ActivityEntry>[] = [
-    {
-      key: 'event', header: 'Event', grow: true, csv: (a) => `${a.actor} ${a.action} ${a.target}`,
-      render: (a) => {
-        const Icon = KIND_ICON[a.kind];
-        return (
-          <span className="dt-user">
-            <span className={`ad-ic ad-ic--${KIND_TONE[a.kind]}`}><Icon size={13} /></span>
-            <span><b>{a.actor}</b> {a.action} <b>{a.target}</b></span>
-          </span>
-        );
-      },
-    },
-    { key: 'kind', header: 'Type', sortValue: (a) => a.kind, csv: (a) => a.kind, render: (a) => <Pill tone={KIND_TONE[a.kind]}>{a.kind}</Pill> },
-    { key: 'ip', header: 'IP', csv: (a) => a.ip ?? '', render: (a) => <span className="dt-muted">{a.ip}</span> },
-    { key: 'time', header: 'When', sortValue: (a) => a.time, csv: (a) => a.time, render: (a) => <span className="dt-muted">{a.time}</span> },
+  const { t, p, now, ago, platform: x, orgName } = useAdmin();
+  const [area, setArea] = useState('');
+  const [org, setOrg] = useState('');
+  const areas = [...new Set(x.audit.map((a) => areaOfAction(a.what)))];
+  const where = (a: Audit) => (a.orgId ? orgName(a.orgId) : 'DocConnect');
+  const columns: Column<Audit>[] = [
+    { key: 'at', header: t('When', 'কখন'), sortValue: (a) => a.at, csv: (a) => new Date(a.at).toISOString(), render: (a) => ago(a.at, now) },
+    { key: 'what', header: t('What', 'কী'), grow: true, sortValue: (a) => p(actionName(a.what)), render: (a) => <span className="dt-user"><span><b>{p(actionName(a.what))}</b><em>{a.about}</em></span></span> },
+    { key: 'who', header: t('Who', 'কে'), sortValue: (a) => a.who, render: (a) => a.who },
+    { key: 'where', header: t('Where', 'কোথায়'), sortValue: where, csv: where, render: where },
   ];
-
   return (
     <div className="ad-page">
-      <PageHead title="Activity Log" subtitle={`${ADMIN_ACTIVITY.length} audited events`} />
+      <PageHead title={t('Activity log', 'কাজের লগ')} subtitle={t('Written by the server each time somebody changes something. Nobody can edit it here.', 'কেউ কিছু বদলালেই সার্ভার নিজে লেখে। এখান থেকে কেউ বদলাতে পারে না।')} />
       <Panel>
-        <div className="ad-toolbar">
-          <Segmented options={SCOPES} value={scope} onChange={setScope} />
-          <span className="ad-muted ad-flex-end"><ScrollText size={13} aria-hidden="true" /> Immutable · retained 24 months</span>
-        </div>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          getId={(a) => a.id}
-          searchKeys={(a) => `${a.actor} ${a.action} ${a.target} ${a.ip}`}
-          csvName="activity-log"
-          pageSize={15}
-        />
+        <DataTable rows={x.audit.filter((a) => (!area || areaOfAction(a.what) === area) && (!org || a.orgId === org))} columns={columns} getId={(a) => a.id} pageSize={20} searchKeys={(a) => `${a.who} ${a.about} ${actionName(a.what).join(' ')} ${where(a)}`} csvName="activity"
+          toolbarExtra={<><Choice label={t('Kind', 'ধরন')} value={area} onChange={setArea} options={[['', t('Every kind', 'সব ধরন')], ...areas.map((a): [string, string] => [a, p(AUDIT_AREAS[a] ?? [a, a])])]} /><Choice label={t('Hospital', 'হাসপাতাল')} value={org} onChange={setOrg} options={[['', t('Everywhere', 'সব জায়গা')], ...[...new Set(x.audit.map((a) => a.orgId))].filter(Boolean).map((o): [string, string] => [o, orgName(o)])]} /></>}
+          emptyNote={t('Nothing has been changed yet.', 'এখনো কিছু বদলানো হয়নি।')} />
       </Panel>
     </div>
   );

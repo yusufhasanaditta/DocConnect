@@ -52,7 +52,7 @@ const ReportDetail = () => {
             ['When', report.date],
           ]} />
           <div className="ad-action-grid">
-            <button type="button" className="ad-btn ad-btn--ghost" onClick={() => navigate('/admin/doctors')}>Open target profile</button>
+            <button type="button" className="ad-btn ad-btn--ghost" onClick={() => navigate('/admin/network/doctors')}>Open target profile</button>
             <button type="button" className="ad-btn ad-btn--ghost" onClick={() => flash('Message sent to reporter')}>Message reporter</button>
           </div>
         </Panel>

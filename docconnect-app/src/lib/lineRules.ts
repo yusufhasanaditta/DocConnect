@@ -3,6 +3,7 @@ import { count, dateOf, fail, maybe, oneOf, some, text } from './careRules.ts';
 import { BOOKING_DAYS, dhakaDate, plusDays, slotTime, slotsOn } from './careSlots.ts';
 import type { CareState, Visit } from './careTypes.ts';
 import { byId, clash, linesOf, need, newBill, ofOrg, postOf, put, type Do } from './clinicCore.ts';
+import { isSuspended } from './platformView.ts';
 import type { Area, Chamber, Token, TokenDesk, VisitReason } from './clinicTypes.ts';
 
 /** Lines: the doctor's queue, the counters with no doctor, rooms, and moving
@@ -15,6 +16,7 @@ const deskOf = (v: unknown) => oneOf(v, Object.keys(DESKS) as TokenDesk[]);
 /** Which place in the day a time is, and that nobody has it. */
 export const takeSlot = (s: CareState, ch: Chamber, date: string, time: string, now: number, but = ''): number => {
   const today = dhakaDate(now);
+  if (isSuspended(s, ch.doctorId)) fail('forbidden');
   if (s.presence[ch.doctorId]?.status === 'leave' && date === today) fail('on_leave');
   const index = typeof date === 'string' && date >= today && date < plusDays(today, BOOKING_DAYS) ? slotsOn(ch, date).indexOf(time) + 1 : 0;
   if (!index || slotTime(date, time) <= now) fail('invalid');

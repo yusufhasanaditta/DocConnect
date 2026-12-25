@@ -115,3 +115,29 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 1. Accounts, SMS, permissions, medicine data. 2. Patient. 3. Doctor. 4. Hospital and reception. 5. Lab and pharmacy. 6. Queue, landing, polish. 7. Tests and report. Each step ends with a type check, lint, tests, a build and a commit.
 
 All seven steps are finished. What is left is marked PARTIAL or BLOCKED above.
+
+## Main admin dashboard (`/admin`), 25 December 2026
+
+Built, and clicked through in Chrome on the sample server and on an empty real server. Not pushed or deployed.
+
+| Section | Status | What it does |
+|---|---|---|
+| Overview | DONE | 8 live numbers, live map of Bangladesh, charts, gauges, alerts, latest activity |
+| Hospitals | DONE | Search, filter, sort, add, edit, approve, suspend, beds, details |
+| Doctors | DONE | List, filters, rating, weekly schedule, suspend and restore. The verification queue is sample applications; decisions are saved |
+| Patients | DONE | List, hidden phone numbers, appointment history. Opening a profile is logged |
+| Appointments | DONE | Month calendar, list, status steps, filters, missed visits, cancel with a reason |
+| Payments and income | PARTIAL | Bills, income by hospital, department and way of paying, refunds shown. No payouts, see decision 23 |
+| Pharmacy | DONE | Low and expiring stock, orders, sales |
+| Emergency | DONE | Calls on the map, status steps, ambulances. Positions are estimated, not GPS |
+| Users and roles | PARTIAL | Staff list, what each role may do, activity log. Staff are edited by their hospital, see decision 24 |
+| Reports | DONE | Any dates up to 120 days, CSV, print or PDF |
+| Settings | DONE | Sign-ups on or off, SMS state, system health |
+
+**What is sample and what is real**
+
+- `npm run serve` fills the records with sample patients, visits, bills and trips. Every page then says "Sample data".
+- On a real server (no `DEMO`) those records start empty and fill as people use DocConnect. Nothing has to be changed in the admin pages.
+- The 20 doctors and the first 11 hospitals and clinics come from `docconnect-app/src/data/careData.ts` and the starting data, on a real server too. They are invented and labelled. Replace that list before opening to the public.
+- The group "Sample pages" (growth, jobs, posts, risk, subscriptions, support and others) runs on `docconnect-app/src/data/adminData.ts`. It is hidden on a server without sample records. These pages are partly English.
+- The small dots on the map are real hospitals from OpenStreetMap.

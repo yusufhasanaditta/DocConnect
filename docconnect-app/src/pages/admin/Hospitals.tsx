@@ -1,89 +1,75 @@
-import { useMemo, useState } from 'react';
-import { Ban, CircleCheck, ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Avatar } from '../../components/doctor/Primitives';
+import { useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { BuiltInNote, Choice } from '../../components/admin/Bits';
+import ConfirmDialog, { type Ask } from '../../components/admin/ConfirmDialog';
 import { DataTable, type Column } from '../../components/admin/DataTable';
-import { PageHead, Panel, Pill, Segmented, StatCard, Toast } from '../../components/admin/ui';
-import { toneFor } from '../../components/admin/tone';
-import { ADMIN_HOSPITALS, taka, type AdminHospital } from '../../data/adminData';
+import HospitalDrawer from '../../components/admin/HospitalDrawer';
+import HospitalForm from '../../components/admin/HospitalForm';
+import { grouped, net } from '../../components/admin/stats';
+import { PageHead, Panel, Pill, Segmented, StatCard } from '../../components/admin/ui';
+import { useAdmin } from '../../components/admin/useAdmin';
+import { AREAS } from '../../data/careData';
+import { ORG_KINDS, PLANS, priceOf } from '../../data/plans';
+import type { TenantRow } from '../../lib/clinicTypes';
+import { ORG_STATE } from '../../components/admin/orgState';
 
-const SCOPES = ['All', 'Active', 'Pending', 'Suspended', 'Unverified'] as const;
-const PLAN_TONE: Record<string, string> = { Free: 'slate', Growth: 'blue', Enterprise: 'violet' };
+const SCOPES = ['all', 'checking', 'active', 'suspended'] as const;
+type Scope = (typeof SCOPES)[number];
 
 const Hospitals = () => {
-  const navigate = useNavigate();
-  const [scope, setScope] = useState<(typeof SCOPES)[number]>('All');
-  const [rows, setRows] = useState<AdminHospital[]>(ADMIN_HOSPITALS);
-  const [toast, setToast] = useState('');
+  const [params, setParams] = useSearchParams();
+  const { t, p, n, money, platform: x, tenants, orgName, run } = useAdmin();
+  const [kind, setKind] = useState('');
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [form, setForm] = useState<TenantRow | 'new' | null>(null);
+  const scope = (SCOPES.find((s) => s === params.get('state')) ?? 'all') as Scope;
+  const open = tenants.find((o) => o.id === params.get('open'));
+  const set = (key: string, value: string) => setParams((old) => { if (value) old.set(key, value); else old.delete(key); return old; }, { replace: key === 'state' });
+  const income = new Map(grouped(x.bills, (b) => b.orgId, net).map((g) => [g.key, g.total]));
+  const rows = tenants.filter((o) => (scope === 'all' || o.state === scope) && (!kind || o.kind === kind)).sort((a, b) => Number(b.state === 'checking') - Number(a.state === 'checking'));
 
-  const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 1800); };
-  const patch = (ids: string[], next: Partial<AdminHospital>) =>
-    setRows((l) => l.map((h) => (ids.includes(h.id) ? { ...h, ...next } : h)));
-
-  const filtered = useMemo(() => rows.filter((h) => {
-    if (scope === 'Unverified') return !h.verified;
-    if (scope !== 'All') return h.status === scope;
-    return true;
-  }), [rows, scope]);
-
-  const mrr = rows.reduce((s, h) => s + h.mrr, 0);
-
-  const columns: Column<AdminHospital>[] = [
-    {
-      key: 'name', header: 'Hospital', grow: true, sortValue: (h) => h.name, csv: (h) => h.name,
-      render: (h) => (
-        <span className="dt-user">
-          <Avatar src={h.logo} name={h.name} size={32} hospital />
-          <span><b>{h.name}</b><em>{h.city}</em></span>
-        </span>
-      ),
-    },
-    { key: 'plan', header: 'Plan', sortValue: (h) => h.plan, csv: (h) => h.plan, render: (h) => <Pill tone={PLAN_TONE[h.plan]}>{h.plan}</Pill> },
-    { key: 'status', header: 'Status', sortValue: (h) => h.status, csv: (h) => h.status, render: (h) => <Pill tone={toneFor(h.status)}>{h.status}</Pill> },
-    { key: 'doctors', header: 'Doctors', align: 'right', sortValue: (h) => h.doctors, csv: (h) => h.doctors, render: (h) => h.doctors },
-    { key: 'jobs', header: 'Jobs', align: 'right', sortValue: (h) => h.jobs, csv: (h) => h.jobs, render: (h) => h.jobs },
-    { key: 'fillRate', header: 'Fill rate', align: 'right', sortValue: (h) => h.fillRate, csv: (h) => h.fillRate, render: (h) => `${h.fillRate}%` },
-    { key: 'mrr', header: 'MRR', align: 'right', sortValue: (h) => h.mrr, csv: (h) => h.mrr, render: (h) => (h.mrr ? taka(h.mrr) : '—') },
-    { key: 'joined', header: 'Joined', sortValue: (h) => h.joined, csv: (h) => h.joined, render: (h) => h.joined },
+  const change = (o: TenantRow) => {
+    const next = o.state === 'active' ? 'suspended' : 'active';
+    setAsk({
+      title: next === 'suspended' ? t(`Suspend ${o.name}?`, `${orgName(o.id)} স্থগিত করবেন?`) : o.state === 'checking' ? t(`Approve ${o.name}?`, `${orgName(o.id)} অনুমোদন করবেন?`) : t(`Reopen ${o.name}?`, `${orgName(o.id)} আবার চালু করবেন?`),
+      body: next === 'suspended' ? t('Its staff can no longer work here, and patients cannot book. Records stay safe.', 'এর কর্মীরা আর কাজ করতে পারবেন না, রোগীরাও বুক করতে পারবেন না। রেকর্ড নিরাপদ থাকবে।') : t('Check the licence number with DGHS, or the BMDC number on the BMDC register, before you say yes.', 'হ্যাঁ বলার আগে লাইসেন্স নম্বর স্বাস্থ্য অধিদপ্তরে, অথবা বিএমডিসি নম্বর বিএমডিসির তালিকায় মিলিয়ে নিন।'),
+      yes: next === 'suspended' ? t('Suspend', 'স্থগিত করুন') : o.state === 'checking' ? t('Approve', 'অনুমোদন দিন') : t('Reopen', 'চালু করুন'), danger: next === 'suspended',
+      onYes: () => run({ type: 'tenant.set', orgId: o.id, state: next }, next === 'suspended' ? t('Suspended', 'স্থগিত হয়েছে') : t('Now running', 'এখন চালু')),
+    });
+  };
+  const columns: Column<TenantRow>[] = [
+    { key: 'name', header: t('Hospital or clinic', 'হাসপাতাল বা ক্লিনিক'), grow: true, sortValue: (o) => o.name, csv: (o) => o.name, render: (o) => <span className="dt-user"><span><b>{orgName(o.id)}</b><em>{p(ORG_KINDS[o.kind])}, {p(AREAS[o.area].name)}</em></span></span> },
+    { key: 'state', header: t('Status', 'অবস্থা'), sortValue: (o) => o.state, csv: (o) => ORG_STATE[o.state].name[0], render: (o) => <Pill tone={ORG_STATE[o.state].tone}>{p(ORG_STATE[o.state].name)}</Pill> },
+    { key: 'beds', header: t('Beds in use', 'ভর্তি বেড'), sortValue: (o) => { const b = x.beds[o.id]; const all = b ? b.icuTotal + b.wardTotal : 0; return all ? Math.round(((all - b.icuFree - b.wardFree) / all) * 100) : -1; }, render: (o) => {
+      const b = x.beds[o.id];
+      const all = b ? b.icuTotal + b.wardTotal : 0;
+      if (!all) return <span className="dt-muted">{t('No beds', 'বেড নেই')}</span>;
+      const used = all - b.icuFree - b.wardFree;
+      return <span className="ad-use"><span><i style={{ width: `${(used / all) * 100}%` }} className={used / all > 0.9 ? 'is-bad' : ''} /></span>{n(used)}/{n(all)}</span>;
+    } },
+    { key: 'doctors', header: t('Doctors', 'ডাক্তার'), align: 'right', sortValue: (o) => o.doctors, render: (o) => n(o.doctors) },
+    { key: 'visits', header: t('Appointments', 'অ্যাপয়েন্টমেন্ট'), align: 'right', sortValue: (o) => o.visits, render: (o) => n(o.visits) },
+    { key: 'income', header: t('Money taken', 'আয়'), align: 'right', sortValue: (o) => income.get(o.id) ?? 0, render: (o) => money(income.get(o.id) ?? 0) },
+    { key: 'action', header: t('Action', 'কাজ'), align: 'right', isAction: true, render: (o) => <span className="ad-acts"><button type="button" className="ad-btn ad-btn--ghost" onClick={() => setForm(o)}>{t('Edit', 'বদলান')}<span className="sr-only"> {o.name}</span></button><button type="button" className={`ad-btn ${o.state === 'active' ? 'ad-btn--danger' : 'ad-btn--primary'}`} onClick={() => change(o)}>{o.state === 'active' ? t('Suspend', 'স্থগিত') : o.state === 'checking' ? t('Approve', 'অনুমোদন') : t('Reopen', 'চালু')}<span className="sr-only"> {o.name}</span></button></span> },
   ];
-
   return (
     <div className="ad-page">
-      <PageHead title="Hospitals" subtitle={`${rows.length} institutions · ${taka(mrr)} combined MRR`} />
-
+      <PageHead title={t('Hospitals', 'হাসপাতাল')} subtitle={t('Hospitals, clinics, pharmacies and ambulance services that work on DocConnect.', 'ডককানেক্টে কাজ করা হাসপাতাল, ক্লিনিক, ফার্মেসি ও অ্যাম্বুলেন্স সেবা।')} actions={<button type="button" className="ad-btn ad-btn--primary" onClick={() => setForm('new')}><Plus size={16} aria-hidden="true" />{t('Add a hospital', 'হাসপাতাল যোগ করুন')}</button>} />
+      <BuiltInNote />
       <div className="ad-grid ad-grid--stats">
-        <StatCard label="Institutions" value={String(rows.length)} tint="violet" />
-        <StatCard label="Verified" value={String(rows.filter((h) => h.verified).length)} tint="green" />
-        <StatCard label="Enterprise" value={String(rows.filter((h) => h.plan === 'Enterprise').length)} tint="blue" />
-        <StatCard label="Combined MRR" value={taka(mrr)} tint="green" />
+        <StatCard label={t('All', 'মোট')} value={n(tenants.length)} tint="green" />
+        <StatCard label={t('Waiting for approval', 'অনুমোদনের অপেক্ষায়')} value={n(tenants.filter((o) => o.state === 'checking').length)} tint="amber" />
+        <StatCard label={t('Staff working in them', 'মোট কর্মী')} value={n(x.staff.filter((s) => s.active).length)} tint="blue" />
+        <StatCard label={t('Plan value a month', 'মাসিক প্ল্যানের মূল্য')} value={money(tenants.filter((o) => o.state === 'active').reduce((s, o) => s + priceOf(o.plan, o.modules), 0))} sub={t('Nothing is charged yet', 'এখনো টাকা নেওয়া হয় না')} tint="orange" />
       </div>
-
       <Panel>
-        <div className="ad-toolbar"><Segmented options={SCOPES} value={scope} onChange={setScope} /></div>
-        <DataTable
-          rows={filtered}
-          columns={columns}
-          getId={(h) => h.id}
-          searchKeys={(h) => `${h.name} ${h.city} ${h.plan}`}
-          onRowClick={(h) => navigate(`/admin/hospitals/${h.id}`)}
-          csvName="hospitals"
-          bulkActions={(ids, clear) => (
-            <>
-              <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { patch(ids, { verified: true }); clear(); flash(`${ids.length} verified`); }}>
-                <ShieldCheck size={14} /> Verify
-              </button>
-              <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { patch(ids, { status: 'Suspended' }); clear(); flash(`${ids.length} suspended`); }}>
-                <Ban size={14} /> Suspend
-              </button>
-              <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { patch(ids, { status: 'Active' }); clear(); flash('Reactivated'); }}>
-                <CircleCheck size={14} /> Reactivate
-              </button>
-            </>
-          )}
-        />
+        <DataTable rows={rows} columns={columns} getId={(o) => o.id} csvName="hospitals" searchKeys={(o) => `${o.name} ${orgName(o.id)} ${o.regNo} ${AREAS[o.area].name.join(' ')} ${PLANS[o.plan].name[0]}`} onRowClick={(o) => set('open', o.id)}
+          toolbarExtra={<><Segmented options={SCOPES} value={scope} onChange={(s) => set('state', s === 'all' ? '' : s)} nameOf={(s) => (s === 'all' ? t('All', 'সব') : p(ORG_STATE[s].name))} /><Choice label={t('Kind', 'ধরন')} value={kind} onChange={setKind} options={[['', t('Every kind', 'সব ধরন')], ...Object.entries(ORG_KINDS).map(([k, name]): [string, string] => [k, p(name)])]} /></>} />
       </Panel>
-
-      <Toast text={toast} />
+      {open ? <HospitalDrawer org={open} onClose={() => set('open', '')} onEdit={() => setForm(open)} onState={() => change(open)} /> : null}
+      {form ? <HospitalForm org={form === 'new' ? undefined : form} onClose={() => setForm(null)} /> : null}
+      {ask ? <ConfirmDialog ask={ask} onClose={() => setAsk(null)} /> : null}
     </div>
   );
 };

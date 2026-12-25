@@ -6,6 +6,7 @@ import { addSampleHistory, demoPerson, demoTick } from '../src/lib/careDemo.ts';
 import { sharedView } from '../src/lib/selfRules.ts';
 import { CareError, adoptGuest, applyAction, viewFor } from '../src/lib/careEngine.ts';
 import { UPLOAD_MAX, UPLOAD_TYPES, addPatient, addUpload, findByPhone, staffByName } from '../src/lib/accounts.ts';
+import { isClosed } from '../src/lib/platformView.ts';
 import { newOrg } from '../src/lib/clinicEngine.ts';
 import type { OrgKind } from '../src/lib/clinicTypes.ts';
 import { need, ofOrg } from '../src/lib/clinicCore.ts';
@@ -166,6 +167,26 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
 
   /** Whoever opens a clinic becomes its main admin. It works at once, but
    *  patients only find it after the platform admin has checked it. */
+  /** The platform admin adds a hospital. Its owner gets a first password that
+   *  is shown once and has to be changed at the first sign-in. */
+  const addOrg = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
+    const phone = String(body.phone);
+    if (!PHONE.test(phone)) throw new CareError('invalid');
+    const owner = nameIn(body.owner);
+    if (!KINDS.includes(body.kind as OrgKind)) throw new CareError('invalid');
+    const org = { ...newOrg(clock(), db.getState(), { name: body.name, kind: body.kind as OrgKind, area: body.area, regNo: body.regNo, modules: body.modules }), state: 'active' as const };
+    const password = newPassword();
+    const admin = await db.addUser(loginKey('staff', phone), password, owner, 'staff', randomUUID(), true);
+    if (!admin) throw new CareError('phone_used');
+    const username = `admin@${org.domain}`;
+    const s = db.getState();
+    db.save({ ...s, orgs: [...s.orgs, org], staff: [...s.staff, { id: admin.id, orgId: org.id, name: owner, job: 'admin', areas: JOBS.admin.areas, active: true, main: true, phone, username }] });
+    await db.addAlias(admin.id, loginKey('staff', username));
+    audit(org.id, actor.name, 'admin.newOrg', `${org.name} added by DocConnect`);
+    notify();
+    return json(res, 200, { password, username, phone, url: urlFor('/desk/start'), view: viewFor(db.getState(), actor) });
+  };
+
   const openOrg = async (req: IncomingMessage, res: ServerResponse, body: Record<string, unknown>) => {
     const { phone, password } = credentials(body);
     const owner = nameIn(body.owner);
@@ -417,11 +438,13 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
       limitLogin(phone);
       if (route === 'POST /api/login') {
         const user = await db.checkUser(loginKey(side, phone), password);
-        if (!user) throw new CareError('wrong_login');
+        // The right password at the wrong door: a patient must not open the admin console.
+        if (user?.role !== side) throw new CareError('wrong_login');
         limitLogin.refund(ip);
         limitLogin.refund(phone);
         return signIn(req, res, user);
       }
+      if (isClosed(db.getState(), 'newPatients')) throw new CareError('signup_closed');
       const user = await db.addUser(phone, password, nameIn(body.name), 'patient');
       if (!user) throw new CareError('phone_used');
       remember(user, phone, await givePatientName(user.id, user.name));
@@ -429,8 +452,15 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
     }
     if (route === 'POST /api/org') {
       if (side !== 'staff') throw new CareError('forbidden');
+      if (isClosed(db.getState(), 'newClinics')) throw new CareError('signup_closed');
       limitLogin(ip);
       return openOrg(req, res, body);
+    }
+    if (route === 'POST /api/admin/org') {
+      const actor = actorOf(req, side);
+      if (actor.role !== 'super') throw new CareError('forbidden');
+      limitActions(actor.id);
+      return addOrg(res, actor, body);
     }
     if (route === 'POST /api/staff') {
       const actor = actorOf(req, side);

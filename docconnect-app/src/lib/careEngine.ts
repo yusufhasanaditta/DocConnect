@@ -9,7 +9,7 @@ import { dhakaDate, inLine, mainChamber, queueKey, slotKey } from './careSlots.t
 import type { Actor, CareAction, CareState, CareView, DoctorStatus, Referral, ReferralStep, Visit } from './careTypes.ts';
 import { publicBeds } from './bedRules.ts';
 import { clinicPatch, isClinicAction, postOf } from './clinicEngine.ts';
-import { clinicViewFor, isOpenTo, seesVisit } from './clinicView.ts';
+import { clinicViewFor, isOpenTo, publicPresence, seesVisit } from './clinicView.ts';
 
 /** The rules of the care side, with no storage or network in them. The server
  *  runs them for everyone; without a server the browser runs the same code. */
@@ -235,7 +235,7 @@ export const viewFor = (s: CareState, me: Actor, now = Date.now()): CareView => 
   return {
     ...clinicViewFor(s, me, now),
     me,
-    presence: s.presence,
+    presence: publicPresence(s, me),
     beds: publicBeds(s),
     visits: s.visits.filter((v) => mine(v) || atWork(v)),
     queues,

@@ -1,10 +1,10 @@
-import type { Org, Shift, Trip } from './clinicTypes';
+import type { Shift, Trip } from './clinicTypes';
 import { roadKm, travelMinutes, type Spot } from './geo';
 
 /** Where the ambulance should be by now. A driver who shares their position
  *  gives the start of the drive; the rest is worked out from the road and the
  *  clock, so every screen calls this an estimate. */
-export const tripPosition = (trip: Trip, org: Org | undefined, now: number, shift?: Pick<Shift, 'lat' | 'lng'>): { spot: Spot; minutesLeft: number } => {
+export const tripPosition = (trip: Pick<Trip, 'lat' | 'lng' | 'toLat' | 'toLng' | 'status' | 'since'>, org: Spot | undefined, now: number, shift?: Pick<Shift, 'lat' | 'lng'>): { spot: Spot; minutesLeft: number } => {
   const pickup = { lat: trip.lat, lng: trip.lng };
   const base = shift ? { lat: shift.lat, lng: shift.lng } : org ? { lat: org.lat, lng: org.lng } : pickup;
   const goal = { lat: trip.toLat, lng: trip.toLng };

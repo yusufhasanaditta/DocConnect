@@ -23,3 +23,10 @@ Defaults chosen while building, so nobody has to guess later. Newest at the bott
 19. Free bed numbers shown to patients are counted from the wards, not typed.
 20. Money earned by a part that was later switched off stays in the books as "Other".
 21. The phone number of the person staying with a patient is kept on the bed record. Only the desk, the ward, the doctor in charge and the patient see it.
+22. The main admin sees patient names, a phone number with the middle hidden, and appointment times. This replaces the older rule "the admin sees no patients". Diagnosis, prescriptions, reports, readings and the reason for a visit are never sent to the admin, and each opened profile is written in the activity log.
+23. Refunds stay with the hospital's own desk; the admin sees them but does not give them. There is no payout page because DocConnect holds no money.
+24. Each hospital's owner manages its own staff. The admin can suspend the hospital or a doctor, not edit single staff accounts. A main admin account is made only on the server.
+25. The admin charts are drawn from the records themselves. There is no made-up twelve-month history, so a new server starts with empty charts.
+26. A suspended doctor is shown to patients as on leave and cannot be booked. The reason is not shown to them.
+27. A right password at the wrong door is refused: a patient, doctor or hospital account cannot sign in at `/admin`.
+28. The admin console is always dark. The visitor's own theme comes back on leaving it.

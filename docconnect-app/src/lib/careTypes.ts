@@ -138,5 +138,5 @@ export type CareAction =
 
 export type CareErrorCode =
   | 'forbidden' | 'invalid' | 'not_found' | 'slot_taken' | 'on_leave' | 'already_booked' | 'bad_code' | 'identifies_patient'
-  | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used'
+  | 'offline' | 'signed_out' | 'too_many' | 'wrong_login' | 'phone_used' | 'signup_closed'
   | 'unpaid' | 'room_busy' | 'bed_busy' | 'day_full' | 'plan_limit' | 'out_of_stock' | 'suspended' | 'dispensed' | 'busy_vehicle' | 'name_used' | 'too_big' | 'no_dose' | 'main_only' | 'must_change' | 'sms_off' | 'wait' | 'bad_otp' | 'same_password';

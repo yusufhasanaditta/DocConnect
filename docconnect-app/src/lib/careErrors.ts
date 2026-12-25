@@ -34,6 +34,7 @@ const TEXT: Record<CareErrorCode, Pair> = {
   too_big: ['That file is too large. 3 MB is the most', 'ফাইলটি বেশি বড়। সর্বোচ্চ ৩ এমবি'],
   busy_vehicle: ['That ambulance is on another trip', 'ওই অ্যাম্বুলেন্স অন্য ট্রিপে আছে'],
   phone_used: ['That number already has an account. Sign in instead', 'এই নম্বরে অ্যাকাউন্ট আছে। সাইন ইন করুন'],
+  signup_closed: ['New sign-ups are closed for now. Try again later', 'নতুন নিবন্ধন এখন বন্ধ। পরে আবার চেষ্টা করুন'],
 };
 
 export const errorText = (e: unknown): Pair => TEXT[e instanceof CareError ? e.code : 'offline'];

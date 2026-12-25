@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { useLang } from '../../hooks/usePrefs';
+import { downloadText, toCsv } from '../../lib/download';
 import { Empty } from './ui';
 
 export interface Column<T> {
@@ -10,6 +12,8 @@ export interface Column<T> {
   csv?: (row: T) => string | number;
   align?: 'left' | 'right' | 'center';
   grow?: boolean;
+  /** Holds buttons of its own, so a click here does not open the row. */
+  isAction?: boolean;
 }
 
 interface Props<T> {
@@ -27,8 +31,9 @@ interface Props<T> {
 
 export function DataTable<T>({
   rows, columns, getId, searchKeys, onRowClick, pageSize = 12,
-  csvName, bulkActions, toolbarExtra, emptyNote = 'Nothing matches the current filters.',
+  csvName, bulkActions, toolbarExtra, emptyNote,
 }: Props<T>) {
+  const { t, n } = useLang();
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -64,15 +69,9 @@ export function DataTable<T>({
   };
 
   const exportCsv = () => {
-    const head = columns.map((c) => `"${c.header}"`).join(',');
-    const body = filtered.map((r) =>
-      columns.map((c) => `"${String(c.csv ? c.csv(r) : c.sortValue ? c.sortValue(r) : '').replace(/"/g, '""')}"`).join(','),
-    ).join('\n');
-    const blob = new Blob([`${head}\n${body}`], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `${csvName ?? 'export'}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    const cols = columns.filter((c) => c.csv ?? c.sortValue);
+    // The mark at the start lets Excel read Bangla.
+    downloadText(`${csvName ?? 'export'}.csv`, `\uFEFF${toCsv([cols.map((c) => c.header), ...filtered.map((r) => cols.map((c) => (c.csv ?? c.sortValue!)(r)))])}`, 'text/csv');
   };
 
   return (
@@ -84,13 +83,13 @@ export function DataTable<T>({
             <input
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(0); }}
-              placeholder="Search…"
-              aria-label="Search table"
+              placeholder={t('Search', 'খুঁজুন')}
+              aria-label={t('Search this list', 'এই তালিকায় খুঁজুন')}
             />
           </label>
         )}
         {toolbarExtra}
-        <span className="dt-count">{filtered.length.toLocaleString()} rows</span>
+        <span className="dt-count">{t(`${filtered.length.toLocaleString('en-IN')} rows`, `${n(filtered.length)}টি সারি`)}</span>
         {csvName && (
           <button type="button" className="ad-btn ad-btn--ghost" onClick={exportCsv}>
             <Download size={14} aria-hidden="true" /> CSV
@@ -100,7 +99,7 @@ export function DataTable<T>({
 
       {bulkActions && selected.length > 0 && (
         <div className="dt-bulk">
-          <span>{selected.length} selected</span>
+          <span>{t(`${selected.length} chosen`, `${n(selected.length)}টি বাছাই করা`)}</span>
           {bulkActions(selected, () => setSelected([]))}
         </div>
       )}
@@ -117,7 +116,7 @@ export function DataTable<T>({
                     onChange={(e) => setSelected((s) =>
                       e.target.checked ? Array.from(new Set([...s, ...viewIds])) : s.filter((id) => !viewIds.includes(id)),
                     )}
-                    aria-label="Select page"
+                    aria-label={t("Choose this page", "এই পাতার সব বাছুন")}
                   />
                 </th>
               )}
@@ -125,14 +124,16 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   className={`${c.align === 'right' ? 'dt-r' : c.align === 'center' ? 'dt-c' : ''}${c.sortValue ? ' dt-sortable' : ''}`}
-                  onClick={c.sortValue ? () => toggleSort(c.key) : undefined}
+                  aria-sort={sortKey === c.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
-                  {c.header}
-                  {c.sortValue && (
-                    sortKey === c.key
-                      ? (sortDir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)
-                      : <ArrowUpDown size={12} className="dt-sort-idle" />
-                  )}
+                  {c.sortValue ? (
+                    <button type="button" onClick={() => toggleSort(c.key)}>
+                      {c.header}
+                      {sortKey === c.key
+                        ? (sortDir === 'asc' ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />)
+                        : <ArrowUpDown size={12} className="dt-sort-idle" aria-hidden="true" />}
+                    </button>
+                  ) : c.header}
                 </th>
               ))}
             </tr>
@@ -145,6 +146,8 @@ export function DataTable<T>({
                   key={id}
                   className={onRowClick ? 'dt-clickable' : ''}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRowClick(row); } : undefined}
                 >
                   {bulkActions && (
                     <td className="dt-check" onClick={(e) => e.stopPropagation()}>
@@ -152,12 +155,12 @@ export function DataTable<T>({
                         type="checkbox"
                         checked={selected.includes(id)}
                         onChange={(e) => setSelected((s) => (e.target.checked ? [...s, id] : s.filter((x) => x !== id)))}
-                        aria-label={`Select ${id}`}
+                        aria-label={t(`Choose ${id}`, `${id} বাছুন`)}
                       />
                     </td>
                   )}
                   {columns.map((c) => (
-                    <td key={c.key} className={`${c.align === 'right' ? 'dt-r' : c.align === 'center' ? 'dt-c' : ''}${c.grow ? ' dt-grow' : ''}`}>
+                    <td key={c.key} onClick={c.isAction ? (e) => e.stopPropagation() : undefined} className={`${c.align === 'right' ? 'dt-r' : c.align === 'center' ? 'dt-c' : ''}${c.grow ? ' dt-grow' : ''}`}>
                       {c.render(row)}
                     </td>
                   ))}
@@ -168,15 +171,15 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {filtered.length === 0 && <Empty icon={<Search size={22} />} title="No results" note={emptyNote} />}
+      {filtered.length === 0 && <Empty icon={<Search size={22} />} title={t('Nothing here', 'কিছু নেই')} note={emptyNote ?? t('Nothing matches. Try another search or filter.', 'কিছু মেলেনি। অন্যভাবে খুঁজে দেখুন।')} />}
 
       {pages > 1 && (
         <div className="dt-pager">
-          <button type="button" className="ad-btn ad-btn--ghost" aria-label="Previous page" disabled={clampedPage === 0} onClick={() => setPage(clampedPage - 1)}>
+          <button type="button" className="ad-btn ad-btn--ghost" aria-label={t('Previous page', 'আগের পাতা')} disabled={clampedPage === 0} onClick={() => setPage(clampedPage - 1)}>
             <ChevronLeft size={15} />
           </button>
-          <span>Page {clampedPage + 1} of {pages}</span>
-          <button type="button" className="ad-btn ad-btn--ghost" aria-label="Next page" disabled={clampedPage >= pages - 1} onClick={() => setPage(clampedPage + 1)}>
+          <span>{t(`Page ${clampedPage + 1} of ${pages}`, `${n(pages)} পাতার ${n(clampedPage + 1)}`)}</span>
+          <button type="button" className="ad-btn ad-btn--ghost" aria-label={t('Next page', 'পরের পাতা')} disabled={clampedPage >= pages - 1} onClick={() => setPage(clampedPage + 1)}>
             <ChevronRight size={15} />
           </button>
         </div>

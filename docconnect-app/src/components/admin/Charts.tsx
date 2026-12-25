@@ -2,14 +2,14 @@
    Every colour comes through CSS variables so charts track the theme. */
 
 const TONES: Record<string, string> = {
-  orange: 'var(--primary-color)',
-  blue: '#2f7ed8',
-  green: '#1e9e57',
-  violet: '#7b5cd6',
-  red: '#e5484d',
-  amber: '#d1900a',
-  rose: '#d6457b',
-  slate: '#64748b',
+  orange: '#e2762f',
+  blue: '#5b8def',
+  green: '#14a892',
+  violet: '#c558a5',
+  red: '#e5605f',
+  amber: '#a3892b',
+  rose: '#c558a5',
+  slate: '#7d9196',
 };
 const toneColor = (t = 'orange') => TONES[t] ?? TONES.orange;
 
@@ -23,7 +23,7 @@ export const Sparkline = ({ data, tone = 'orange', height = 34 }: { data: number
   const pts = data.map((v, i) => `${(i * step).toFixed(1)},${(height - ((v - min) / span) * (height - 4) - 2).toFixed(1)}`).join(' ');
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={toneColor(tone)} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline className="spark-line" pathLength={1} points={pts} fill="none" stroke={toneColor(tone)} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 };

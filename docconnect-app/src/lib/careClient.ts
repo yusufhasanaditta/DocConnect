@@ -5,6 +5,7 @@ import { JOBS } from '../data/plans.ts';
 import { registerDrugs } from '../data/drugs.ts';
 import { registerTests } from '../data/labTests.ts';
 import { newOrg } from './clinicEngine.ts';
+import { isClosed } from './platformView.ts';
 import { accountOf, findPeople } from './linkRules.ts';
 import type { Job, OrgKind } from './clinicTypes.ts';
 import type { CareAction, CareErrorCode, CareState, CareView, Role } from './careTypes.ts';
@@ -12,7 +13,7 @@ import type { CareAction, CareErrorCode, CareState, CareView, Role } from './car
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
 export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org' | 'password' | 'forgot/new';
-export type AskPath = 'people' | 'forgot' | 'patient/reset' | 'staff/reset' | 'sms/retry' | 'sms/show' | 'sms/test' | 'sms';
+export type AskPath = 'people' | 'forgot' | 'patient/reset' | 'staff/reset' | 'sms/retry' | 'sms/show' | 'sms/test' | 'sms' | 'admin/org';
 export interface NewStaff { name: string; job: Job; username: string; password?: string; phone?: string }
 /** A first or reset password, shown once, with the message that carries it. */
 export interface GivenLogin { password: string; username?: string; phone?: string; url?: string; text?: string; smsId?: string }
@@ -63,6 +64,8 @@ const readLocal = (): CareState => {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<CareState> | null;
     for (const key of PRIVATE) if (stored) Object.assign(stored, { [key]: seed[key] });
+    // Added later: an older copy simply has none yet.
+    if (stored) stored.adminMarks ??= [];
     const sound = stored && Object.entries(seed).every(([k, v]) => {
       const own = stored[k as keyof CareState];
       return Array.isArray(v) ? Array.isArray(own) : typeof own === typeof v && own !== null;
@@ -138,6 +141,7 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
       if (sample) { become({ id: sample.id, role: 'staff', name: sample.name }); onView(viewFor(state, me)); return viewFor(state, me); }
       if (path === 'login' && 'user' in body) throw new CareError('wrong_login');
       if (path === 'org' && side === 'staff') {
+        if (isClosed(state, 'newClinics')) throw new CareError('signup_closed');
         const clock = { now: Date.now(), id: newId };
         const f = body as Record<string, unknown>;
         const org = newOrg(clock, state, { name: f.name, kind: f.kind as OrgKind, area: f.area, regNo: f.regNo, modules: f.modules });
@@ -165,6 +169,14 @@ const connectLocal = (side: Role, onView: (v: CareView) => void): CareConnection
     findPhone: async (phone) => findByPhone(state, me, phone, Date.now()),
     ask: async <T,>(path: AskPath, body: object = {}) => {
       if (path === 'people' && 'q' in body) return { found: findPeople(state, me, String(body.q)) } as T;
+      if (path === 'admin/org' && me.role === 'super') {
+        const f = body as Record<string, unknown>;
+        const org = { ...newOrg({ now: Date.now(), id: newId }, state, { name: f.name, kind: f.kind as OrgKind, area: f.area, regNo: f.regNo, modules: f.modules }), state: 'active' as const };
+        const username = `admin@${org.domain}`;
+        const log = { id: newId(), orgId: org.id, who: me.name, what: 'admin.newOrg', about: `${org.name} added by DocConnect`, at: Date.now() };
+        publish({ ...state, orgs: [...state.orgs, org], audit: [log, ...state.audit], staff: [...state.staff, { id: newId(), orgId: org.id, name: String(f.owner).trim().slice(0, 60), job: 'admin', areas: JOBS.admin.areas, active: true, main: true, username }] });
+        return { password: '', username } as T;
+      }
       throw new CareError('offline');
     },
     upload: async (blob, name) => {

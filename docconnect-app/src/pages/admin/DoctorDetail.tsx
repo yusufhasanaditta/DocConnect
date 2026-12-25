@@ -37,7 +37,7 @@ const DoctorDetail = () => {
   return (
     <div className="ad-page">
       <DetailHead
-        onBack={() => navigate('/admin/doctors')}
+        onBack={() => navigate('/admin/network/doctors')}
         avatar={<Avatar src={user.avatar} name={user.name} size={52} />}
         title={<>{user.name} {user.verified && <BadgeCheck size={16} className="dt-verified" aria-label="verified" />}</>}
         subtitle={`${user.specialty} · ${user.city} · ${user.bmdc}`}
@@ -137,7 +137,7 @@ const DoctorDetail = () => {
               <button type="button" className="ad-btn ad-btn--ghost" onClick={() => flash('Verification email sent')}><Mail size={14} /> Resend verification</button>
               <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { set({ riskScore: 0 }); flash('Risk cleared'); }}><ShieldAlert size={14} /> Clear risk flag</button>
             </div>
-            <button type="button" className="ad-btn ad-btn--danger ad-w-full" onClick={() => { navigate('/admin/doctors'); }}>
+            <button type="button" className="ad-btn ad-btn--danger ad-w-full" onClick={() => { navigate('/admin/network/doctors'); }}>
               <Trash2 size={14} /> Delete account permanently
             </button>
           </Panel>

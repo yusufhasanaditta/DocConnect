@@ -34,3 +34,5 @@ public/ocr/*.js
 
 # Downloaded medicine files, see docs/FREE_STACK.md
 data/medicines
+
+.vercel

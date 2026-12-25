@@ -6,6 +6,7 @@ import { DEFAULT_TIMES } from './medicine.ts';
 import { byTurn } from './lineRules.ts';
 import { relativesOf } from './linkRules.ts';
 import { personKey } from './person.ts';
+import { isSuspended, platformViewFor } from './platformView.ts';
 import { canCarry, isBusy } from './tripRules.ts';
 
 export { personKey };
@@ -21,7 +22,11 @@ const noResults = (l: LabJob): LabJob => ({ ...l, values: [], note: '', fileId: 
 const forPharmacy = (r: Rx): Rx => ({ ...r, vitals: {}, complaints: '', findings: '', diagnosis: '', advice: '', tests: [] });
 const asOutsider = (o: Org, me: string): Org => ({ ...o, invites: o.invites.filter((d) => d === me), rooms: [], services: [], regNo: '', domain: '' });
 
-export const isOpenTo = (s: CareState, c: Chamber) => !c.orgId || s.orgs.find((o) => o.id === c.orgId)?.state === 'active';
+/** A suspended doctor is shown as away to everybody but the main admin. */
+export const publicPresence = (s: CareState, me: Actor) => (me.role === 'super' ? s.presence : Object.fromEntries(Object.entries(s.presence).map(([id, x]) => [id, id !== me.id && isSuspended(s, id) ? { ...x, status: 'leave' as const, video: false } : x])));
+
+/** Patients can book here: the clinic is running and the doctor is not suspended. */
+export const isOpenTo = (s: CareState, c: Chamber) => !isSuspended(s, c.doctorId) && (!c.orgId || s.orgs.find((o) => o.id === c.orgId)?.state === 'active');
 
 export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView => {
   const post = postOf(s, me);
@@ -134,6 +139,7 @@ export const clinicViewFor = (s: CareState, me: Actor, now: number): ClinicView 
     relatives: me.role === 'patient' ? relativesOf(s, me) : [],
     audit: can('setup') ? s.audit.filter(ours).slice(0, AUDIT_SHOWN) : [],
     times: s.doseTimes.find((t) => t.ownerId === me.id)?.times ?? DEFAULT_TIMES,
+    platform: platformViewFor(s, me, now),
     tenants: me.role !== 'super' ? [] : s.orgs.map((o) => ({
       id: o.id, name: o.name, regNo: o.regNo, kind: o.kind, area: o.area, plan: o.plan, modules: o.modules, state: o.state, since: o.since, doctors: o.doctors.length,
       staff: s.staff.filter((x) => x.orgId === o.id && x.active).length, visits: s.visits.filter((v) => v.orgId === o.id).length,

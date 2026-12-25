@@ -4,19 +4,20 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../../components/doctor/Primitives';
 import { DetailHead, KeyVal, NotFound, Panel, Pill, Toast } from '../../components/admin/ui';
 import { toneFor } from '../../components/admin/tone';
-import { ADMIN_VERIFICATIONS, type AdminVerification, type VerificationStatus } from '../../data/adminData';
+import { useChecks } from '../../components/admin/useChecks';
+import type { VerificationStatus } from '../../data/adminData';
 
 const VerificationDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const found = ADMIN_VERIFICATIONS.find((v) => v.id === id);
-  const [v, setV] = useState<AdminVerification | undefined>(found);
+  const { rows, decide: save } = useChecks();
+  const v = rows.find((x) => x.id === id);
   const [toast, setToast] = useState('');
   const [reason, setReason] = useState('');
 
   if (!v) return <NotFound what="Verification" />;
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 1800); };
-  const decide = (s: VerificationStatus, m: string) => { setV((x) => (x ? { ...x, status: s } : x)); flash(m); };
+  const decide = (s: VerificationStatus) => save([v.id], s);
 
   const passed = v.checks.filter((c) => c.ok).length;
 
@@ -31,11 +32,11 @@ const VerificationDetail = () => {
         actions={
           v.status === 'Pending' ? (
             <>
-              <button type="button" className="ad-btn ad-btn--danger" onClick={() => decide('Rejected', 'Rejected')}><X size={14} /> Reject</button>
-              <button type="button" className="ad-btn ad-btn--primary" onClick={() => decide('Approved', 'Approved')}><Check size={14} /> Approve</button>
+              <button type="button" className="ad-btn ad-btn--danger" onClick={() => decide('Rejected')}><X size={14} /> Reject</button>
+              <button type="button" className="ad-btn ad-btn--primary" onClick={() => decide('Approved')}><Check size={14} /> Approve</button>
             </>
           ) : (
-            <button type="button" className="ad-btn ad-btn--ghost" onClick={() => decide('Pending', 'Back to pending')}>Reopen</button>
+            <button type="button" className="ad-btn ad-btn--ghost" onClick={() => decide('Pending')}>Reopen</button>
           )
         }
       />
@@ -65,7 +66,7 @@ const VerificationDetail = () => {
           {v.status === 'Pending' && (
             <>
               <textarea className="ad-textarea" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Rejection reason (sent to applicant)…" />
-              <button type="button" className="ad-btn ad-btn--danger ad-w-full" disabled={!reason.trim()} onClick={() => decide('Rejected', 'Rejected with reason')}>
+              <button type="button" className="ad-btn ad-btn--danger ad-w-full" disabled={!reason.trim()} onClick={() => decide('Rejected')}>
                 Reject with reason
               </button>
             </>

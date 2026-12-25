@@ -1,6 +1,7 @@
 import type { AreaId } from '../data/careData.ts';
 import type { Drug } from '../data/drugs.ts';
 import type { LabTest } from '../data/labTests.ts';
+import type { PlatformView } from './platformView.ts';
 
 /** Everything a clinic or hospital runs on. Each record carries the `orgId`
  *  it belongs to; the engine never lets one tenant reach another's. */
@@ -402,6 +403,8 @@ export interface Upload { id: string; ownerId: string; orgId: string; name: stri
 export interface Donor { id: string; userId: string; name: string; group: string; area: AreaId; phone: string; lastGave: string; on: boolean }
 export interface BloodAsk { id: string; donorId: string; fromId: string; fromName: string; place: string; status: 'asked' | 'yes' | 'no'; phone: string; at: number }
 
+/** Something the platform admin decided: a doctor suspended, sign-ups closed. */
+export interface AdminMark { id: string; kind: 'doctor' | 'setting' | 'check'; value: string; by: string; at: number }
 export interface Audit { id: string; orgId: string; who: string; what: string; about: string; at: number }
 
 export interface ClinicState {
@@ -459,15 +462,18 @@ export interface ClinicState {
   shares: Share[];
   jobs: JobPost[];
   applies: JobApply[];
+  adminMarks: AdminMark[];
 }
 export interface TenantRow { id: string; name: string; regNo: string; kind: Org['kind']; area: AreaId; plan: Plan; modules: Module[]; state: OrgState; doctors: number; staff: number; visits: number; since: number }
 
 /** What a member of staff, an owner or an admin is working in. */
 export interface Post { orgId: string; job: Job; areas: Area[]; main?: boolean; limits?: Limits }
-export interface ClinicView extends Omit<ClinicState, 'doseTimes'> {
+export interface ClinicView extends Omit<ClinicState, 'doseTimes' | 'adminMarks'> {
   post?: Post;
   times: DoseTimes;
   tenants: TenantRow[];
+  /** Filled in for the platform admin only. */
+  platform: PlatformView;
   relatives: Relative[];
 }
 
@@ -588,4 +594,8 @@ export type ClinicAction =
   | { type: 'job.say'; id: string; text: string }
   | { type: 'staff.add'; name: string; job: Job; username: string; phone?: string }
   | { type: 'staff.set'; id: string; areas: Area[]; active: boolean; limits?: Limits; job?: Job }
-  | { type: 'tenant.set'; orgId: string; state: OrgState };
+  | { type: 'tenant.set'; orgId: string; state: OrgState }
+  | { type: 'admin.org'; orgId: string; name: string; regNo: string; area: AreaId; plan: Plan; modules: Module[] }
+  | { type: 'admin.cancel'; visitId: string; why: string }
+  | { type: 'admin.mark'; kind: AdminMark['kind']; target: string; value: string }
+  | { type: 'admin.opened'; patientId: string };

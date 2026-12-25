@@ -1,62 +1,66 @@
-import { useState } from 'react';
-import { Database, Download, Globe, KeyRound, LogOut, ShieldAlert } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { PageHead, Panel, Toast } from '../../components/admin/ui';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import ConfirmDialog, { type Ask } from '../../components/admin/ConfirmDialog';
+import { KeyVal, PageHead, Panel, Pill } from '../../components/admin/ui';
+import { useAdmin } from '../../components/admin/useAdmin';
+import { useCare } from '../../context/careContext';
+import type { SmsInfo } from '../../lib/careClient';
 
-const ToggleRow = ({
-  label, note, on, onToggle,
-}: { label: string; note: string; on: boolean; onToggle: () => void }) => (
-  <div className="ad-set-row">
-    <div><b>{label}</b><span>{note}</span></div>
-    <button type="button" className={`ad-switch${on ? ' is-on' : ''}`} onClick={onToggle} aria-pressed={on} aria-label={label} />
-  </div>
-);
+type Health = { ms: number; info: SmsInfo } | 'none' | undefined;
 
 const AdminSettings = () => {
-  const navigate = useNavigate();
-  const [maintenance, setMaintenance] = useState(false);
-  const [signups, setSignups] = useState(true);
-  const [autoHide, setAutoHide] = useState(true);
-  const [toast, setToast] = useState('');
-  const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 1800); };
+  const { view, ask } = useCare();
+  const { t, p, n, platform: x, mode, run } = useAdmin();
+  const [sure, setSure] = useState<Ask | null>(null);
+  const [health, setHealth] = useState<Health>();
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const start = performance.now();
+    ask<SmsInfo>('sms').then((info) => { if (live) setHealth({ ms: Math.round(performance.now() - start), info }); }, () => { if (live) setHealth('none'); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening and on "check again"
+  }, [again]);
 
+  const switches = [
+    { id: 'newPatients', name: t('New patients can sign up', 'নতুন রোগী নিবন্ধন করতে পারেন'), note: t('When off, people who already have an account still sign in.', 'বন্ধ থাকলেও যাঁদের অ্যাকাউন্ট আছে তাঁরা সাইন ইন করতে পারবেন।') },
+    { id: 'newClinics', name: t('New clinics can register', 'নতুন ক্লিনিক নিবন্ধন করতে পারে'), note: t('When off, only you can add a hospital.', 'বন্ধ থাকলে শুধু আপনি হাসপাতাল যোগ করতে পারবেন।') },
+  ];
+  const isOn = (id: string) => x.marks.find((m) => m.id === `setting:${id}`)?.value !== 'off';
+  const flip = (id: string, name: string) => {
+    const on = isOn(id);
+    const go = () => run({ type: 'admin.mark', kind: 'setting', target: id, value: on ? 'off' : 'on' }, on ? t('Switched off', 'বন্ধ হয়েছে') : t('Switched on', 'চালু হয়েছে'));
+    if (on) setSure({ title: t('Switch this off?', 'এটি বন্ধ করবেন?'), body: name, yes: t('Switch off', 'বন্ধ করুন'), danger: true, onYes: go }); else void go();
+  };
+  const failed = view.sms.filter((m) => m.status === 'failed').length;
+  const queued = view.sms.filter((m) => m.status === 'queued').length;
+  const service = health && health !== 'none' ? health.info.provider : null;
   return (
     <div className="ad-page">
-      <PageHead title="Console Settings" subtitle="Platform-wide controls and admin account." />
-
+      <PageHead title={t('Settings', 'সেটিংস')} subtitle={t('Switches for the whole platform, text messages and the state of the system.', 'পুরো প্ল্যাটফর্মের সুইচ, এসএমএস ও সিস্টেমের অবস্থা।')} />
       <div className="ad-cols ad-cols--1-1">
-        <Panel title="Platform">
-          <ToggleRow label="Maintenance mode" note="Doctors & hospitals see a downtime page; console stays up." on={maintenance} onToggle={() => { setMaintenance((v) => !v); flash(maintenance ? 'Platform live' : 'Maintenance ON'); }} />
-          <ToggleRow label="Allow new signups" note="Turn off to freeze registration during an incident." on={signups} onToggle={() => { setSignups((v) => !v); flash('Updated'); }} />
-          <ToggleRow label="Auto-hide reported content" note="Hide a post automatically once it hits 4 reports." on={autoHide} onToggle={() => { setAutoHide((v) => !v); flash('Updated'); }} />
-          {maintenance && <p className="ad-warn-note"><ShieldAlert size={13} /> Maintenance mode is active.</p>}
+        <Panel title={t('Sign-ups', 'নিবন্ধন')}>
+          {switches.map((s) => <div key={s.id} className="ad-set-row"><div><b>{s.name}</b><span>{s.note}</span></div><button type="button" role="switch" aria-checked={isOn(s.id)} aria-label={s.name} className={`ad-switch${isOn(s.id) ? ' is-on' : ''}`} onClick={() => flip(s.id, s.name)} /></div>)}
         </Panel>
-
-        <Panel title="Data & security">
-          <button type="button" className="ad-set-link" onClick={() => flash('Export queued — you will get an email')}>
-            <Download size={16} /> <span><b>Export platform data</b><em>Full CSV bundle of users, hospitals, jobs</em></span>
-          </button>
-          <button type="button" className="ad-set-link" onClick={() => flash('Backup started')}>
-            <Database size={16} /> <span><b>Run manual backup</b><em>Last automatic backup: 2 hrs ago</em></span>
-          </button>
-          <button type="button" className="ad-set-link" onClick={() => flash('New key generated')}>
-            <KeyRound size={16} /> <span><b>Rotate API keys</b><em>Invalidates existing integration tokens</em></span>
-          </button>
-          <button type="button" className="ad-set-link" onClick={() => navigate('/admin/roles')}>
-            <Globe size={16} /> <span><b>Manage admin access</b><em>Roles, 2FA and audit</em></span>
-          </button>
+        <Panel title={t('Text messages', 'এসএমএস')} >
+          <KeyVal rows={[
+            [t('Service', 'সেবা'), service ? service.name : <Pill key="s" tone="amber">{t('No service connected', 'কোনো সেবা যুক্ত নেই')}</Pill>],
+            ...(service && health && health !== 'none' ? [[t('Sent today', 'আজ পাঠানো'), `${n(health.info.used.day)} / ${n(service.perDay)}`], [t('Sent this month', 'এই মাসে পাঠানো'), `${n(health.info.used.month)} / ${n(service.perMonth)}`]] as [string, string][] : []),
+            [t('Waiting', 'অপেক্ষায়'), n(queued)], [t('Failed', 'যায়নি'), n(failed)],
+          ]} />
+          {service ? null : <p className="ad-note">{t('Until textbee or another service is set in the server’s settings file, messages are kept here and not sent.', 'সার্ভারের সেটিংস ফাইলে textbee বা অন্য সেবা না বসানো পর্যন্ত বার্তা এখানে জমা থাকে, পাঠানো হয় না।')}</p>}
+          <Link className="ad-btn" to="/admin/messages">{t('Open messages', 'এসএমএস দেখুন')}</Link>
         </Panel>
       </div>
-
-      <Panel title="Your admin account">
-        <div className="ad-me-card">
-          <span className="ad-me-avatar ad-me-avatar--lg">SA</span>
-          <div><b>Super Admin</b><span>Owner · full access · 2FA enabled</span></div>
-          <button type="button" className="ad-btn ad-btn--danger" onClick={() => navigate('/')}><LogOut size={14} /> Sign out</button>
-        </div>
+      <Panel title={t('System health', 'সিস্টেমের অবস্থা')} action={t('Check again', 'আবার দেখুন')} onAction={() => { setHealth(undefined); setAgain(again + 1); }}>
+        <KeyVal rows={[
+          [t('Server', 'সার্ভার'), mode === 'server' ? <Pill key="a" tone="green">{t('Connected', 'যুক্ত')}</Pill> : <Pill key="a" tone="amber">{t('None: running in this browser', 'নেই: এই ব্রাউজারেই চলছে')}</Pill>],
+          [t('Answer time', 'উত্তরের সময়'), health === undefined ? t('Checking', 'দেখা হচ্ছে') : health === 'none' ? t('Nothing to measure', 'মাপার কিছু নেই') : t(`${health.ms} ms`, `${n(health.ms)} মিলিসেকেন্ড`)],
+          [t('Records', 'রেকর্ড'), p([x.sample ? 'Sample and real together' : 'Real only', x.sample ? 'নমুনা ও আসল একসঙ্গে' : 'শুধু আসল'])],
+          [t('Appointments kept', 'সংরক্ষিত অ্যাপয়েন্টমেন্ট'), n(x.visits.length)], [t('Bills kept', 'সংরক্ষিত বিল'), n(x.bills.length)], [t('Log lines', 'লগের লাইন'), n(x.audit.length)],
+        ]} />
       </Panel>
-
-      <Toast text={toast} />
+      {sure ? <ConfirmDialog ask={sure} onClose={() => setSure(null)} /> : null}
     </div>
   );
 };

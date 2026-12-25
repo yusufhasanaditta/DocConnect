@@ -35,7 +35,7 @@ const HospitalDetail = () => {
   return (
     <div className="ad-page">
       <DetailHead
-        onBack={() => navigate('/admin/hospitals')}
+        onBack={() => navigate('/admin/network/hospitals')}
         avatar={<Avatar src={h.logo} name={h.name} size={52} hospital />}
         title={h.name}
         subtitle={`${h.city} · joined ${h.joined}`}
@@ -139,7 +139,7 @@ const HospitalDetail = () => {
             <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { set({ plan: 'Enterprise' }); flash('Upgraded to Enterprise'); }}><Wallet size={14} /> Set Enterprise plan</button>
             <button type="button" className="ad-btn ad-btn--ghost" onClick={() => flash('Owner invited to reset access')}>Reset owner access</button>
           </div>
-          <button type="button" className="ad-btn ad-btn--danger ad-w-full" onClick={() => navigate('/admin/hospitals')}>
+          <button type="button" className="ad-btn ad-btn--danger ad-w-full" onClick={() => navigate('/admin/network/hospitals')}>
             <Trash2 size={14} /> Remove hospital from platform
           </button>
         </Panel>

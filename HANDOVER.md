@@ -165,7 +165,7 @@ node server/addUser.ts super owner <01XXXXXXXXX>
 A clinic, hospital, pharmacy or ambulance service opens itself at
 `/desk/start?new=1` with its licence or BMDC number. It works at once, but patients
 only find it after an admin has looked the number up and pressed Approve at
-`/admin/tenants`. Its admin adds staff under People; each gets a name such as
+`/admin/hospitals`. Its admin adds staff under People; each gets a name such as
 `aditya@popularhospital.com` and a first password shown once.
 
 Files the server imports run in Node without a build: use `.ts` in import paths,
@@ -429,7 +429,8 @@ server checks the same areas again.
 | `people` · `setup` · `audit` | setup |
 
 `/drive` is the ambulance driver's own app. `/desk/start` is staff sign-in and `/desk/start?new=1` opens a new clinic.
-`/admin/tenants` approves and pauses clinics; it never shows patient records.
+`/admin` is the main admin dashboard. It approves, adds and pauses clinics and shows
+patient names, hidden phone numbers and appointments, never medical records.
 
 ### Doctor app — `/app/*`
 
@@ -487,8 +488,9 @@ server checks the same areas again.
    and allergy list is a short sample.
 5. **Map tiles.** OpenStreetMap's own tiles are for light use; pick a provider.
 6. **Safety alerts** reach a hospital only while its desk has the app open.
-7. **Bangla** covers the patient side and the clinic workspace; the doctor
-   network, hiring and admin screens are English.
+7. **Bangla** covers the patient side, the clinic workspace and the main admin
+   dashboard; the doctor network, hiring and the admin's "Sample pages" are
+   mostly English.
 8. **Payments.** bKash and card are recorded by hand. No gateway is connected.
 9. **Ambulance position** is estimated from distance and time; vehicles have no
    tracker.

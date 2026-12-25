@@ -1,5 +1,5 @@
-import { plusDays } from './careSlots';
-import type { Stock } from './clinicTypes';
+import { plusDays } from './careSlots.ts';
+import type { Stock } from './clinicTypes.ts';
 
 const LOW = 50;
 const SOON_DAYS = 60;

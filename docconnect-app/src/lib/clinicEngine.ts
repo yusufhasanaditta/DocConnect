@@ -1,3 +1,4 @@
+import { ADMIN } from './adminRules.ts';
 import { CARE_DOCTORS, AREAS, careDoctor } from '../data/careData.ts';
 import { ALLERGIES } from '../data/drugs.ts';
 import { labTest } from '../data/labTests.ts';
@@ -141,7 +142,7 @@ const stepOrder: Do<'order.step'> = (s, a, me, c) => {
 };
 
 const HANDLERS: { [T in ClinicAction['type']]: Do<T> } = {
-  ...EXTRA, ...TRIPS, ...LINKS, ...BEDS, ...LINES, ...LAB, ...SHOP, ...SELF,
+  ...ADMIN, ...EXTRA, ...TRIPS, ...LINKS, ...BEDS, ...LINES, ...LAB, ...SHOP, ...SELF,
   /* Patient ---------------------------------------------------------------- */
   'person.save': (s, { person: p }, me, c) => {
     patientOnly(me);
