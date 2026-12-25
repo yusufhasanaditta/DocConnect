@@ -1,0 +1,2 @@
+var e=(e,t,n=`text/plain`)=>{let r=URL.createObjectURL(new Blob([t],{type:n})),i=document.createElement(`a`);i.href=r,i.download=e,i.click(),URL.revokeObjectURL(r)},t=e=>{let t=String(e);return`"${(/^[=+\-@]/.test(t)&&Number.isNaN(Number(t))?`'${t}`:t).replace(/"/g,`""`)}"`},n=e=>e.map(e=>e.map(t).join(`,`)).join(`\r
+`);export{n,e as t};
