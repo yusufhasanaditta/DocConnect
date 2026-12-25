@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import OpsPage from '../../components/ops/OpsPage';
+import PublicPageCard from '../../components/ops/PublicPageCard';
 import { ORG_TONES } from '../../data/plans';
 import { useLang } from '../../hooks/usePrefs';
 import { useOps } from '../../hooks/useOps';
@@ -42,6 +43,7 @@ const Setup = () => {
           <button type="submit" className="c-btn c-btn--primary">{t('Save', 'রাখুন')}</button>
         </form>
         <div className="c-form">
+          <PublicPageCard />
           <form className="c-card c-form" onSubmit={saveServices}>
             <h2 className="c-h2">{t('Services and prices', 'সেবা ও দাম')}</h2>
             {services.map((s, i) => (

@@ -1,12 +1,16 @@
-import { MapPin, Navigation, Phone } from 'lucide-react';
+import { BadgeCheck, MapPin, Navigation, Phone } from 'lucide-react';
 import { createElement } from 'react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../../hooks/usePrefs';
+import { SOURCES, TYPE_NAME } from '../../lib/directory';
 import { directionsUrl, kmLabel } from '../../lib/geo';
-import { FOCUS_NAME, KIND_NAME, PLACES_AS_OF, mapLink, takesEmergency, type Place } from '../../lib/places';
+import { FOCUS_NAME, KIND_NAME, mapLink, takesEmergency, type Place } from '../../lib/places';
 import { placeIcon, placeName } from './placeLook';
 import { Chip } from '../care/CareBits';
 import Sheet from '../doctor/Sheet';
 
+/** A dental clinic says so, and a hospital says which kind it is. */
+const kindName = (x: Place) => (x.type === 'hospital' || x.type === 'pharmacy' ? KIND_NAME[x.kind] : TYPE_NAME[x.type]);
 const where = (x: Place) => x.address || [x.upazila, x.district].filter(Boolean).join(', ');
 
 /** The icon itself, chosen by what the place is. */
@@ -19,8 +23,8 @@ export const PlaceCard = ({ place: x, km, isActive, onOpen }: { place: Place; km
       <button type="button" className="place-main" onClick={() => onOpen(x)}>
         <span className={`place-icon place-icon--${x.kind}`}><PlaceIcon place={x} size={22} /></span>
         <span className="place-text">
-          <strong>{placeName(x, lang)}</strong>
-          <small>{p(KIND_NAME[x.kind])}{x.isPublic ? `, ${t('government', 'সরকারি')}` : ''}</small>
+          <strong>{placeName(x, lang)}{x.isVerified ? <BadgeCheck className="place-ok" size={16} role="img" aria-label={t('Verified', 'যাচাই করা')} /> : null}</strong>
+          <small>{p(kindName(x))}{x.isPublic ? `, ${t('government', 'সরকারি')}` : ''}</small>
           <small className="place-where"><MapPin size={13} aria-hidden="true" /> {n(kmLabel(km))} {t('km', 'কিমি')}{where(x) ? `, ${where(x)}` : ''}</small>
         </span>
       </button>
@@ -46,11 +50,11 @@ export const PlaceSheet = ({ place: x, km, onClose }: { place: Place; km: number
       <div className="place-sheet">
         {lang === 'en' && x.nameBn ? <p className="c-sub" lang="bn">{x.nameBn}</p> : null}
         <div className="c-chips">
-          <Chip tone="video" label={p(KIND_NAME[x.kind])} />
+          <Chip tone="video" label={p(kindName(x))} />
           {x.isPublic ? <Chip tone="now" label={t('Government', 'সরকারি')} /> : null}
           {takesEmergency(x) ? <Chip tone="full" label={t('Emergency', 'জরুরি বিভাগ')} /> : null}
           {x.isOpenAlways ? <Chip tone="now" label={t('Open 24 hours', '২৪ ঘণ্টা খোলা')} /> : null}
-          <Chip tone="busy" label={t('Not verified', 'যাচাই হয়নি')} />
+          {x.isVerified ? <Chip tone="now" label={t('Verified', 'যাচাই করা')} /> : <Chip tone="busy" label={t('Not verified', 'যাচাই হয়নি')} />}
         </div>
         <dl className="place-facts">
           <div><dt>{t('Address', 'ঠিকানা')}</dt><dd>{where(x) || t('Not listed', 'তালিকায় নেই')}</dd></div>
@@ -58,9 +62,10 @@ export const PlaceSheet = ({ place: x, km, onClose }: { place: Place; km: number
           {x.kind === 'pharmacy' ? null : <div><dt>{t('Known for', 'যে বিষয়ে')}</dt><dd>{x.focus.length ? x.focus.map((f) => p(FOCUS_NAME[f])).join(', ') : t('Departments not listed. Call before you travel.', 'বিভাগের তালিকা নেই। যাওয়ার আগে কল করুন।')}</dd></div>}
           <div><dt>{t('Phone', 'ফোন')}</dt><dd>{x.phones.length ? x.phones.map((f) => <a key={f} href={`tel:${f}`}>{n(f)}</a>) : t('No public number found', 'কোনো প্রকাশ্য নম্বর পাওয়া যায়নি')}</dd></div>
         </dl>
+        {x.slug ? <Link className="c-btn c-btn--soft" to={`/place/${x.slug}`}>{t('Open the full page', 'পুরো পাতা দেখুন')}</Link> : null}
         <p className="c-hint">
-          {x.source === 'list' ? t('Number from the UK government list of hospitals in Bangladesh. ', 'নম্বরটি যুক্তরাজ্য সরকারের বাংলাদেশের হাসপাতাল তালিকা থেকে। ') : null}
-          {t('Details from ', 'তথ্যসূত্র ')}<a href={mapLink(x)} target="_blank" rel="noreferrer">OpenStreetMap</a>{t(`, as of ${dateOf(PLACES_AS_OF, { day: 'numeric', month: 'long', year: 'numeric' })}. This place has not joined DocConnect and we have not called to check.`, `, ${dateOf(PLACES_AS_OF, { day: 'numeric', month: 'long', year: 'numeric' })} পর্যন্ত। প্রতিষ্ঠানটি ডককানেক্টে যুক্ত নয়, আমরা ফোন করে যাচাই করিনি।`)}
+          {x.source === 'list' && x.from === 'osm' ? t('Number from the UK government list of hospitals in Bangladesh. ', 'নম্বরটি যুক্তরাজ্য সরকারের বাংলাদেশের হাসপাতাল তালিকা থেকে। ') : null}
+          {t('Details from ', 'তথ্যসূত্র ')}<a href={mapLink(x)} target="_blank" rel="noreferrer">{SOURCES[x.from]?.name ?? 'OpenStreetMap'}</a>{t(`, as of ${dateOf(x.collected, { day: 'numeric', month: 'long', year: 'numeric' })}. ${x.isClaimed ? 'The owner keeps this page.' : 'This place has not joined DocConnect and we have not called to check.'}`, `, ${dateOf(x.collected, { day: 'numeric', month: 'long', year: 'numeric' })} পর্যন্ত। ${x.isClaimed ? 'মালিক নিজেই এই পাতা দেখাশোনা করেন।' : 'প্রতিষ্ঠানটি ডককানেক্টে যুক্ত নয়, আমরা ফোন করে যাচাই করিনি।'}`)}
         </p>
       </div>
     </Sheet>

@@ -320,6 +320,13 @@
 .dt-pager { font-size: 13px; }
 .dt-grow { width: auto; min-width: 190px; }
 .dt-r, .dt-user b { white-space: nowrap; }
+.ad-choice + .funnel { margin-top: 14px; }
+/* On a phone a long name wraps, so the next column shows and says there is more. */
+@media (max-width: 640px) {
+  .dt-grow { min-width: 0; }
+  .dt-grow .dt-user { width: 190px; }
+  .dt-grow .dt-user b { white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; }
+}
 .dt-table thead th.dt-r { text-align: right; }
 .dt-table thead th.dt-c { text-align: center; }
 .role-grid td, .role-grid thead th + th { text-align: center; }
@@ -424,3 +431,32 @@
   .tc-bars i, .tc-line { print-color-adjust: exact; }
   .admin-root * { animation: none !important; }
 }
+
+/* Site pages: subscriptions, applications, visitors, search and directory. */
+.ad-lines { display: grid; list-style: none; }
+.ad-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--ad-border); font-size: 14px; }
+.ad-lines li:first-child { border-top: 0; }
+.ad-lines li > span { color: var(--ad-muted); overflow-wrap: anywhere; }
+.ad-lines li > .ad-btn { margin-left: auto; }
+.ad-steps { display: grid; gap: 8px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.seo-file { font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5; }
+.seo-list { display: grid; list-style: none; }
+.seo-list li { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--ad-border); }
+.seo-list button { display: grid; gap: 2px; padding: 4px; border-radius: 8px; text-align: left; color: inherit; }
+.seo-list b { font-size: 14.5px; overflow-wrap: anywhere; }
+.seo-list small { font-size: 13px; color: var(--ad-accent); overflow-wrap: anywhere; }
+.seo-list button span { font-size: 13px; line-height: 1.5; color: var(--ad-muted); }
+.seo-list .ad-acts { padding-left: 4px; justify-content: flex-start; font-size: 13px; }
+.seo-pager { align-items: center; margin-top: 12px; font-size: 13px; }
+.seo-look { display: grid; gap: 8px; margin: 12px 0 18px; }
+.seo-look h3 { font-size: 13px; }
+.seo-google { padding: 14px; border-radius: 10px; background: #fff; color: #3c4043; }
+.seo-google small { font-size: 12.5px; overflow-wrap: anywhere; }
+.seo-google b { display: block; margin: 2px 0; font-size: 18px; font-weight: 400; line-height: 1.3; color: #1a0dab; }
+.seo-google p { font-size: 13.5px; line-height: 1.5; }
+.seo-share { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--ad-border); border-radius: 10px; }
+.seo-share img { flex-shrink: 0; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.seo-share b, .seo-share small { display: block; font-size: 13.5px; }
+.seo-share small { color: var(--ad-muted); }
+.ad-field em { font-style: normal; font-weight: 400; color: var(--ad-muted); }
+.ad-field em.is-long { color: #f0b45c; }

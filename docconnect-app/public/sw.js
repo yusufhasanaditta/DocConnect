@@ -1,7 +1,7 @@
 /* Keeps the app opening on a weak signal. Only the program itself
    and the public place lists are kept: answers from /api are personal and are
    never stored here. */
-const CACHE = 'docconnect-v2';
+const CACHE = 'docconnect-v3';
 const SHELL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', (e) => {
@@ -32,7 +32,10 @@ const refresh = async (request) => {
 };
 const page = async (request) => {
   try {
-    return await keep(SHELL, await fetch(request));
+    const fresh = await fetch(request);
+    // Other addresses carry text of their own, so only the front page is kept
+    // as the one that opens without a connection.
+    return request.url === SHELL ? await keep(SHELL, fresh) : fresh;
   } catch {
     return (await caches.match(SHELL)) ?? Response.error();
   }

@@ -7,16 +7,35 @@ import type { Spot } from '../../lib/geo';
 import type { Place } from '../../lib/places';
 
 const COLORS: Partial<Record<Place['kind'], string>> = { college: '#0a7a6b', district: '#0a7a6b', special: '#1a56a4', general: '#2f6fbd', upazila: '#0a7a6b', pharmacy: '#b3400a' };
-const DOTS = 400;
+/** Two dots closer than this on the screen become one with a number. */
+const CELL = 58;
+const APART_ZOOM = 16;
 
-/** Many places as light dots on one canvas. The list beside it holds the same
+type Group = { list: Place[]; lat: number; lng: number };
+/** Puts what is in view into squares of the screen. */
+const grouped = (m: L.Map, places: Place[]): Group[] => {
+  const view = m.getBounds().pad(0.2);
+  const seen = places.filter((x) => view.contains([x.lat, x.lng]));
+  // By hand, because phones from before 2024 have no Map.groupBy.
+  const cells = new Map<string, Place[]>();
+  for (const x of seen) {
+    const at = m.project([x.lat, x.lng]);
+    const key = m.getZoom() >= APART_ZOOM ? x.id : `${Math.floor(at.x / CELL)}:${Math.floor(at.y / CELL)}`;
+    const cell = cells.get(key);
+    if (cell) cell.push(x); else cells.set(key, [x]);
+  }
+  return [...cells.values()].map((list) => ({ list, lat: list.reduce((t, x) => t + x.lat, 0) / list.length, lng: list.reduce((t, x) => t + x.lng, 0) / list.length }));
+};
+
+
+/** Many places as light dots on one canvas, joined where they would touch. The list beside it holds the same
  *  places, so the map is never the only way to reach one. */
 const PlacesMap = ({ places, here, active, onPick }: { places: Place[]; here: Spot; active?: string; onPick: (x: Place) => void }) => {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(undefined);
   const layer = useRef<L.LayerGroup>(undefined);
   const pick = useRef(onPick);
-  const { t } = useLang();
+  const { t, n } = useLang();
   const calm = useReducedMotion();
   const start = useRef({ here, calm });
   useEffect(() => { pick.current = onPick; }, [onPick]);
@@ -36,15 +55,28 @@ const PlacesMap = ({ places, here, active, onPick }: { places: Place[]; here: Sp
 
   useEffect(() => {
     const [m, dots] = [map.current, layer.current];
-    if (!m || !dots) return;
-    dots.clearLayers();
-    L.circleMarker([here.lat, here.lng], { radius: 8, weight: 3, color: '#fff', fillColor: '#1a66d6', fillOpacity: 1, interactive: false }).addTo(dots);
-    for (const x of places.slice(0, DOTS)) {
-      const on = x.id === active;
-      L.circleMarker([x.lat, x.lng], { radius: on ? 12 : 8, weight: 2, color: '#fff', fillColor: on ? '#c62828' : COLORS[x.kind] ?? '#4f6470', fillOpacity: 0.95 })
-        .bindTooltip(x.name, { direction: 'top', offset: [0, -6] }).on('click', () => pick.current(x)).addTo(dots);
-    }
-  }, [places, here, active]);
+    if (!m || !dots) return undefined;
+    const draw = () => {
+      dots.clearLayers();
+      L.circleMarker([here.lat, here.lng], { radius: 8, weight: 3, color: '#fff', fillColor: '#1a66d6', fillOpacity: 1, interactive: false }).addTo(dots);
+      for (const { list, lat, lng } of grouped(m, places)) {
+        const isOpen = list.some((x) => x.id === active);
+        if (list.length > 1) {
+          const name = t(`${list.length} places here. Zoom in`, `এখানে ${n(list.length)}টি জায়গা। কাছে যান`);
+          const size = list.length > 99 ? 46 : list.length > 9 ? 40 : 34;
+          L.marker([lat, lng], { icon: L.divIcon({ className: `map-group${isOpen ? ' is-on' : ''}`, html: `<span>${n(list.length)}</span>`, iconSize: [size, size] }), alt: name, title: name })
+            .on('click', () => m.fitBounds(L.latLngBounds(list.map((x) => [x.lat, x.lng] as [number, number])), { padding: [48, 48], maxZoom: APART_ZOOM })).addTo(dots);
+          continue;
+        }
+        const [x] = list;
+        L.circleMarker([x.lat, x.lng], { radius: isOpen ? 12 : 8, weight: 2, color: '#fff', fillColor: isOpen ? '#c62828' : COLORS[x.kind] ?? '#4f6470', fillOpacity: 0.95 })
+          .bindTooltip(document.createTextNode(x.name) as unknown as HTMLElement, { direction: 'top', offset: [0, -6] }).on('click', () => pick.current(x)).addTo(dots);
+      }
+    };
+    draw();
+    m.on('moveend', draw);
+    return () => { m.off('moveend', draw); };
+  }, [places, here, active, t, n]);
 
   // Show the closest few in view, not the whole country at once.
   const key = places.slice(0, 12).map((x) => x.id).join();

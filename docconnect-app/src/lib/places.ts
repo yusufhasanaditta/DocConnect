@@ -1,7 +1,8 @@
-import type { Pair, SpecialtyId } from '../data/careData';
-import type { Spot } from './geo';
+import type { Pair, SpecialtyId } from '../data/careData.ts';
+import { unpack, type DirectoryFile, type ListingType, type PublicDoctor } from './directory.ts';
+import type { Spot } from './geo.ts';
 
-/** Real hospitals, clinics and pharmacies from OpenStreetMap, kept apart from
+/** Real hospitals, clinics and pharmacies from open sources, kept apart from
  *  the invented partner hospitals of the demo. Nothing here is filled in by
  *  guesswork: a place without a number simply has none. */
 export type PlaceKind = 'college' | 'special' | 'district' | 'general' | 'upazila' | 'diagnostic' | 'clinic' | 'centre' | 'pharmacy';
@@ -21,33 +22,64 @@ export interface Place extends Spot {
   source: 'none' | 'map' | 'list';
   hasEmergency: boolean;
   isOpenAlways: boolean;
+  /** Only places of the directory have a page of their own. */
+  slug: string;
+  type: ListingType | 'pharmacy';
+  website: string;
+  hours: string;
+  isVerified: boolean;
+  isClaimed: boolean;
+  /** Where the entry itself came from, and when it was read. */
+  from: string;
+  fromUrl: string;
+  collected: string;
 }
 
-type HospitalRow = [string, string, string, number, number, string, number, number, number, number, number[], string[], number, number];
-interface HospitalFile { districts: string[]; upazilas: string[]; kinds: PlaceKind[]; specs: Focus[]; rows: HospitalRow[] }
 interface PharmacyFile { rows: [string, string, string, number, number, string[], number][] }
 
-export const PLACES_AS_OF = '2026-12-23';
-const SOURCES = ['none', 'map', 'list'] as const;
+const PHARMACIES_AS_OF = '2026-12-23';
 const get = async <T>(name: string) => {
   const res = await fetch(`${import.meta.env.BASE_URL}data/${name}.json`);
   if (!res.ok) throw new Error(name);
   return (await res.json()) as T;
 };
 
-const loadHospitals = async (): Promise<Place[]> => {
-  const f = await get<HospitalFile>('hospitals');
-  return f.rows.map(([id, name, nameBn, d, u, address, lat, lng, k, isPublic, focus, phones, source, sos]) => ({
-    id, name, nameBn, district: f.districts[d], upazila: f.upazilas[u], address, lat, lng, kind: f.kinds[k], isPublic: isPublic === 1, focus: focus.map((x) => f.specs[x]), phones, source: SOURCES[source], hasEmergency: sos === 1, isOpenAlways: false,
-  }));
+/** The live list when a server is there, or the one built into the site. */
+const fetchDirectory = async (): Promise<DirectoryFile> => {
+  const res = await fetch('/api/public/places').catch(() => undefined);
+  if (res?.ok && res.headers.get('content-type')?.includes('application/json')) return (await res.json()) as DirectoryFile;
+  return get<DirectoryFile>('directory');
+};
+export interface PublicDirectory { asOf: string; places: Place[]; doctors: PublicDoctor[] }
+const read = (file: DirectoryFile): PublicDirectory => {
+  const { places, doctors } = unpack(file);
+  return { asOf: file.asOf, doctors, places: places.map(({ phoneSource, source, sourceUrl, ...x }): Place => ({ ...x, source: phoneSource, from: source, fromUrl: sourceUrl, isOpenAlways: /24\s*\/\s*7/.test(x.hours) })) };
+};
+let directory: Promise<PublicDirectory> | undefined;
+/** Asked for once a visit. A failed try is forgotten, so it can run again. */
+export const loadDirectory = () => {
+  if (directory) return directory;
+  const loading = fetchDirectory().then(read);
+  directory = loading;
+  loading.catch(() => { directory = undefined; });
+  return loading;
+};
+/** One page's worth, so a phone that opened a link does not fetch the whole
+ *  country. Undefined when nothing is there. */
+export const loadOne = async (path: string): Promise<PublicDirectory | undefined> => {
+  if (directory) return directory;
+  const res = await fetch(`/api/public/one?path=${encodeURIComponent(path)}`).catch(() => undefined);
+  if (res?.headers.get('content-type')?.includes('application/json')) return res.ok ? read((await res.json()) as DirectoryFile) : undefined;
+  return loadDirectory();
 };
 const loadPharmacies = async (): Promise<Place[]> => {
   const f = await get<PharmacyFile>('pharmacies');
   return f.rows.map(([id, name, address, lat, lng, phones, always]) => ({
     id, name, nameBn: '', district: 'Dhaka', upazila: '', address, lat, lng, kind: 'pharmacy' as const, isPublic: false, focus: [], phones, source: phones.length ? 'map' : 'none', hasEmergency: false, isOpenAlways: always === 1,
+    slug: '', type: 'pharmacy' as const, website: '', hours: '', isVerified: false, isClaimed: false, from: 'osm', fromUrl: '', collected: PHARMACIES_AS_OF,
   }));
 };
-const LOADERS = { hospitals: loadHospitals, pharmacies: loadPharmacies };
+const LOADERS = { hospitals: async () => (await loadDirectory()).places, pharmacies: loadPharmacies };
 export type PlaceSet = keyof typeof LOADERS;
 const cache = new Map<PlaceSet, Promise<Place[]>>();
 /** Asked for once a visit. A failed try is forgotten, so it can run again. */
@@ -81,4 +113,4 @@ export const matchesPlace = (x: Place, query: string) => {
   return words.every((w) => text.includes(w));
 };
 export const middleOf = (list: Spot[]): Spot => ({ lat: list.reduce((a, x) => a + x.lat, 0) / list.length, lng: list.reduce((a, x) => a + x.lng, 0) / list.length });
-export const mapLink = (x: Place) => `https://www.openstreetmap.org/${{ n: 'node', w: 'way', r: 'relation' }[x.id[0]] ?? 'node'}/${x.id.slice(1)}`;
+export const mapLink = (x: Place) => x.fromUrl || `https://www.openstreetmap.org/${{ n: 'node', w: 'way', r: 'relation' }[x.id[0]] ?? 'node'}/${x.id.slice(1)}`;

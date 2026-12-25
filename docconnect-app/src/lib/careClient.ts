@@ -13,7 +13,7 @@ import type { CareAction, CareErrorCode, CareState, CareView, Role } from './car
 /** Two ways to run the same rules: against the server, or, when there is
  *  none (the static demo site), inside this browser with sample data. */
 export type AuthPath = 'login' | 'signup' | 'logout' | 'demo' | 'org' | 'password' | 'forgot/new';
-export type AskPath = 'people' | 'forgot' | 'patient/reset' | 'staff/reset' | 'sms/retry' | 'sms/show' | 'sms/test' | 'sms' | 'admin/org';
+export type AskPath = 'people' | 'forgot' | 'patient/reset' | 'staff/reset' | 'sms/retry' | 'sms/show' | 'sms/test' | 'sms' | 'admin/org' | 'site' | 'listing';
 export interface NewStaff { name: string; job: Job; username: string; password?: string; phone?: string }
 /** A first or reset password, shown once, with the message that carries it. */
 export interface GivenLogin { password: string; username?: string; phone?: string; url?: string; text?: string; smsId?: string }
@@ -210,19 +210,25 @@ const call = async (side: Role, method: 'GET' | 'POST', path: string, body?: obj
   return data;
 };
 
+const POLL_MS = 20_000;
 const connectServer = (side: Role, first: CareView | null, show: (v: CareView | null) => void): CareConnection => {
   const onView = (v: CareView | null) => show(v && learn(v));
   if (first) learn(first);
   let events: EventSource | undefined;
+  let poll: number | undefined;
   const refresh = () => {
     call(side, 'GET', 'view').then((v) => onView(v as CareView)).catch((e: CareError) => {
-      if (e.code === 'signed_out') { events?.close(); onView(null); }
+      if (e.code === 'signed_out') { stop(); onView(null); }
     });
   };
+  const stop = () => { events?.close(); window.clearInterval(poll); };
   const listen = () => {
-    events?.close();
+    stop();
     events = new EventSource(`/api/events?side=${side}`);
     events.onmessage = refresh;
+    // A host that cannot hold a line open says so by closing it. Then this page
+    // asks by itself while somebody is looking.
+    events.onerror = () => { if (events?.readyState === EventSource.CLOSED) { window.clearInterval(poll); poll = window.setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS); } };
   };
   if (first) listen();
 
@@ -237,7 +243,7 @@ const connectServer = (side: Role, first: CareView | null, show: (v: CareView | 
     auth: async (path, body = {}) => {
       const data = (await call(side, 'POST', path, body)) as { view?: CareView };
       onView(data.view ?? null);
-      if (data.view) listen(); else events?.close();
+      if (data.view) listen(); else stop();
       return data.view ?? null;
     },
     addStaff: async (body) => {
@@ -262,7 +268,7 @@ const connectServer = (side: Role, first: CareView | null, show: (v: CareView | 
       return data.id;
     },
     fileUrl: async (id) => `/api/file?side=${side}&id=${encodeURIComponent(id)}`,
-    close: () => events?.close(),
+    close: stop,
   };
 };
 
@@ -271,6 +277,8 @@ export const connect = async (side: Role, onView: (v: CareView | null) => void):
   try {
     return connectServer(side, (await call(side, 'GET', 'view')) as CareView, onView);
   } catch (e) {
+    // A real server that is having trouble must never be replaced by samples.
+    if ((e as CareError).code === 'busy') return connectServer(side, null, onView);
     if ((e as CareError).code !== 'signed_out') return connectLocal(side, onView);
   }
   try {

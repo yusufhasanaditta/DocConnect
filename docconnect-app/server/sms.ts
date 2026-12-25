@@ -49,10 +49,11 @@ const DAY = 86_400_000;
 /** How long an unsent text with a secret in it is held in memory for a retry. */
 const HOLD = 30 * 60_000;
 
-export const createSms = (db: Db, { provider, lang, notify, pause = 3000 }: { provider?: SmsProvider; lang: SmsLang; notify: () => void; pause?: number }) => {
+export const createSms = (db: Db, { provider, lang, notify, pause = 3000, isHeld = false }: { provider?: SmsProvider; lang: SmsLang; notify: () => void; pause?: number; /** Nothing leaves until flush() is called. */ isHeld?: boolean }) => {
   /** Full texts live here only, never in the database. */
   const texts = new Map<string, { text: string; until: number }>();
   let working = Promise.resolve();
+  let waiting: string[] = [];
   const save = (row: Sms) => { const s = db.getState(); db.save({ ...s, sms: putSms(s.sms, row) }); notify(); };
   const rowOf = (id: string) => db.getState().sms.find((x) => x.id === id);
   const sentSince = (ms: number) => db.getState().sms.filter((x) => x.status === 'sent' && x.via === provider?.id && Date.now() - x.at < ms).length;
@@ -77,7 +78,8 @@ export const createSms = (db: Db, { provider, lang, notify, pause = 3000 }: { pr
       }
     }
   };
-  const queue = (id: string) => { working = working.then(() => deliver(id)).catch(() => { /* The row already says why. */ }); };
+  const start = (id: string) => { working = working.then(() => deliver(id)).catch(() => { /* The row already says why. */ }); };
+  const queue = (id: string) => { if (isHeld) waiting = [...waiting, id]; else start(id); };
   const tidy = () => { for (const [id, x] of texts) if (x.until < Date.now()) texts.delete(id); };
 
   return {
@@ -97,6 +99,9 @@ export const createSms = (db: Db, { provider, lang, notify, pause = 3000 }: { pr
     reveal: (id: string) => { tidy(); return rowOf(id)?.status === 'simulated' ? texts.get(id)?.text : undefined; },
     used: () => ({ day: sentSince(DAY), month: sentSince(30 * DAY) }),
     idle: () => working,
+    hasWaiting: () => waiting.length > 0,
+    /** Sends what was held, once the work it belongs to is safely saved. */
+    flush: () => { const ids = waiting; waiting = []; ids.forEach(start); return working; },
   };
 };
 export type SmsDesk = ReturnType<typeof createSms>;

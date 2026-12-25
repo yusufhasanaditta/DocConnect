@@ -36,3 +36,6 @@ public/ocr/*.js
 data/medicines
 
 .vercel
+
+# Raw directory downloads, rebuilt by scripts/collectDirectory.ts
+data/directory

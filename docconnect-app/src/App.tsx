@@ -1,10 +1,11 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Welcome from './pages/Welcome';
 import NotFound from './pages/NotFound';
 import RouteSkeleton from './components/shared/RouteSkeleton';
 import ErrorBoundary from './components/shared/ErrorBoundary';
 import { lazyPage } from './lib/lazyPage';
+import { trackView } from './lib/track';
 
 const LoginFlow = lazyPage(() => import('./pages/LoginFlow'));
 const CareApp = lazyPage(() => import('./pages/care/CareApp'));
@@ -15,18 +16,20 @@ const NearbyApp = lazyPage(() => import('./pages/nearby/NearbyApp'));
 const DriveApp = lazyPage(() => import('./pages/drive/DriveApp'));
 const Verify = lazyPage(() => import('./pages/Verify'));
 const Shared = lazyPage(() => import('./pages/Shared'));
+const PublicApp = lazyPage(() => import('./pages/public/PublicApp'));
 const AdminApp = lazyPage(() => import('./pages/admin/AdminApp'));
 
 /** Everything uses the whole window. Only a scanned verification page and a
  *  missing page stay a card, because they hold a single short answer. */
 const rootClass = (pathname: string) => {
   if (pathname.startsWith('/admin')) return 'admin-root';
-  if (pathname === '/' || /^\/(app|hospital|auth|care|desk|nearby|drive|s)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
+  if (pathname === '/' || /^\/(app|hospital|auth|care|desk|nearby|drive|s|places?|doctor|claim|download|faq)(\/|$)/.test(pathname)) return 'app-container app-container--wide';
   return 'app-container';
 };
 
 function App() {
   const { pathname } = useLocation();
+  useEffect(() => { trackView(pathname); }, [pathname]);
 
   return (
     <div className={rootClass(pathname)}>
@@ -40,6 +43,13 @@ function App() {
           <Route path="/hospital/*" element={<HospitalApp />} />
           <Route path="/desk/*" element={<DeskApp />} />
           <Route path="/nearby" element={<NearbyApp />} />
+          <Route path="/places" element={<PublicApp page="districts" />} />
+          <Route path="/places/:district" element={<PublicApp page="district" />} />
+          <Route path="/place/:slug" element={<PublicApp page="place" />} />
+          <Route path="/doctor/:slug" element={<PublicApp page="doctor" />} />
+          <Route path="/claim" element={<PublicApp page="claim" />} />
+          <Route path="/download" element={<PublicApp page="download" />} />
+          <Route path="/faq" element={<PublicApp page="faq" />} />
           <Route path="/drive/*" element={<DriveApp />} />
           <Route path="/verify/:bmdc" element={<Verify />} />
           <Route path="/s" element={<Shared />} />

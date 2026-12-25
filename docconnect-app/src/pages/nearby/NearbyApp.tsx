@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LangToggle, ThemeToggle } from '../../components/care/PrefToggles';
 import { FINDER_TABS } from '../../components/places/placeLook';
 import PlacesFinder from '../../components/places/PlacesFinder';
 import CareProvider from '../../context/CareProvider';
 import { useLang } from '../../hooks/usePrefs';
+import { useTitle } from '../../hooks/useTitle';
 import { FOCUS_NAME, type Focus } from '../../lib/places';
 import '../../styles/app.css';
 
@@ -14,7 +14,7 @@ const NearbyApp = () => {
   const [params, setParams] = useSearchParams();
   const tab = FINDER_TABS.find((x) => x === params.get('show')) ?? 'hospitals';
   const focus = params.get('for') ?? '';
-  useEffect(() => { document.title = t('Hospitals, doctors and pharmacies near you | DocConnect', 'কাছের হাসপাতাল, ডাক্তার ও ফার্মেসি | ডককানেক্ট'); }, [t]);
+  useTitle(t('Hospitals, doctors and pharmacies near you', 'কাছের হাসপাতাল, ডাক্তার ও ফার্মেসি'));
   return (
     <CareProvider side="patient">
       <div className="nearby-app care-app">

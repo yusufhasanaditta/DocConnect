@@ -98,7 +98,7 @@ framework, no state library, no chart library — all deliberate.
 docconnect-app/
 ├─ index.html
 ├─ vite.config.js          # no `base` — see §7 on deploy targets
-├─ vercel.json             # SPA rewrite; /assets/ excluded
+├─ vercel.json             # Build command and headers for Vercel
 ├─ src/
 │  ├─ main.tsx             # BrowserRouter, basename = import.meta.env.BASE_URL
 │  ├─ App.tsx              # / · /auth/* · /app/* · /hospital/*
@@ -302,15 +302,16 @@ The directory is already linked via `.vercel/project.json` to Vercel project
 is not Git-connected** — pushing to GitHub does *not* auto-deploy. You must run
 the command.
 
-The live site has no server: `server/` needs a disk for its SQLite file, which
-Vercel functions do not have. Each visitor gets the sample data in their own
-browser. For real accounts, host `npm start` (without `DEMO`) on a machine with a
-disk, behind HTTPS with `SECURE_COOKIES=1`.
+Vercel runs `npm run build:vercel`. That builds the app, then
+`scripts/buildVercel.ts` lays it out as files plus one function
+(`server/vercel.ts`) that answers `/api`, the public pages, the sitemap and
+llms.txt. The function keeps its data in a free Turso database
+(`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`). Without one, the public pages work
+and the app stays a demo in each visitor's own browser.
 
-`vercel.json` holds the SPA rewrite. Without it every deep link 404s: the
-static file server has no fallback, so `/app/jobs` works when reached by in-app
-navigation but breaks on refresh or when the URL is shared. `/assets/` is
-excluded so hashed bundles keep their real MIME types.
+Steps for the first live start, the admin account and the directory:
+`docs/PROGRESS.md`, "Going live". The same server also runs on one machine with
+a disk: `npm start` without `DEMO`, behind HTTPS with `SECURE_COOKIES=1`.
 
 ### GitHub Pages
 

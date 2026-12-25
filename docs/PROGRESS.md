@@ -107,7 +107,7 @@ TODO, DOING, DONE, PARTIAL or BLOCKED for every item of the final brief. DONE me
 | What | Status | Note |
 |---|---|---|
 | Branch `feat/connected-care` | DONE | Pushed to GitHub |
-| Vercel | BLOCKED | The command line is not signed in |
+| Vercel | WAITING | Ready to deploy. Waits for Yusuf's yes, see "Going live" at the end |
 | Joining with `main` | BLOCKED | `main` has other work (MySQL and PHP) and about 29 conflicts. A person has to choose |
 
 ## Plan
@@ -141,3 +141,121 @@ Built, and clicked through in Chrome on the sample server and on an empty real s
 - The 20 doctors and the first 11 hospitals and clinics come from `docconnect-app/src/data/careData.ts` and the starting data, on a real server too. They are invented and labelled. Replace that list before opening to the public.
 - The group "Sample pages" (growth, jobs, posts, risk, subscriptions, support and others) runs on `docconnect-app/src/data/adminData.ts`. It is hidden on a server without sample records. These pages are partly English.
 - The small dots on the map are real hospitals from OpenStreetMap.
+
+## Site admin addendum, 26 December 2026
+
+Status of the 17 points in `SITE_ADMIN_ADDENDUM_MASTER_PROMPT.md`. Not pushed or deployed.
+
+| No | Point | Status | Where and what |
+|---|---|---|---|
+| 1 | Subscription numbers and trend | DONE | `/admin/subscriptions`: bought, active, ended, paused, monthly and yearly income, 12 months |
+| 2 | Subscription table and actions | DONE | Filter, CSV, record a payment, change plan, extend, pause, cancel. Every step is in the activity log |
+| 3 | Applications | DONE | `/admin/applications`: claims, new clinics, job applications. Yes or no with a reason, and a text message. Texts are simulated until textbee is connected |
+| 4 | Funnel by month | DONE | Visitors, sign-ups, applications, paid |
+| 5 | Visitors | DONE | `/admin/visitors`. Own counter: no cookie, no visitor number, no address kept, Do Not Track respected. A visit is one open tab and ends when it is closed or left for 30 minutes. City works only on Vercel |
+| 6 | App downloads | DONE | Shown as clicks on Install and as completed installs. There is no app in a store, so there are no store numbers |
+| 7 | Use of the app, dates, CSV | DONE | Sign-ups, bookings, searches, map searches, emergencies |
+| 8 | SEO page | DONE | `/admin/seo`: title, description, keywords, canonical, robots and picture for every public page, sitemap, robots.txt, structured data, broken links, pictures without a description |
+| 9 | llms.txt and Markdown copies | DONE | Every public page has a copy at the same address with `.md`. Same facts for people and robots. No admin, app or sign-in page is in it |
+| 10 | Google Search Console | PARTIAL | Says "not connected". It needs the live address first |
+| 11 | A page for every hospital and doctor | DONE | Own address, title, description, structured data and a line in the sitemap. Bangla title where the source has a Bangla name |
+| 12 | Directory kept apart from accounts | DONE | Own tables with source, link, date, owner and standing |
+| 13 | Import that can be repeated | DONE | `npm run directory:import`. A second run adds nothing twice |
+| 14 | Map and search | DONE | Type and district filters, near me, grouped pins, own page, "Unclaimed", no booking button |
+| 15 | Claim | DONE | `/claim`, admin decides, page goes to the real account, owner edits it in Setup |
+| 16 | Directory manager | DONE | `/admin/directory`: counts, runs, gaps, possible doubles, merge, edit, hide, delete, bulk |
+| 17 | Ready for Vercel | PARTIAL | Built and run on this computer against a stand-in for the database. Not yet tried on Vercel or on a real Turso database |
+
+### What is in the directory
+
+Collected on 25 December 2026: **3,439 places and 879 doctors, in all 64 districts.**
+
+| Type | Places | | Source of places | |
+|---|---|---|---|---|
+| Hospital | 1,980 | | OpenStreetMap | almost all |
+| Clinic | 756 | | GOV.UK list for Bangladesh | 11 places, phones and addresses |
+| Dental | 393 | | BMU official site | its own hospital |
+| Diagnostic centre | 225 | | | |
+| Doctor's chamber | 85 | | | |
+
+| Source of doctors | Doctors |
+|---|---|
+| Bangladesh Medical University (BMU) | 519 |
+| NITOR | 266 |
+| OpenStreetMap (chambers) | 70 |
+| Dhaka Medical College Hospital | 24 |
+
+**What is missing**
+
+- This is not every hospital. DGHS speaks of about 15,000 licensed private facilities.
+- Only 155 places have a phone number and 796 have an address. The rest stay empty. Nothing was guessed.
+- Dhaka has 1,156 places. Chuadanga and Jhalokathi have 4 each.
+- The doctors are from three government hospitals in Dhaka, and 70 chambers.
+- No doctor has a BMDC number, a degree, a fee or a rating, because no open source gives them.
+- The DGHS facility register did not answer and does not allow robots, so it was not used. BMU's radiology page could not be read.
+- About 11 pairs may be the same place twice. They are listed in `/admin/directory` to merge by hand.
+
+### Checked on 26 December 2026
+
+- 95 of 95 server tests, type check, lint, `npm run build` and `npm run build:vercel` pass.
+- In a real browser: a claim is sent, approved, and the new owner signs in and edits the page; a payment is saved; an SEO title is saved and served; loading the directory twice adds nothing; visits are counted; other accounts get 401 or 403 from the admin address.
+- The five admin pages at 390, 820 and 1440 px: nothing runs off the side, no console errors.
+
+### Limits to know
+
+- No payment service is connected. The admin records each payment by hand. "Renews" means the owner agreed to renew.
+- Pausing a subscription is a note for accounts. To shut a clinic out, suspend it under Hospitals.
+- Areas for booking exist only for Dhaka. An owner elsewhere gets the nearest Dhaka area on paper, and the right place on the map.
+- On Vercel each server counts wrong passwords by itself, so the limit is looser than on one server.
+- The live database is copied into memory by each server. That suits a start with some dozens of clinics. When records grow past about 50 MB, move to one small server with a disk; the same code runs there.
+
+## Going live (only after Yusuf says yes)
+
+Everything here is on free plans. Two things to know first: Vercel's free plan is for non-commercial use, and Turso's terms may say the same (Supabase is buying Turso). They are fine for a trial. Before clinics pay you, read both terms or move to one small server with a disk, where the same code runs.
+
+Run the commands inside `docconnect-app`.
+
+**1. Make the live database.** Open <https://turso.tech>, sign in with GitHub, make a database named `docconnect`, then copy its URL (`libsql://...`) and make a token (read and write).
+
+**2. Put both into Vercel.** Project `docconnect-app`, Settings, Environment Variables, Production:
+
+| Name | Value |
+|---|---|
+| `TURSO_DATABASE_URL` | the `libsql://...` address |
+| `TURSO_AUTH_TOKEN` | the token |
+| `SITE_URL` | `https://docconnect-app.vercel.app` |
+| `SMS_PROVIDER`, `TEXTBEE_API_KEY`, `TEXTBEE_DEVICE_ID` | later, for real text messages, see `SMS_SETUP_BN.md` |
+
+Do not set `DEMO`. It lets anybody in.
+
+**3. Make a file `.env.live` in `docconnect-app`** with the same first two lines (`NAME=value`). Git ignores it. Never send it to anybody.
+
+**4. Load the directory into the live database.**
+
+```bash
+node --env-file=.env.live scripts/importDirectory.ts
+```
+
+It says how many were added: 3,439 places and 879 doctors on the first run. Run again and it says "the same". The site also does this by itself on its first start, so the map is never empty.
+
+**5. Make the site admin account.**
+
+```bash
+node --env-file=.env.live server/addUser.ts super owner 01XXXXXXXXX
+```
+
+Use your own phone number. The password is shown once: write it down.
+
+**6. Deploy.**
+
+```bash
+npx vercel@latest --prod
+```
+
+**7. Sign in** at `https://docconnect-app.vercel.app/admin` with that phone number and password, and change the password under Settings if you like.
+
+**8. Check.** `/nearby` shows the map, `/admin/directory` shows the counts, `/sitemap.xml` opens. Then add the site to Google Search Console and send it the sitemap address.
+
+To collect newer data later: `npm run directory:collect`, then step 4 again. What admins and owners changed stays.
+
+Without step 1 and 2 the site still deploys: the public map and pages work, and the rest stays the sample app it is today.

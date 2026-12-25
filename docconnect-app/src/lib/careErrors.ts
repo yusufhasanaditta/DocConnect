@@ -34,6 +34,7 @@ const TEXT: Record<CareErrorCode, Pair> = {
   too_big: ['That file is too large. 3 MB is the most', 'ফাইলটি বেশি বড়। সর্বোচ্চ ৩ এমবি'],
   busy_vehicle: ['That ambulance is on another trip', 'ওই অ্যাম্বুলেন্স অন্য ট্রিপে আছে'],
   phone_used: ['That number already has an account. Sign in instead', 'এই নম্বরে অ্যাকাউন্ট আছে। সাইন ইন করুন'],
+  busy: ['The server did not answer. Try again in a moment', 'সার্ভার সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন'],
   signup_closed: ['New sign-ups are closed for now. Try again later', 'নতুন নিবন্ধন এখন বন্ধ। পরে আবার চেষ্টা করুন'],
 };
 

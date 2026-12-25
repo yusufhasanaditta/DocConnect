@@ -30,3 +30,10 @@ Defaults chosen while building, so nobody has to guess later. Newest at the bott
 26. A suspended doctor is shown to patients as on leave and cannot be booked. The reason is not shown to them.
 27. A right password at the wrong door is refused: a patient, doctor or hospital account cannot sign in at `/admin`.
 28. The admin console is always dark. The visitor's own theme comes back on leaving it.
+29. Directory entries are not accounts. Nobody can sign in with one, and nothing can be booked there until its owner has claimed it.
+30. Only open sources that allow copying are used for the directory. The DGHS register refuses robots and the BMDC register gives no permission, so neither was copied.
+31. An import never undoes what a person changed, and never brings back what an admin deleted.
+32. Visitors are counted by day without a cookie or a visitor number. People are estimated from the day a browser was last here.
+33. Subscriptions are recorded by hand because no payment service is connected.
+34. On Vercel the data lives in Turso, reached over plain HTTPS without a package. Each request's changes are saved as one numbered entry, so two servers cannot overwrite each other.
+35. When the real server has trouble the app says so. It never shows sample patients in its place.

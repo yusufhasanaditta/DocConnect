@@ -23,6 +23,9 @@ Every outside service or data set the app uses or is ready to use. Nothing here 
 | DGDA snapshot, see below | Bangladesh brands and prices (December 2025) | Stored in the repo as a small list | CC0-1.0 | Not applicable |
 | openFDA drug labels | US reference text, server only | 240 calls a minute and 1,000 a day per address, no key | Public domain (CC0) | Kept copy with its date, or "not available now" |
 | RxNorm (RxNav) | Generic name synonyms, server only | NLM asks for at most 20 calls a second per address | Public | Kept copy with its date, or "not available now" |
+| Turso (libSQL) | Live database on Vercel, not connected yet | Free plan in December 2026: 5 GB, 500 million rows read and 10 million written a month. Supabase is buying Turso; both say nothing changes for current users. One review says its terms limit use to non-commercial work: read them before earning money with the site | MIT (libSQL) | Saving stops and the app says the server did not answer; nothing is charged |
+| Vercel Hobby | Hosting | Free plan, no card, personal and non-commercial use only | Service | The site stops until the next month; a business needs the paid plan or another host |
+| GOV.UK list of medical facilities, official pages of BMU, NITOR and DMCH | 11 places, and names and posts of doctors | Stored in the repo | OGL v3 for GOV.UK; public facts with a link for the others | Not applicable |
 | textbee.dev | SMS through your own Android phone and SIM | 1 device, 50 messages a day, 300 a month; your operator may still charge for each SMS | Open source, can be self-hosted | Message stays queued, then can be opened in the phone's own SMS app |
 
 ## Data sources

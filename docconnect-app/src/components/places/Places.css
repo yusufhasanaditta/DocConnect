@@ -42,3 +42,7 @@
 .nearby-bar > a:first-child span { color: var(--care); }
 @media (max-width: 419px) { .nearby-bar .pref-btn { min-width: 40px; padding: 0 8px; } .nearby-bar .c-btn { padding-inline: 12px; font-size: 14px; } }
 .finder-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.place-ok { margin-left: 5px; vertical-align: -3px; color: var(--care-text); }
+.finder-h { margin-top: 18px; font-size: 17px; }
+.map-group { display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #0a7a6b; color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.map-group.is-on { background: #c62828; }

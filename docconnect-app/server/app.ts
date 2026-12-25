@@ -1,4 +1,5 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { JOBS } from '../src/data/plans.ts';
@@ -8,14 +9,15 @@ import { CareError, adoptGuest, applyAction, viewFor } from '../src/lib/careEngi
 import { UPLOAD_MAX, UPLOAD_TYPES, addPatient, addUpload, findByPhone, staffByName } from '../src/lib/accounts.ts';
 import { isClosed } from '../src/lib/platformView.ts';
 import { newOrg } from '../src/lib/clinicEngine.ts';
-import type { OrgKind } from '../src/lib/clinicTypes.ts';
+import type { Org, OrgKind } from '../src/lib/clinicTypes.ts';
 import { need, ofOrg } from '../src/lib/clinicCore.ts';
 import { accountOf, findPeople } from '../src/lib/linkRules.ts';
-import { loginText, otpText, resetText, type SmsLang } from '../src/lib/smsText.ts';
+import { answerText, loginText, otpText, resetText, type SmsLang } from '../src/lib/smsText.ts';
 import type { Actor, CareErrorCode, CareState, Role } from '../src/lib/careTypes.ts';
 import type { Db } from './db.ts';
 import { genericInfo, medicineList } from './medicines.ts';
 import { createSms, type SmsProvider } from './sms.ts';
+import { createSite, type NewOrgAsk } from './site/api.ts';
 import { serveStatic } from './static.ts';
 
 const ROLES: Role[] = ['patient', 'doctor', 'hospital', 'staff', 'super'];
@@ -39,7 +41,7 @@ const HEADERS = {
   ].join('; '),
 };
 
-export interface Options { demo: boolean; dist: string; secureCookies: boolean; sms?: SmsProvider; smsLang?: SmsLang; /** Where people open the site; goes into messages. */ siteUrl?: string; smsPause?: number }
+export interface Options { demo: boolean; dist: string; secureCookies: boolean; sms?: SmsProvider; smsLang?: SmsLang; /** Where people open the site; goes into messages. */ siteUrl?: string; smsPause?: number; /** Behind a host that writes the visitor's address and city into the request. */ trustProxy?: boolean; /** Another part of the site's machinery owns live updates. */ noEvents?: boolean; /** Text messages wait until the caller sends them. */ holdSms?: boolean }
 const OTP_LIFE = 5 * 60_000;
 const OTP_WAIT = 60_000;
 const OTP_TRIES = 5;
@@ -91,7 +93,7 @@ const limiter = (max: number, windowMs: number) => {
   return Object.assign(spend, { refund });
 };
 
-export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, smsLang = 'bn', siteUrl = '', smsPause }: Options) => {
+export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, smsLang = 'bn', siteUrl = '', smsPause, trustProxy = false, noEvents = false, holdSms = false }: Options) => {
   const root = resolve(dist);
   const listeners = new Set<ServerResponse>();
   const limitLogin = limiter(10, 10 * 60_000);
@@ -102,12 +104,16 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
   const limitMeds = limiter(600, 10 * 60_000);
   const limitShares = limiter(60, 10 * 60_000);
   const limitGeneric = limiter(40, 10 * 60_000);
+  const limitHits = limiter(240, 10 * 60_000);
+  const limitClaims = limiter(6, 60 * 60_000);
+  const headerOf = (req: IncomingMessage, name: string) => String(req.headers[name] ?? '');
+  const ipOf = (req: IncomingMessage) => (trustProxy && headerOf(req, 'x-forwarded-for').split(',')[0].trim()) || req.socket.remoteAddress || '';
 
   const json = (res: ServerResponse, status: number, body: unknown) =>
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
   const notify = () => { for (const res of listeners) res.write('data: change\n\n'); };
 
-  const sms = createSms(db, { provider, lang: smsLang, notify, pause: smsPause });
+  const sms = createSms(db, { provider, lang: smsLang, notify, pause: smsPause, isHeld: holdSms });
   const newPassword = () => randomBytes(6).toString('base64url').replace(/[-_]/g, 'x');
 
   const tokenOf = (req: IncomingMessage, side: Role) =>
@@ -169,12 +175,12 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
    *  patients only find it after the platform admin has checked it. */
   /** The platform admin adds a hospital. Its owner gets a first password that
    *  is shown once and has to be changed at the first sign-in. */
-  const addOrg = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
+  const makeOrg = async (actor: Actor, body: Record<string, unknown>, own: Partial<Pick<Org, 'plan' | 'modules' | 'lat' | 'lng'>> = {}) => {
     const phone = String(body.phone);
     if (!PHONE.test(phone)) throw new CareError('invalid');
     const owner = nameIn(body.owner);
     if (!KINDS.includes(body.kind as OrgKind)) throw new CareError('invalid');
-    const org = { ...newOrg(clock(), db.getState(), { name: body.name, kind: body.kind as OrgKind, area: body.area, regNo: body.regNo, modules: body.modules }), state: 'active' as const };
+    const org = { ...newOrg(clock(), db.getState(), { name: body.name, kind: body.kind as OrgKind, area: body.area, regNo: body.regNo, modules: body.modules }), ...own, state: 'active' as const };
     const password = newPassword();
     const admin = await db.addUser(loginKey('staff', phone), password, owner, 'staff', randomUUID(), true);
     if (!admin) throw new CareError('phone_used');
@@ -184,7 +190,11 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
     await db.addAlias(admin.id, loginKey('staff', username));
     audit(org.id, actor.name, 'admin.newOrg', `${org.name} added by DocConnect`);
     notify();
-    return json(res, 200, { password, username, phone, url: urlFor('/desk/start'), view: viewFor(db.getState(), actor) });
+    return { orgId: org.id, name: org.name, owner, password, username, phone, url: urlFor('/desk/start') };
+  };
+  const addOrg = async (res: ServerResponse, actor: Actor, body: Record<string, unknown>) => {
+    const { password, username, phone, url } = await makeOrg(actor, body);
+    return json(res, 200, { password, username, phone, url, view: viewFor(db.getState(), actor) });
   };
 
   const openOrg = async (req: IncomingMessage, res: ServerResponse, body: Record<string, unknown>) => {
@@ -270,6 +280,51 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
     return json(res, 200, { password, username: name, phone, url, text, smsId, view: viewFor(db.getState(), actor) });
   };
 
+  const site = createSite({
+    sql: db.sql, getState: db.getState, site: (siteUrl || 'http://localhost').replace(/\/$/, ''), root,
+    audit: (...line) => { audit(...line); notify(); },
+    act: (action, actor) => { db.save(applyAction(db.getState(), action as never, actor, clock())); notify(); },
+    createOrg: async (actor, { plan, at, ...ask }: NewOrgAsk) => {
+      const made = await makeOrg(actor, { ...ask }, { ...(plan ? { plan, modules: [] } : {}), ...at });
+      const text = loginText({ place: made.name, name: made.owner, user: made.username, phone: made.phone, password: made.password, url: made.url }, sms.lang);
+      return { ...made, smsId: sms.send({ orgId: made.orgId, to: made.phone, kind: 'login', text, secret: made.password, by: actor.name }) };
+    },
+    orgOfOwner: (phone) => { const user = db.findUser(loginKey('staff', phone)); return db.getState().staff.find((x) => x.id === user?.id && x.main && x.active)?.orgId; },
+    tell: (orgId, to, about, by) => sms.send({ orgId, to, kind: 'notice', text: answerText(about, sms.lang), secret: '', by }),
+  });
+  /** Lists are long, so they travel packed when the browser can unpack them. */
+  const bigJson = (req: IncomingMessage, res: ServerResponse, text: string, headers: Record<string, string> = { 'Cache-Control': 'no-store' }) => {
+    const isPacked = /\bgzip\b/.test(headerOf(req, 'accept-encoding')) && text.length > 4096;
+    return res.writeHead(200, { 'Content-Type': 'application/json', Vary: 'Accept-Encoding', ...headers, ...(isPacked ? { 'Content-Encoding': 'gzip' } : {}) }).end(isPacked ? gzipSync(text) : text);
+  };
+  /** Open to everybody. None of it says who is asking. */
+  const publicApi = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
+    const route = `${req.method} ${url.pathname}`;
+    if (route === 'GET /api/public/places') {
+      const { version, json: text } = site.places();
+      const etag = `W/"places-${version}"`;
+      if (req.headers['if-none-match'] === etag) return res.writeHead(304, { ETag: etag }).end();
+      return bigJson(req, res, text, { ETag: etag, 'Cache-Control': 'public, max-age=60, stale-while-revalidate=600' });
+    }
+    if (route === 'GET /api/public/one') return bigJson(req, res, JSON.stringify(site.one((url.searchParams.get('path') ?? '').slice(0, 200))), { 'Cache-Control': 'public, max-age=60' });
+    // Another site's page may not post here on somebody's behalf.
+    const isOwn = ['', 'same-origin'].includes(headerOf(req, 'sec-fetch-site'));
+    if (req.method !== 'POST' || !isOwn) throw new CareError('not_found');
+    if (route === 'POST /api/public/hit') {
+      // Asked not to be counted: then not even a number goes up.
+      if (req.headers.dnt === '1' || req.headers['sec-gpc'] === '1') return res.writeHead(204).end();
+      limitHits(ipOf(req));
+      const city = trustProxy ? headerOf(req, 'x-vercel-ip-city') : '';
+      site.hit(await readJson(req), { ua: headerOf(req, 'user-agent'), city: URL.canParse(`http://x/${city}`) && /^(%[0-9A-F]{2}|[\w .'-]){0,60}$/i.test(city) ? decodeURIComponent(city) : '' });
+      return res.writeHead(204).end();
+    }
+    if (route === 'POST /api/public/claim') {
+      limitClaims(ipOf(req));
+      return json(res, 200, site.claim(await readJson(req)));
+    }
+    throw new CareError('not_found');
+  };
+
   /** The same answer whether or not the account exists, so this cannot be used
    *  to find out who has one. */
   const forgot = (res: ServerResponse, side: Role, body: Record<string, unknown>) => {
@@ -334,11 +389,12 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
   };
 
   const api = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
-    if (req.method === 'GET' && url.pathname === '/api/shared') return sendShared(res, (url.searchParams.get('token') ?? '').slice(0, 60), req.socket.remoteAddress ?? '');
+    if (url.pathname.startsWith('/api/public/')) return publicApi(req, res, url);
+    if (req.method === 'GET' && url.pathname === '/api/shared') return sendShared(res, (url.searchParams.get('token') ?? '').slice(0, 60), ipOf(req));
     const side = (req.headers['x-side'] ?? url.searchParams.get('side')) as Role;
     if (!ROLES.includes(side)) throw new CareError('invalid');
     const route = `${req.method} ${url.pathname}`;
-    const ip = req.socket.remoteAddress ?? '';
+    const ip = ipOf(req);
 
     // A first visit is not a failure, so it is not answered like one.
     if (route === 'GET /api/view' && !tokenOf(req, side)) return json(res, 200, { error: 'signed_out' });
@@ -361,12 +417,14 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
     }
     if (route === 'GET /api/events') {
       actorOf(req, side, true);
+      if (noEvents) return res.writeHead(204).end();
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write('retry: 3000\n\n');
       listeners.add(res);
       req.on('close', () => listeners.delete(res));
       return;
     }
+    if (route === 'GET /api/listing') return json(res, 200, site.owner(need(db.getState(), actorOf(req, side), 'setup').org.id));
     // A page on another site cannot set this header without permission, which
     // together with SameSite cookies stops forged requests.
     if (req.method !== 'POST' || !req.headers['x-side']) throw new CareError('not_found');
@@ -462,6 +520,17 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
       limitActions(actor.id);
       return addOrg(res, actor, body);
     }
+    if (route === 'POST /api/site') {
+      const actor = actorOf(req, side);
+      if (actor.role !== 'super') throw new CareError('forbidden');
+      limitActions(actor.id);
+      return bigJson(req, res, JSON.stringify(await site.admin(body, actor)));
+    }
+    if (route === 'POST /api/listing') {
+      const actor = actorOf(req, side);
+      limitActions(actor.id);
+      return json(res, 200, site.ownerSave(need(db.getState(), actor, 'setup').org.id, body, actor.name));
+    }
     if (route === 'POST /api/staff') {
       const actor = actorOf(req, side);
       limitActions(actor.id);
@@ -531,14 +600,20 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
       const url = new URL(req.url ?? '/', 'http://localhost');
       if (url.pathname.startsWith('/api/')) return api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new CareError('not_found');
-      return serveStatic(root, decodeURIComponent(url.pathname), res);
+      const path = decodeURIComponent(url.pathname);
+      const text = site.file(path);
+      if (text) return res.writeHead(200, { 'Content-Type': text.type, 'Cache-Control': 'public, max-age=300', ...(path.endsWith('.md') ? { 'X-Robots-Tag': 'noindex' } : {}) }).end(text.text);
+      const page = /\.[a-z0-9]{1,12}$/i.test(path) && !/^\/(place|doctor|places)\//.test(path) ? undefined : site.page(path);
+      if (page && 'goTo' in page) return res.writeHead(301, { Location: encodeURI(page.goTo) + url.search }).end();
+      if (page) return res.writeHead(page.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...(page.isPrivate ? { 'X-Robots-Tag': 'noindex' } : {}) }).end(page.html);
+      return serveStatic(root, path, res);
     };
     work().catch((e: unknown) => {
       if (res.headersSent) return res.end();
       if (e instanceof CareError) return json(res, STATUS[e.code] ?? 400, { error: e.code });
       if (e instanceof URIError) return json(res, 400, { error: 'invalid' });
       console.error('Request failed:', e instanceof Error ? e.message : 'unknown error');
-      return json(res, 500, { error: 'offline' });
+      return json(res, 500, { error: 'busy' });
     });
   });
 
@@ -549,5 +624,5 @@ export const createApp = (db: Db, { demo, dist, secureCookies, sms: provider, sm
   }, TICK_MS);
   tick.unref();
   server.on('close', () => clearInterval(tick));
-  return server;
+  return Object.assign(server, { site, smsDesk: sms });
 };

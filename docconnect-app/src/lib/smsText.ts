@@ -14,6 +14,10 @@ export const resetText = (x: Pick<LoginNote, 'place' | 'user' | 'password' | 'ur
 export const otpText = (code: string, lang: SmsLang) => (lang === 'bn'
   ? `ডককানেক্ট পাসওয়ার্ড বদলানোর কোড: ${code}। ৫ মিনিট চলবে। কাউকে বলবেন না।`
   : `DocConnect password code: ${code}. It lasts 5 minutes. Never tell it to anyone.`);
+/** The answer to a claim or an application. */
+export const answerText = (x: { title: string; isYes: boolean; reason: string }, lang: SmsLang) => (lang === 'bn'
+  ? `ডককানেক্ট: ${x.title} নিয়ে আপনার আবেদন ${x.isYes ? 'গৃহীত হয়েছে।' : `গৃহীত হয়নি। কারণ: ${x.reason}`}`
+  : `DocConnect: your request about ${x.title} was ${x.isYes ? 'accepted.' : `not accepted. Reason: ${x.reason}`}`);
 export const hideSecret = (text: string, secret: string) => (secret ? text.replaceAll(secret, '••••••') : text);
 
 /** Opens the phone's own app with the words filled in. The person still has to press send. */

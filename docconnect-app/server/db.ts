@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { freshen, seedState, upgrade, withoutSamples } from '../src/lib/careDemo.ts';
 import type { Actor, CareState, Role } from '../src/lib/careTypes.ts';
+import { siteTables } from './site/tables.ts';
 
 const SESSION_MS = 30 * 86_400_000;
 const derive = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
@@ -12,9 +13,11 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 
 interface UserRow { id: string; role: Role; name: string; salt: string; hash: string }
 
-export const openDb = (file: string, demo: boolean) => {
+/** `bytes` is a whole database fetched from elsewhere, to go on from. */
+export const openDb = (file: string, demo: boolean, bytes?: Uint8Array) => {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
+  if (bytes) db.deserialize(bytes);
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, phone TEXT UNIQUE, role TEXT NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL);
@@ -25,14 +28,14 @@ export const openDb = (file: string, demo: boolean) => {
     CREATE TABLE IF NOT EXISTS care (key TEXT PRIMARY KEY, json TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS otps (user_id TEXT PRIMARY KEY, hash TEXT NOT NULL, tries INTEGER NOT NULL, made INTEGER NOT NULL);
   `);
+  siteTables(db);
   // Databases made before temporary passwords existed.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'must_change'").get()) db.exec('ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0');
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
 
   const putCare = db.prepare('INSERT INTO care (key, json) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json');
-  const rows = db.prepare('SELECT key, json FROM care').all() as { key: string; json: string }[];
-  const stored = Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.json)])) as Partial<CareState>;
-  const start = upgrade({ ...seedState(Date.now()), ...stored });
+  const stored = () => Object.fromEntries((db.prepare('SELECT key, json FROM care').all() as { key: string; json: string }[]).map((r) => [r.key, JSON.parse(r.json)])) as Partial<CareState>;
+  const start = upgrade({ ...seedState(Date.now()), ...stored() });
   let state: CareState = demo ? freshen(start, Date.now()) : withoutSamples(start);
 
   /** Writes only the lists that changed, all together or not at all. */
@@ -55,6 +58,10 @@ export const openDb = (file: string, demo: boolean) => {
     ({ salt, hash: (await derive(password, salt, 64)).toString('hex') });
 
   return {
+    /** For the parts of the site that keep tables of their own. */
+    sql: db,
+    /** After rows were changed from outside, by another server's work. */
+    reload: () => { state = { ...state, ...stored() }; },
     getState: () => state,
     save,
     /** A second name the same person can sign in with. */

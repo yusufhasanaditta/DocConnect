@@ -1,10 +1,10 @@
 import {
-  BadgeCheck, Building2, CalendarDays, ChartNoAxesCombined, FileText, Flag, FlaskConical, LayoutDashboard, LifeBuoy, ListPlus, Megaphone, MessageSquareText,
+  BadgeCheck, BadgeDollarSign, Building2, CalendarDays, ChartNoAxesCombined, FileText, Flag, FlaskConical, LayoutDashboard, Eye, Inbox, LifeBuoy, ListPlus, MapPinned, SearchCheck, Megaphone, MessageSquareText,
   Pill, ScrollText, Settings, ShieldAlert, ShieldCheck, Siren, Stethoscope, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { Pair } from '../../data/careData';
 
-export interface NavItem { to: string; end?: boolean; label: Pair; Icon: LucideIcon; /** Which live count is shown beside it. */ count?: 'checking' | 'calls' | 'meds' | 'sms' }
+export interface NavItem { to: string; end?: boolean; label: Pair; Icon: LucideIcon; /** Which live count is shown beside it. */ count?: 'checking' | 'calls' | 'meds' | 'sms' | 'apps' }
 export interface NavGroup { label: Pair; items: NavItem[]; /** Pages that still run on invented records; hidden on a real server. */ isSample?: boolean }
 
 export const NAV: NavGroup[] = [
@@ -16,6 +16,13 @@ export const NAV: NavGroup[] = [
     { to: '/admin/hospitals', label: ['Hospitals', 'হাসপাতাল'], Icon: Building2, count: 'checking' },
     { to: '/admin/doctors', label: ['Doctors', 'ডাক্তার'], Icon: Stethoscope },
     { to: '/admin/patients', label: ['Patients', 'রোগী'], Icon: Users },
+  ] },
+  { label: ['Business and site', 'ব্যবসা ও সাইট'], items: [
+    { to: '/admin/subscriptions', label: ['Subscriptions', 'সাবস্ক্রিপশন'], Icon: BadgeDollarSign },
+    { to: '/admin/applications', label: ['Applications', 'আবেদন'], Icon: Inbox, count: 'apps' },
+    { to: '/admin/visitors', label: ['Visitors and app', 'ভিজিটর ও অ্যাপ'], Icon: Eye },
+    { to: '/admin/directory', label: ['Public directory', 'পাবলিক তালিকা'], Icon: MapPinned },
+    { to: '/admin/seo', label: ['SEO and AI search', 'এসইও ও এআই সার্চ'], Icon: SearchCheck },
   ] },
   { label: ['Daily work', 'প্রতিদিনের কাজ'], items: [
     { to: '/admin/appointments', label: ['Appointments', 'অ্যাপয়েন্টমেন্ট'], Icon: CalendarDays },
@@ -39,7 +46,7 @@ export const NAV: NavGroup[] = [
     { to: '/admin/content', label: ['Posts', 'পোস্ট'], Icon: ScrollText },
     { to: '/admin/moderation', label: ['Reported posts', 'রিপোর্ট করা পোস্ট'], Icon: Flag },
     { to: '/admin/risk', label: ['Risk', 'ঝুঁকি'], Icon: ShieldAlert },
-    { to: '/admin/revenue', label: ['Subscriptions', 'সাবস্ক্রিপশন'], Icon: Wallet },
+    { to: '/admin/revenue', label: ['Sample revenue', 'নমুনা আয়'], Icon: Wallet },
     { to: '/admin/announcements', label: ['Announcements', 'ঘোষণা'], Icon: Megaphone },
     { to: '/admin/support', label: ['Support', 'সহায়তা'], Icon: LifeBuoy },
     { to: '/admin/experiments', label: ['Experiments', 'পরীক্ষা'], Icon: FlaskConical },

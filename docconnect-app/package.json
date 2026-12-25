@@ -1,13 +1,16 @@
 {
   "name": "docconnect-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-ocr.mjs && vite",
     "start": "npm run build && node --run serve",
     "serve": "node server/demo.ts",
-    "build": "node scripts/copy-ocr.mjs && vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
+    "build": "node scripts/copy-ocr.mjs && node scripts/scanAlt.ts && vite build && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
+    "build:vercel": "npm run build && node scripts/buildVercel.ts",
+    "directory:collect": "node scripts/collectDirectory.ts",
+    "directory:import": "node scripts/importDirectory.ts",
     "lint": "oxlint",
     "medicines": "node scripts/importMedicines.ts",
     "preview": "vite preview",

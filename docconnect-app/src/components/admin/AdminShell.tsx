@@ -7,6 +7,7 @@ import { setPrefs } from '../../lib/prefs';
 import { NAV, type NavItem } from './adminNav';
 import Palette from './Palette';
 import { useAdmin } from './useAdmin';
+import { useAppsWaiting } from './useAppsWaiting';
 
 const FOLD_KEY = 'docconnect.admin.folded';
 const wasFolded = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } };
@@ -14,11 +15,13 @@ const wasFolded = () => { try { return localStorage.getItem(FOLD_KEY) === '1'; }
 const Sidebar = ({ onNavigate, isFolded = false }: { onNavigate?: () => void; isFolded?: boolean }) => {
   const { t, p, n, platform, tenants } = useAdmin();
   const { view } = useCare();
+  const apps = useAppsWaiting();
   const counts: Record<NonNullable<NavItem['count']>, number> = {
     checking: tenants.filter((o) => o.state === 'checking').length,
     calls: platform.trips.filter((x) => x.status === 'asked').length,
     meds: view.medFixes.filter((x) => x.status === 'waiting').length,
     sms: view.sms.filter((x) => x.status === 'failed').length,
+    apps,
   };
   return (
     <aside className={`ad-sidebar${isFolded ? ' is-folded' : ''}`}>

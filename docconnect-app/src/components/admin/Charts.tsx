@@ -142,19 +142,22 @@ export const Donut = ({
 
 /* ── Funnel ──────────────────────────────────────────────────────────── */
 export const Funnel = ({ steps, format = (n: number) => n.toLocaleString() }: { steps: { label: string; value: number }[]; format?: (n: number) => string }) => {
-  const top = steps[0]?.value || 1;
+  // A share of the first step means nothing when that is empty or a later step
+  // is bigger: then only the counts are shown.
+  const hasShares = (steps[0]?.value ?? 0) > 0 && steps.every((s, i) => i === 0 || s.value <= steps[i - 1].value);
+  const top = Math.max(1, ...steps.map((s) => s.value));
   return (
     <div className="funnel">
       {steps.map((s, i) => {
         const pct = (s.value / top) * 100;
-        const drop = i === 0 ? 0 : Math.round((1 - s.value / steps[i - 1].value) * 100);
+        const drop = i === 0 ? 0 : Math.max(0, Math.round((1 - s.value / (steps[i - 1].value || s.value || 1)) * 100));
         return (
           <div key={s.label} className="funnel-row">
             <div className="funnel-head">
               <span>{s.label}</span>
-              <span>{format(s.value)} · {Math.round(pct)}%{i > 0 && <em className="funnel-drop"> −{drop}%</em>}</span>
+              <span>{format(s.value)}{hasShares && ` · ${format(Math.round(pct))}%`}{hasShares && i > 0 && <em className="funnel-drop"> −{format(drop)}%</em>}</span>
             </div>
-            <span className="funnel-track"><span className="funnel-fill" style={{ width: `${pct}%` }} /></span>
+            <span className="funnel-track"><span className="funnel-fill" style={{ width: `${Math.min(100, pct)}%` }} /></span>
           </div>
         );
       })}

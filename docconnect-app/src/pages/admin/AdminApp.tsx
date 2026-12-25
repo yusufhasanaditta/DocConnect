@@ -21,6 +21,11 @@ const Roles = lazyPage(() => import('./Roles'));
 const Activity = lazyPage(() => import('./Activity'));
 const Medicines = lazyPage(() => import('./Medicines'));
 const SmsAdmin = lazyPage(() => import('./SmsAdmin'));
+const Subscriptions = lazyPage(() => import('./Subscriptions'));
+const Applications = lazyPage(() => import('./Applications'));
+const Visitors = lazyPage(() => import('./Visitors'));
+const Seo = lazyPage(() => import('./Seo'));
+const Directory = lazyPage(() => import('./Directory'));
 const AdminSettings = lazyPage(() => import('./AdminSettings'));
 /* Pages that still run on the invented records of adminData. */
 const Analytics = lazyPage(() => import('./Analytics'));
@@ -66,6 +71,11 @@ const AdminApp = () => {
           <Route path="activity" element={<Activity />} />
           <Route path="medicines" element={<Medicines />} />
           <Route path="messages" element={<SmsAdmin />} />
+          <Route path="subscriptions" element={<Subscriptions />} />
+          <Route path="applications" element={<Applications />} />
+          <Route path="visitors" element={<Visitors />} />
+          <Route path="seo" element={<Seo />} />
+          <Route path="directory" element={<Directory />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="health" element={<Navigate to="/admin/settings" replace />} />
           <Route element={<Sample />}>

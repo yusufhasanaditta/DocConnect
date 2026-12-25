@@ -2,6 +2,7 @@ import { Ambulance, Download, FlaskConical, Pill, type LucideIcon } from 'lucide
 import { Link } from 'react-router-dom';
 import { FAQ } from '../data/landing';
 import { useInstall } from '../hooks/useInstall';
+import { trackGet } from '../lib/track';
 import { useLang } from '../hooks/usePrefs';
 import Doors from './landing/Doors';
 import { DoseCard, RideCard, ScanCard } from './landing/LiveCards';
@@ -99,14 +100,14 @@ const WelcomeSections = () => {
           <h2>{t('Keep it on your phone', 'ফোনে রেখে দিন')}</h2>
           <p>{t('It opens like an app, even on a weak signal, and takes almost no space.', 'অ্যাপের মতো খোলে, দুর্বল নেটওয়ার্কেও, আর জায়গা নেয় খুব কম।')}</p>
           <div className="land-acts">
-            {install ? <button type="button" className="c-btn c-btn--primary" onClick={install}><Download size={19} aria-hidden="true" /> {t('Install DocConnect', 'ডককানেক্ট ইনস্টল করুন')}</button> : null}
+            {install ? <button type="button" className="c-btn c-btn--primary" onClick={() => { trackGet(/iphone|ipad/i.test(navigator.userAgent) ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'web'); void install(); }}><Download size={19} aria-hidden="true" /> {t('Install DocConnect', 'ডককানেক্ট ইনস্টল করুন')}</button> : null}
             <Link to="/care" className={`c-btn ${install ? 'c-btn--ghost' : 'c-btn--primary'}`}>{t('Open the patient app', 'রোগীর অ্যাপ খুলুন')}</Link>
           </div>
           {install ? null : <p className="land-note">{t('To install: open your browser menu and choose Add to Home screen.', 'ইনস্টল করতে ব্রাউজারের মেনু থেকে “Add to Home screen” বেছে নিন।')}</p>}
           <footer>
             <strong>DocConnect</strong>
             <span>{t('A sample for Bangladesh. In an emergency, call 999.', 'বাংলাদেশের জন্য একটি নমুনা। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।')}</span>
-            <Link to="/hospital">{t('Hiring for hospitals', 'হাসপাতালের নিয়োগ')}</Link><Link to="/admin">{t('Platform admin', 'প্ল্যাটফর্ম অ্যাডমিন')}</Link>
+            <Link to="/places">{t('Hospitals by district', 'জেলার হাসপাতাল')}</Link><Link to="/claim">{t('Claim your hospital page', 'হাসপাতালের পাতা দাবি করুন')}</Link><Link to="/download">{t('Get the app', 'অ্যাপ নিন')}</Link><Link to="/hospital">{t('Hiring for hospitals', 'হাসপাতালের নিয়োগ')}</Link><Link to="/admin">{t('Platform admin', 'প্ল্যাটফর্ম অ্যাডমিন')}</Link>
             <small>{t('Places: ', 'স্থান: ')}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>. {t('Borders: ', 'সীমানা: ')}<a href="https://www.geoboundaries.org" target="_blank" rel="noreferrer">geoBoundaries</a>, CC BY 3.0 IGO.</small>
           </footer>
         </div>
